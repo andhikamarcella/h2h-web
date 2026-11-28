@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -71,6 +72,8 @@ export function AIChatStudio() {
         title: "H2H Knowledge Assistant",
         subtitle: "Verified Group History, Discography, Members & Official Sources",
         emoji: "🩵",
+        portraitUrl: null as string | null,
+        accentHex: "#38BDF8",
         accentGradient: "from-sky-300 via-cyan-200 to-yellow-200",
         greeting:
           "Welcome to the H2H Universe Knowledge Assistant! 🩵✨ Ask me anything about Hearts2Hearts—our 8 members, discography from 'The Chase' to 'Lemon Tang' and 'ICONIC HEART', tour dates, or official SMTOWN links!",
@@ -84,6 +87,8 @@ export function AIChatStudio() {
       title: activeMember.aiCompanion.title,
       subtitle: `${activeMember.name} (${activeMember.koreanName}) · ${activeMember.aiCompanion.tagline}`,
       emoji: activeMember.emoji,
+      portraitUrl: activeMember.portraitUrl,
+      accentHex: activeMember.accentHex,
       accentGradient: activeMember.gradientClass,
       greeting: activeMember.aiCompanion.greeting,
       starters: [...activeMember.aiCompanion.starterPrompts, "Let's talk about Lemon Tang!"],
@@ -343,9 +348,24 @@ export function AIChatStudio() {
                   }`}
                 >
                   <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${member.gradientClass} text-xl shadow-xs ring-2 ring-white`}
+                    className="relative h-10 w-10 shrink-0 rounded-xl border-2 bg-white p-0.5 shadow-xs"
+                    style={{ borderColor: member.accentHex }}
                   >
-                    {member.emoji}
+                    <div className="relative h-full w-full overflow-hidden rounded-[0.45rem]">
+                      <Image
+                        src={member.portraitUrl}
+                        alt={member.name}
+                        fill
+                        sizes="40px"
+                        className="object-cover object-top"
+                      />
+                    </div>
+                    <span
+                      className="absolute -right-1.5 -bottom-1.5 flex h-4 w-4 items-center justify-center rounded-full border bg-white text-[9px] shadow-xs"
+                      style={{ borderColor: member.accentHex }}
+                    >
+                      {member.emoji}
+                    </span>
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="font-display truncate text-sm font-bold">
@@ -374,9 +394,32 @@ export function AIChatStudio() {
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-white bg-white/85 text-2xl shadow">
-                {companionMeta.emoji}
-              </div>
+              {companionMeta.portraitUrl ? (
+                <div
+                  className="relative h-12 w-12 rounded-2xl border-2 bg-white p-0.5 shadow"
+                  style={{ borderColor: companionMeta.accentHex }}
+                >
+                  <div className="relative h-full w-full overflow-hidden rounded-[0.75rem]">
+                    <Image
+                      src={companionMeta.portraitUrl}
+                      alt={companionMeta.title}
+                      fill
+                      sizes="48px"
+                      className="object-cover object-top"
+                    />
+                  </div>
+                  <span
+                    className="absolute -right-1.5 -bottom-1.5 flex h-5 w-5 items-center justify-center rounded-full border bg-white text-[11px] shadow-xs"
+                    style={{ borderColor: companionMeta.accentHex }}
+                  >
+                    {companionMeta.emoji}
+                  </span>
+                </div>
+              ) : (
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-white bg-white/85 text-2xl shadow">
+                  {companionMeta.emoji}
+                </div>
+              )}
               <div>
                 <div className="flex items-center gap-2">
                   <h2 className="font-display text-lg font-bold text-[#162442] sm:text-xl">
@@ -439,9 +482,32 @@ export function AIChatStudio() {
                 className={`flex items-end gap-2.5 ${isUser ? "justify-end" : "justify-start"}`}
               >
                 {!isUser && (
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-white bg-white/90 text-base shadow-xs">
-                    {companionMeta.emoji}
-                  </div>
+                  companionMeta.portraitUrl ? (
+                    <div
+                      className="relative h-8 w-8 shrink-0 rounded-full border-2 bg-white shadow-xs"
+                      style={{ borderColor: companionMeta.accentHex }}
+                    >
+                      <div className="relative h-full w-full overflow-hidden rounded-full">
+                        <Image
+                          src={companionMeta.portraitUrl}
+                          alt={companionMeta.title}
+                          fill
+                          sizes="32px"
+                          className="object-cover object-top"
+                        />
+                      </div>
+                      <span
+                        className="absolute -right-1 -bottom-1 flex h-4 w-4 items-center justify-center rounded-full border bg-white text-[9px] shadow-xs"
+                        style={{ borderColor: companionMeta.accentHex }}
+                      >
+                        {companionMeta.emoji}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-white bg-white/90 text-base shadow-xs">
+                      {companionMeta.emoji}
+                    </div>
+                  )
                 )}
 
                 <div

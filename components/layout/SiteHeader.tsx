@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Globe, Heart, Menu, Sparkles, X } from "lucide-react";
 import { LANGUAGE_OPTIONS, UI_TRANSLATIONS, type SupportedLang } from "@/lib/data/i18n";
 import { useAppState } from "@/components/providers/AppStateProvider";
+import { H2HLogo } from "@/components/brand/H2HLogo";
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -35,8 +36,8 @@ export function SiteHeader() {
         <div className="flex items-center justify-between gap-3">
           {/* Logo */}
           <Link href="/" className="group flex items-center gap-2.5 shrink-0">
-            <div className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 via-cyan-300 to-yellow-300 shadow-md ring-2 ring-white transition-transform duration-300 group-hover:scale-105 group-hover:rotate-3">
-              <Heart className="h-5 w-5 fill-white text-white drop-shadow" />
+            <div className="relative flex h-10 items-center justify-center rounded-2xl border border-white/95 bg-gradient-to-br from-white via-sky-50 to-yellow-50 px-2.5 shadow-sm transition-transform duration-300 group-hover:scale-105">
+              <H2HLogo className="h-6 w-auto" />
               <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-pink-400 text-[9px] font-bold text-white ring-2 ring-white">
                 8
               </span>

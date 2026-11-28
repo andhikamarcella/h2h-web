@@ -13,6 +13,7 @@ export interface MemberProfile {
   mbti: string;
   emoji: string;
   emojiLabel: string;
+  portraitUrl: string;
   colorName: string;
   accentHex: string;
   secondaryHex: string;
@@ -48,6 +49,7 @@ export const MEMBERS: MemberProfile[] = [
     mbti: "ISFJ",
     emoji: "🍓",
     emojiLabel: "Strawberry",
+    portraitUrl: "https://kprofiles.com/wp-content/uploads/2025/01/JIWOO-1.jpg",
     colorName: "Strawberry Cloud Pink",
     accentHex: "#FF85B3",
     secondaryHex: "#FFE3EF",
@@ -103,6 +105,7 @@ export const MEMBERS: MemberProfile[] = [
     mbti: "ENFP",
     emoji: "🌴",
     emojiLabel: "Palm Tree",
+    portraitUrl: "https://kprofiles.com/wp-content/uploads/2025/01/CARMEN-1.jpg",
     colorName: "Tropical Sky Breeze",
     accentHex: "#38BDF8",
     secondaryHex: "#DCFCE7",
@@ -158,6 +161,7 @@ export const MEMBERS: MemberProfile[] = [
     mbti: "INTJ",
     emoji: "🎀",
     emojiLabel: "Ribbon",
+    portraitUrl: "https://kprofiles.com/wp-content/uploads/2025/01/YUHA-1.jpg",
     colorName: "Dreamy Sky Lavender",
     accentHex: "#A78BFA",
     secondaryHex: "#EDE9FE",
@@ -212,6 +216,7 @@ export const MEMBERS: MemberProfile[] = [
     mbti: "ENTP",
     emoji: "🧁",
     emojiLabel: "Cupcake",
+    portraitUrl: "https://kprofiles.com/wp-content/uploads/2025/01/STELLA-3.jpg",
     colorName: "Vanilla Starlight",
     accentHex: "#F59E0B",
     secondaryHex: "#FEF3C7",
@@ -267,6 +272,7 @@ export const MEMBERS: MemberProfile[] = [
     mbti: "ISFJ",
     emoji: "👾",
     emojiLabel: "Pixel Alien",
+    portraitUrl: "https://kprofiles.com/wp-content/uploads/2025/01/JUUN-1.jpg",
     colorName: "Y2K Cyber Mint",
     accentHex: "#34D399",
     secondaryHex: "#D1FAE5",
@@ -321,6 +327,7 @@ export const MEMBERS: MemberProfile[] = [
     mbti: "ENFJ",
     emoji: "🌻",
     emojiLabel: "Sunflower",
+    portraitUrl: "https://kprofiles.com/wp-content/uploads/2025/01/A-NA-1.jpg",
     colorName: "Lemon Tang Sunflower",
     accentHex: "#EAB308",
     secondaryHex: "#FEF9C3",
@@ -375,6 +382,7 @@ export const MEMBERS: MemberProfile[] = [
     mbti: "ENFP",
     emoji: "🫛",
     emojiLabel: "Pea Pod",
+    portraitUrl: "https://kprofiles.com/wp-content/uploads/2025/01/IAN-3.jpg",
     colorName: "Sparkling Baby Blue",
     accentHex: "#60A5FA",
     secondaryHex: "#DBEAFE",
@@ -430,6 +438,7 @@ export const MEMBERS: MemberProfile[] = [
     mbti: "ISFJ",
     emoji: "😊",
     emojiLabel: "Smiling Face",
+    portraitUrl: "https://kprofiles.com/wp-content/uploads/2025/01/YEON-1.jpg",
     colorName: "Peach Blossom Cream",
     accentHex: "#FB7185",
     secondaryHex: "#FFE4E6",

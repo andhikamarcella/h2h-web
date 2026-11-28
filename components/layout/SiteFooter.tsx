@@ -1,7 +1,8 @@
 import React from "react";
 import Link from "next/link";
-import { ExternalLink, Heart, Sparkles } from "lucide-react";
+import { ExternalLink, Sparkles } from "lucide-react";
 import { OFFICIAL_DESTINATIONS, OFFICIAL_RESOURCES } from "@/lib/data/socials";
+import { H2HLogo } from "@/components/brand/H2HLogo";
 
 export function SiteFooter() {
   return (
@@ -11,8 +12,8 @@ export function SiteFooter() {
           {/* Brand */}
           <div className="md:col-span-1">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 via-cyan-300 to-yellow-300 shadow-sm ring-2 ring-white">
-                <Heart className="h-5 w-5 fill-white text-white" />
+              <div className="flex h-11 items-center justify-center rounded-2xl border border-white bg-white/95 px-2.5 shadow-sm">
+                <H2HLogo className="h-7 w-auto" />
               </div>
               <div>
                 <p className="font-display text-lg font-bold text-[#162442]">H2H UNIVERSE</p>

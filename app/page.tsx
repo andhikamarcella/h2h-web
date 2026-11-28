@@ -20,6 +20,7 @@ import { SCHEDULE_EVENTS } from "@/lib/data/schedule";
 import { MERCH_ITEMS } from "@/lib/data/merchandise";
 import { MemberPortraitArtwork } from "@/components/members/MemberPortraitArtwork";
 import { FramedMediaPlayer } from "@/components/media/FramedMediaPlayer";
+import { H2HLogo } from "@/components/brand/H2HLogo";
 
 export default function HomePage() {
   const featuredRelease = DISCOGRAPHY[1]; // Lemon Tang
@@ -40,9 +41,14 @@ export default function HomePage() {
           <div className="relative z-10 grid items-center gap-10 lg:grid-cols-12">
             {/* Editorial Copy */}
             <div className="lg:col-span-7">
-              <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-white bg-white/85 px-3.5 py-1.5 text-xs font-extrabold tracking-widest text-sky-600 uppercase shadow-xs">
-                <Sparkles className="h-3.5 w-3.5 text-yellow-500" />
-                Lemon Tang Era · Official Fan Portal
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="glass-pill inline-flex items-center rounded-2xl px-3.5 py-2 shadow-xs">
+                  <H2HLogo className="h-7 w-auto" />
+                </div>
+                <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-white bg-white/85 px-3.5 py-1.5 text-xs font-extrabold tracking-widest text-sky-600 uppercase shadow-xs">
+                  <Sparkles className="h-3.5 w-3.5 text-yellow-500" />
+                  Lemon Tang Era · Official Fan Portal
+                </div>
               </div>
 
               <h1 className="font-display mt-5 text-4xl leading-[1.06] font-bold tracking-tight text-[#162442] sm:text-6xl">
@@ -216,10 +222,27 @@ export default function HomePage() {
                   href={`/ai?companion=${member.id}`}
                   className="glass-pill group flex flex-col items-center rounded-3xl p-3.5 text-center transition hover:-translate-y-1 hover:bg-white"
                 >
-                  <span className="text-3xl transition-transform group-hover:scale-110">
-                    {member.emoji}
-                  </span>
-                  <span className="font-display mt-2 text-sm font-bold text-[#162442]">
+                  <div
+                    className="relative h-14 w-14 rounded-2xl border-2 bg-white p-0.5 shadow-sm transition-transform group-hover:scale-105"
+                    style={{ borderColor: member.accentHex }}
+                  >
+                    <div className="relative h-full w-full overflow-hidden rounded-[0.7rem]">
+                      <Image
+                        src={member.portraitUrl}
+                        alt={member.name}
+                        fill
+                        sizes="56px"
+                        className="object-cover object-top"
+                      />
+                    </div>
+                    <span
+                      className="absolute -right-1.5 -bottom-1.5 flex h-5 w-5 items-center justify-center rounded-full border bg-white text-[11px] shadow-xs"
+                      style={{ borderColor: member.accentHex }}
+                    >
+                      {member.emoji}
+                    </span>
+                  </div>
+                  <span className="font-display mt-2.5 text-sm font-bold text-[#162442]">
                     {member.aiCompanion.title}
                   </span>
                   <span className="mt-0.5 text-[10px] font-semibold text-sky-600">

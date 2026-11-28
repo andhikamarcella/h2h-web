@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Heart, SkipForward, Sparkles } from "lucide-react";
+import { SkipForward, Sparkles } from "lucide-react";
+import { H2HLogo } from "@/components/brand/H2HLogo";
 
 const INTRO_PHRASES = [
   "EVERY HEART HAS A STORY.",
@@ -59,8 +60,8 @@ export function CinematicIntro() {
       </button>
 
       <div className="flex max-w-2xl flex-col items-center text-center">
-        <div className="animate-pulse-soft mb-6 flex h-20 w-20 items-center justify-center rounded-[2rem] bg-gradient-to-br from-sky-400 via-cyan-300 to-yellow-300 shadow-2xl ring-4 ring-white">
-          <Heart className="h-10 w-10 fill-white text-white" />
+        <div className="animate-pulse-soft mb-6 flex h-24 items-center justify-center rounded-[2rem] border-2 border-white bg-white/90 px-6 shadow-2xl">
+          <H2HLogo className="h-14 w-auto" />
         </div>
 
         <p className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-white bg-white/80 px-4 py-1 text-xs font-extrabold tracking-[0.22em] text-sky-600 uppercase shadow-xs">
