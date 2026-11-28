@@ -39,6 +39,7 @@ export function MemberPortraitArtwork({
             src={member.portraitUrl}
             alt={`${member.name} (${member.koreanName}) profile photo`}
             fill
+            unoptimized
             sizes={compact ? "(max-width: 768px) 45vw, 15vw" : "(max-width: 768px) 90vw, 28vw"}
             className="object-cover object-top transition duration-500 group-hover:scale-105"
           />

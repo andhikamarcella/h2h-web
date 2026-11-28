@@ -231,6 +231,7 @@ export default function HomePage() {
                         src={member.portraitUrl}
                         alt={member.name}
                         fill
+                        unoptimized
                         sizes="56px"
                         className="object-cover object-top"
                       />

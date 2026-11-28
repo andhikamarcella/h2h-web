@@ -356,6 +356,7 @@ export function AIChatStudio() {
                         src={member.portraitUrl}
                         alt={member.name}
                         fill
+                        unoptimized
                         sizes="40px"
                         className="object-cover object-top"
                       />
@@ -404,6 +405,7 @@ export function AIChatStudio() {
                       src={companionMeta.portraitUrl}
                       alt={companionMeta.title}
                       fill
+                      unoptimized
                       sizes="48px"
                       className="object-cover object-top"
                     />
@@ -492,6 +494,7 @@ export function AIChatStudio() {
                           src={companionMeta.portraitUrl}
                           alt={companionMeta.title}
                           fill
+                          unoptimized
                           sizes="32px"
                           className="object-cover object-top"
                         />
