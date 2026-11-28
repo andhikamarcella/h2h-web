@@ -4,9 +4,9 @@ export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
 
 export const GEMINI_FALLBACK_MODELS = [
   "gemini-4-hydrogen",
-  "gemini-4-argon",
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
+  "gemini-4-argon",
   "gemini-4-neon",
 ];
 

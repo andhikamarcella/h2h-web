@@ -68,7 +68,7 @@ export default function RootLayout({
         <AppStateProvider>
           <FloatingBackdrop />
           <SiteHeader />
-          <main className="flex-1">{children}</main>
+          <main className="w-full max-w-full flex-1 overflow-x-clip">{children}</main>
           <SiteFooter />
         </AppStateProvider>
       </body>

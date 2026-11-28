@@ -42,7 +42,7 @@ export function HomeClient() {
 
         <div className="relative z-10 grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
           {/* Editorial Copy */}
-          <div className="lg:col-span-6 xl:col-span-7">
+          <div className="min-w-0 lg:col-span-6 xl:col-span-7">
             <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               <div className="glass-pill inline-flex items-center rounded-2xl px-3.5 py-2 shadow-xs">
                 <H2HLogo className="h-6 w-auto sm:h-7" />
@@ -102,7 +102,7 @@ export function HomeClient() {
           </div>
 
           {/* Hero Visual Card — Official Group MV Photo + Featured Releases */}
-          <div className="lg:col-span-6 xl:col-span-5">
+          <div className="min-w-0 lg:col-span-6 xl:col-span-5">
             <div className="holo-foil relative rounded-[2rem] border-2 border-white bg-gradient-to-br from-yellow-100/90 via-white/85 to-sky-100/90 p-4 shadow-xl sm:p-5">
               <div className="flex items-center justify-between gap-2">
                 <span className="rounded-full bg-yellow-300/90 px-3 py-1 text-[10px] font-extrabold text-[#162442] sm:text-[11px]">

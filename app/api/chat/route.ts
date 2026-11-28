@@ -16,11 +16,15 @@ interface IncomingMessage {
 const VALID_COMPANIONS = new Set(["assistant", ...MEMBERS.map((m) => m.id)]);
 const VALID_LANGS = new Set(LANGUAGE_OPTIONS.map((l) => l.code));
 
+const FIRST_TOKEN_TIMEOUT_MS = 5500;
+
 function isRetryableGeminiError(err: unknown): boolean {
   const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
   return (
     msg.includes("503") ||
+    msg.includes("504") ||
     msg.includes("429") ||
+    msg.includes("timeout") ||
     msg.includes("high demand") ||
     msg.includes("unavailable") ||
     msg.includes("overloaded") ||
@@ -28,6 +32,21 @@ function isRetryableGeminiError(err: unknown): boolean {
     msg.includes("rate limit") ||
     msg.includes("temporarily")
   );
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+    promise
+      .then((val) => {
+        clearTimeout(timer);
+        resolve(val);
+      })
+      .catch((err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+  });
 }
 
 export async function POST(req: NextRequest) {
@@ -68,7 +87,7 @@ export async function POST(req: NextRequest) {
   }
 
   const sanitizedMessages: IncomingMessage[] = raw.messages
-    .slice(-16)
+    .slice(-12)
     .filter(
       (m): m is IncomingMessage =>
         typeof m === "object" &&
@@ -124,50 +143,81 @@ export async function POST(req: NextRequest) {
         controller.enqueue(encoder.encode(`data: ${JSON.stringify(payload)}\n\n`));
       };
 
+      // Flush initial SSE bytes immediately so Vercel edge never emits 504 initial-byte timeout
+      controller.enqueue(encoder.encode(": connected\n\n"));
+
+      const heartbeat = setInterval(() => {
+        try {
+          controller.enqueue(encoder.encode(": ping\n\n"));
+        } catch {
+          // Stream closed
+        }
+      }, 2500);
+
       let lastError: unknown = null;
       let streamedAnyText = false;
 
-      for (let i = 0; i < gemini.modelChain.length; i++) {
-        const candidateModel = gemini.modelChain[i];
-        try {
-          const aiStream = await gemini.ai.interactions.create({
-            model: candidateModel,
-            input: promptInput,
-            system_instruction: systemInstruction,
-            store: false,
-            stream: true,
-          });
+      try {
+        for (let i = 0; i < gemini.modelChain.length; i++) {
+          const candidateModel = gemini.modelChain[i];
+          const isGemini4 = candidateModel.startsWith("gemini-4");
 
-          for await (const event of aiStream) {
-            if (event.event_type === "step.delta" && event.delta?.type === "text" && event.delta.text) {
-              streamedAnyText = true;
-              sendEvent({ type: "delta", text: event.delta.text });
-            } else if (event.event_type === "interaction.completed") {
-              sendEvent({ type: "done", model: candidateModel });
+          try {
+            const aiStream = await withTimeout(
+              gemini.ai.interactions.create({
+                model: candidateModel,
+                input: promptInput,
+                system_instruction: systemInstruction,
+                generation_config: isGemini4
+                  ? { thinking_level: "minimal", max_output_tokens: 900 }
+                  : { max_output_tokens: 900 },
+                store: false,
+                stream: true,
+              }),
+              FIRST_TOKEN_TIMEOUT_MS,
+              candidateModel
+            );
+
+            const iterator = aiStream[Symbol.asyncIterator]();
+
+            while (true) {
+              const nextPromise = iterator.next();
+              const step = streamedAnyText
+                ? await nextPromise
+                : await withTimeout(nextPromise, FIRST_TOKEN_TIMEOUT_MS, `${candidateModel} first token`);
+
+              if (step.done) break;
+              const event = step.value;
+
+              if (event.event_type === "step.delta" && event.delta?.type === "text" && event.delta.text) {
+                streamedAnyText = true;
+                sendEvent({ type: "delta", text: event.delta.text });
+              } else if (event.event_type === "interaction.completed") {
+                sendEvent({ type: "done", model: candidateModel });
+              }
             }
-          }
 
-          if (streamedAnyText) {
-            controller.close();
-            return;
+            if (streamedAnyText) {
+              return;
+            }
+          } catch (err) {
+            lastError = err;
+            if (!streamedAnyText && isRetryableGeminiError(err) && i < gemini.modelChain.length - 1) {
+              continue;
+            }
+            break;
           }
-        } catch (err) {
-          lastError = err;
-          // Only fallback if no tokens were streamed yet and the error is transient capacity/rate limit
-          if (!streamedAnyText && isRetryableGeminiError(err) && i < gemini.modelChain.length - 1) {
-            await new Promise((r) => setTimeout(r, 350));
-            continue;
-          }
-          break;
         }
-      }
 
-      const message =
-        lastError instanceof Error
-          ? lastError.message
-          : "Gemini service is temporarily busy across fallback models. Please try again in a moment.";
-      sendEvent({ type: "error", error: message });
-      controller.close();
+        const message =
+          lastError instanceof Error
+            ? lastError.message
+            : "Gemini service is temporarily busy. Please try again in a moment.";
+        sendEvent({ type: "error", error: message });
+      } finally {
+        clearInterval(heartbeat);
+        controller.close();
+      }
     },
   });
 
@@ -176,6 +226,7 @@ export async function POST(req: NextRequest) {
       "Content-Type": "text/event-stream; charset=utf-8",
       "Cache-Control": "no-cache, no-transform",
       Connection: "keep-alive",
+      "X-Accel-Buffering": "no",
     },
   });
 }

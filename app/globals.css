@@ -30,10 +30,13 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 body {
   min-height: 100vh;
+  max-width: 100%;
   color: var(--h2h-ink);
   background:
     radial-gradient(circle at 12% 14%, rgba(255, 239, 135, 0.48) 0%, transparent 38%),
@@ -42,7 +45,7 @@ body {
     radial-gradient(circle at 18% 82%, rgba(216, 199, 255, 0.44) 0%, transparent 42%),
     linear-gradient(180deg, #eff8ff 0%, #f8fcff 45%, #fffdf2 100%);
   background-attachment: fixed;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* Frutiger Aero & Lemon Tang Reusable Surface Tokens */

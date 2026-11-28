@@ -27,7 +27,7 @@ export function FramedMediaPlayer() {
 
   return (
     <div
-      className={`glass-card relative overflow-hidden rounded-[2rem] border-2 border-white/95 p-4 transition-all sm:rounded-[2.25rem] sm:p-6 ${
+      className={`glass-card relative w-full min-w-0 overflow-hidden rounded-[2rem] border-2 border-white/95 p-4 transition-all sm:rounded-[2.25rem] sm:p-6 ${
         fullscreen ? "fixed inset-4 z-50 flex flex-col justify-between bg-white/95" : ""
       }`}
     >

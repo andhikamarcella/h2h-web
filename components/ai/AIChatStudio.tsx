@@ -142,7 +142,10 @@ export function AIChatStudio() {
   }, [messages, companionId]);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    const el = scrollRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [messages, streaming]);
 
   const sendMessage = async (textToSend?: string, replaceFromHistory?: ChatMessage[]) => {
@@ -295,13 +298,13 @@ export function AIChatStudio() {
   const selectedLangObj = LANGUAGE_OPTIONS.find((l) => l.code === language) ?? LANGUAGE_OPTIONS[0];
 
   return (
-    <div className="grid gap-5 lg:grid-cols-12 lg:gap-6">
+    <div className="grid w-full max-w-full min-w-0 gap-4 lg:grid-cols-12 lg:gap-6">
       {/* Mobile & Tablet Compact Horizontal Companion Switcher */}
-      <div className="glass-card rounded-3xl p-3 lg:hidden">
+      <div className="glass-card w-full max-w-full min-w-0 overflow-hidden rounded-3xl p-3 lg:hidden">
         <p className="mb-2 px-1 text-[10px] font-extrabold tracking-widest text-sky-600 uppercase">
           {t.ai.selectTitle}
         </p>
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="flex w-full min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-1">
           <button
             type="button"
             onClick={() => selectCompanion("assistant")}
@@ -440,7 +443,7 @@ export function AIChatStudio() {
       </aside>
 
       {/* Main Chat Panel */}
-      <section className="glass-card flex h-[calc(100dvh-13rem)] min-h-[540px] max-h-[760px] flex-col overflow-hidden rounded-[2rem] sm:rounded-[2.25rem] lg:col-span-8">
+      <section className="glass-card flex h-[68dvh] min-h-[460px] max-h-[760px] w-full max-w-full min-w-0 flex-col overflow-hidden rounded-[1.75rem] sm:h-[calc(100dvh-13rem)] sm:rounded-[2.25rem] lg:col-span-8">
         {/* Chat Header */}
         <div
           className={`border-b border-white/90 bg-gradient-to-r ${companionMeta.accentGradient} p-4 sm:p-5`}
@@ -635,9 +638,9 @@ export function AIChatStudio() {
         </div>
 
         {/* Starter Prompts & Input */}
-        <div className="border-t border-white/90 bg-white/85 p-4 backdrop-blur-md">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <div className="flex flex-1 gap-1.5 overflow-x-auto pb-1">
+        <div className="w-full min-w-0 border-t border-white/90 bg-white/85 p-3 backdrop-blur-md sm:p-4">
+          <div className="mb-2.5 flex w-full min-w-0 items-center justify-between gap-2 sm:mb-3">
+            <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto overscroll-x-contain pb-1">
               {companionMeta.starters.map((starter) => (
                 <button
                   key={starter}
@@ -670,16 +673,16 @@ export function AIChatStudio() {
               e.preventDefault();
               void sendMessage();
             }}
-            className="flex items-center gap-2"
+            className="flex w-full min-w-0 items-center gap-2"
           >
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={`${t.ai.placeholderPrefix} ${companionMeta.title} (${selectedLangObj.flag} ${selectedLangObj.native})...`}
+              placeholder={`${t.ai.placeholderPrefix} ${companionMeta.title}...`}
               maxLength={2000}
               disabled={streaming}
-              className="flex-1 rounded-full border-2 border-white bg-sky-50/70 px-5 py-3 text-sm text-[#162442] shadow-inner outline-none transition placeholder:text-slate-400 focus:border-sky-300 focus:bg-white"
+              className="min-w-0 flex-1 rounded-full border-2 border-white bg-sky-50/70 px-4 py-2.5 text-base text-[#162442] shadow-inner outline-none transition placeholder:text-slate-400 focus:border-sky-300 focus:bg-white sm:px-5 sm:py-3 sm:text-sm"
             />
             <button
               type="submit"

@@ -221,13 +221,13 @@ export function CalendarExplorer() {
             return (
               <div
                 key={day}
-                className={`min-h-[76px] rounded-2xl border p-1.5 sm:p-2 transition ${
+                className={`min-h-[64px] min-w-0 overflow-hidden rounded-xl border p-1 sm:min-h-[76px] sm:rounded-2xl sm:p-2 transition ${
                   dayEvents.length > 0
                     ? "border-sky-200 bg-white/90 shadow-xs"
                     : "border-white/80 bg-white/55"
                 }`}
               >
-                <span className="font-mono text-xs font-bold text-slate-700">{day}</span>
+                <span className="font-mono text-[10px] font-bold text-slate-700 sm:text-xs">{day}</span>
                 <div className="mt-1 space-y-1">
                   {dayEvents.map((ev) => (
                     <a

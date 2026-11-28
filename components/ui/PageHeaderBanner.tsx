@@ -90,17 +90,17 @@ export function PageHeaderBanner({ kind }: { kind: BannerKind }) {
   const item = content[kind];
 
   return (
-    <div className="glass-card animate-fade-up rounded-[2rem] p-6 sm:rounded-[2.25rem] sm:p-10">
+    <div className="glass-card animate-fade-up rounded-[1.75rem] p-4 sm:rounded-[2.25rem] sm:p-8 lg:p-10">
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-extrabold tracking-widest uppercase ${item.badgeTone}`}
+        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-extrabold tracking-widest uppercase sm:px-3.5 sm:text-xs ${item.badgeTone}`}
       >
         {item.icon}
         {item.badge}
       </span>
-      <h1 className="font-display mt-3 text-3xl font-bold text-[#162442] sm:text-5xl">
+      <h1 className="font-display mt-2.5 text-2xl font-bold text-[#162442] sm:mt-3 sm:text-4xl lg:text-5xl">
         {item.title}
       </h1>
-      <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-700 sm:text-base">
+      <p className="mt-2 max-w-3xl text-xs leading-relaxed text-slate-700 sm:mt-3 sm:text-base">
         {item.desc}
       </p>
     </div>
