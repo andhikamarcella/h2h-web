@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowLeft,
   Calendar,
@@ -9,9 +10,13 @@ import {
   ExternalLink,
   Heart,
   MapPin,
+  Maximize2,
   MessageCircleHeart,
   Sparkles,
   UserCheck,
+  X,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import type { MemberProfile } from "@/lib/data/members";
 import { MEMBERS } from "@/lib/data/members";
@@ -19,8 +24,19 @@ import { MemberPortraitArtwork } from "@/components/members/MemberPortraitArtwor
 import { useAppState } from "@/components/providers/AppStateProvider";
 
 export function MemberDetailClient({ member }: { member: MemberProfile }) {
-  const { favoriteMembers, toggleFavoriteMember } = useAppState();
+  const { favoriteMembers, toggleFavoriteMember, t } = useAppState();
   const isFav = favoriteMembers.includes(member.id);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [zoom, setZoom] = useState(1);
+
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightboxOpen]);
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 px-4 pt-6 pb-12 sm:space-y-10 sm:px-6 sm:pt-8">
@@ -31,7 +47,7 @@ export function MemberDetailClient({ member }: { member: MemberProfile }) {
           className="glass-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-[#162442] hover:bg-white"
         >
           <ArrowLeft className="h-3.5 w-3.5 text-sky-500" />
-          Back to All 8 Members
+          {t.members.backToMembers}
         </Link>
 
         <button
@@ -42,15 +58,30 @@ export function MemberDetailClient({ member }: { member: MemberProfile }) {
           }`}
         >
           <Heart className={`h-3.5 w-3.5 ${isFav ? "fill-white text-white" : "text-pink-500"}`} />
-          {isFav ? "Saved in Favorites" : "Save Member"}
+          {isFav ? t.members.savedMember : t.members.saveMember}
         </button>
       </div>
 
       {/* Main Photobook Hero */}
       <div className="glass-card animate-fade-up relative overflow-hidden rounded-[2rem] p-5 sm:rounded-[2.5rem] sm:p-10">
         <div className="grid items-center gap-7 lg:grid-cols-12 lg:gap-10">
+          {/* Clickable Photobook Portrait -> Opens Fullscreen Popup */}
           <div className="mx-auto w-full max-w-[270px] sm:max-w-[330px] lg:col-span-5 lg:max-w-sm">
-            <MemberPortraitArtwork member={member} />
+            <button
+              type="button"
+              onClick={() => {
+                setZoom(1);
+                setLightboxOpen(true);
+              }}
+              aria-label={`Open full photobook portrait of ${member.name}`}
+              className="group relative block w-full text-left cursor-zoom-in"
+            >
+              <MemberPortraitArtwork member={member} />
+              <span className="glass-pill pointer-events-none absolute top-12 left-5 z-20 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold text-[#162442] opacity-90 transition group-hover:scale-105 group-hover:bg-white">
+                <Maximize2 className="h-3 w-3 text-sky-500" />
+                {t.members.viewFullPhoto}
+              </span>
+            </button>
           </div>
 
           <div className="space-y-6 lg:col-span-7">
@@ -83,13 +114,13 @@ export function MemberDetailClient({ member }: { member: MemberProfile }) {
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-2xl border border-white bg-white/80 p-3.5 shadow-xs">
                 <p className="flex items-center gap-1.5 text-[11px] font-extrabold text-sky-600 uppercase">
-                  <Calendar className="h-3.5 w-3.5" /> Birthday
+                  <Calendar className="h-3.5 w-3.5" /> {t.members.birthday}
                 </p>
                 <p className="mt-1 text-sm font-bold text-[#162442]">{member.birthday}</p>
               </div>
               <div className="rounded-2xl border border-white bg-white/80 p-3.5 shadow-xs">
                 <p className="flex items-center gap-1.5 text-[11px] font-extrabold text-sky-600 uppercase">
-                  <MapPin className="h-3.5 w-3.5" /> Hometown &amp; Nationality
+                  <MapPin className="h-3.5 w-3.5" /> {t.members.hometown}
                 </p>
                 <p className="mt-1 text-sm font-bold text-[#162442]">
                   {member.hometown} ({member.nationality})
@@ -100,7 +131,7 @@ export function MemberDetailClient({ member }: { member: MemberProfile }) {
             {/* Positions */}
             <div>
               <p className="mb-2 text-xs font-extrabold tracking-wider text-slate-500 uppercase">
-                Group Positions
+                {t.members.positions}
               </p>
               <div className="flex flex-wrap gap-2">
                 {member.positions.map((pos) => (
@@ -132,7 +163,7 @@ export function MemberDetailClient({ member }: { member: MemberProfile }) {
                   className="glossy-pink-btn inline-flex items-center gap-2 rounded-full px-5 py-3 text-xs font-bold"
                 >
                   <MessageCircleHeart className="h-4 w-4" />
-                  Chat with {member.name} AI
+                  {t.members.chatWith} {member.name} AI
                 </Link>
               </div>
             </div>
@@ -145,7 +176,7 @@ export function MemberDetailClient({ member }: { member: MemberProfile }) {
         <div className="glass-card rounded-[2rem] p-6">
           <h2 className="font-display flex items-center gap-2 text-xl font-bold text-[#162442]">
             <UserCheck className="h-5 w-5 text-sky-500" />
-            Verified Profile Facts
+            {t.members.verifiedFacts}
           </h2>
           <ul className="mt-4 space-y-2.5 text-sm text-slate-700">
             {member.verifiedFacts.map((fact) => (
@@ -162,7 +193,7 @@ export function MemberDetailClient({ member }: { member: MemberProfile }) {
         <div className="glass-card rounded-[2rem] p-6">
           <h2 className="font-display flex items-center gap-2 text-xl font-bold text-[#162442]">
             <Sparkles className="h-5 w-5 text-amber-500" />
-            Fun Facts &amp; Trivia
+            {t.members.trivia}
           </h2>
           <ul className="mt-4 space-y-2.5 text-sm text-slate-700">
             {member.trivia.map((item) => (
@@ -180,7 +211,7 @@ export function MemberDetailClient({ member }: { member: MemberProfile }) {
           <div>
             <h2 className="font-display flex items-center gap-2 text-xl font-bold text-[#162442]">
               <Disc3 className="h-5 w-5 text-pink-500" />
-              Featured Era Spotlights
+              {t.members.featuredTracks}
             </h2>
             <div className="mt-4 space-y-3">
               {member.featuredSongs.map((song) => (
@@ -197,7 +228,9 @@ export function MemberDetailClient({ member }: { member: MemberProfile }) {
           </div>
 
           <div className="mt-6 border-t border-white/80 pt-4">
-            <p className="text-[11px] font-extrabold text-slate-500 uppercase">Official Sources</p>
+            <p className="text-[11px] font-extrabold text-slate-500 uppercase">
+              {t.members.officialSources}
+            </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {member.officialSources.map((src) => (
                 <a
@@ -218,7 +251,7 @@ export function MemberDetailClient({ member }: { member: MemberProfile }) {
       {/* Quick Switcher to Other Members */}
       <div className="glass-card rounded-[2rem] p-6">
         <p className="mb-4 text-xs font-extrabold tracking-widest text-sky-600 uppercase">
-          Explore Other Members
+          {t.members.exploreOthers}
         </p>
         <div className="flex flex-wrap gap-2.5">
           {MEMBERS.map((m) => (
@@ -237,6 +270,88 @@ export function MemberDetailClient({ member }: { member: MemberProfile }) {
           ))}
         </div>
       </div>
+
+      {/* Fullscreen Photobook Lightbox Popup */}
+      {lightboxOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${member.name} full photobook photo`}
+          onClick={() => setLightboxOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-md sm:p-6"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-fade-up relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-[2rem] border-2 border-white bg-white/95 p-4 shadow-2xl sm:p-6"
+          >
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="flex h-9 w-9 items-center justify-center rounded-full border-2 bg-white text-lg shadow-xs"
+                  style={{ borderColor: member.accentHex }}
+                >
+                  {member.emoji}
+                </span>
+                <div>
+                  <h3 className="font-display text-lg font-bold text-[#162442]">
+                    {member.name} ({member.koreanName})
+                  </h3>
+                  <p className="text-xs font-semibold text-slate-500">
+                    Official Profile Portrait · hearts2heartsofficial.jp
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
+                  aria-label="Zoom out"
+                  className="glass-pill flex h-8 w-8 items-center justify-center rounded-full cursor-pointer"
+                >
+                  <ZoomOut className="h-4 w-4" />
+                </button>
+                <span className="font-mono text-xs font-bold text-slate-600">{zoom}x</span>
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.min(2.25, Number((z + 0.25).toFixed(2))))}
+                  aria-label="Zoom in"
+                  className="glass-pill flex h-8 w-8 items-center justify-center rounded-full cursor-pointer"
+                >
+                  <ZoomIn className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(false)}
+                  aria-label="Close full photo"
+                  className="glass-pill flex h-8 w-8 items-center justify-center rounded-full text-rose-600 hover:bg-rose-50 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div
+              className="relative flex-1 overflow-auto rounded-[1.5rem] border-[3px] bg-slate-900/95 p-2"
+              style={{ borderColor: member.accentHex }}
+            >
+              <div
+                className="relative mx-auto h-[62vh] w-full transition-transform duration-200 sm:h-[68vh]"
+                style={{ transform: `scale(${zoom})`, transformOrigin: "center" }}
+              >
+                <Image
+                  src={member.portraitUrl}
+                  alt={`${member.name} official full portrait`}
+                  fill
+                  unoptimized
+                  sizes="90vw"
+                  className="object-contain"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

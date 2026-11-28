@@ -1,15 +1,26 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Heart, MessageCircleHeart, Sparkles } from "lucide-react";
-import { MEMBERS } from "@/lib/data/members";
+import Image from "next/image";
+import { Heart, Maximize2, MessageCircleHeart, Sparkles, X } from "lucide-react";
+import { MEMBERS, type MemberProfile } from "@/lib/data/members";
 import { MemberPortraitArtwork } from "@/components/members/MemberPortraitArtwork";
 import { useAppState } from "@/components/providers/AppStateProvider";
 
 export function MembersExplorer() {
-  const { favoriteMembers, toggleFavoriteMember } = useAppState();
+  const { favoriteMembers, toggleFavoriteMember, t } = useAppState();
   const [filter, setFilter] = useState<"All" | "Vocalists" | "Dancers" | "Favorites">("All");
+  const [popupMember, setPopupMember] = useState<MemberProfile | null>(null);
+
+  useEffect(() => {
+    if (!popupMember) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPopupMember(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [popupMember]);
 
   const filtered = MEMBERS.filter((m) => {
     if (filter === "Favorites") return favoriteMembers.includes(m.id);
@@ -19,6 +30,13 @@ export function MembersExplorer() {
       return m.positions.some((p) => p.toLowerCase().includes("dancer"));
     return true;
   });
+
+  const filterLabels: Record<typeof filter, string> = {
+    All: t.members.all,
+    Vocalists: t.members.vocalists,
+    Dancers: t.members.dancers,
+    Favorites: t.members.favorites,
+  };
 
   return (
     <div className="space-y-8">
@@ -36,13 +54,13 @@ export function MembersExplorer() {
                   : "glass-pill text-[#162442] hover:bg-white"
               }`}
             >
-              {tab}
+              {filterLabels[tab]}
               {tab === "Favorites" && ` (${favoriteMembers.length})`}
             </button>
           ))}
         </div>
         <p className="text-xs font-semibold text-slate-600">
-          Showing {filtered.length} of {MEMBERS.length} Hearts2Hearts members
+          {filtered.length} / {MEMBERS.length} Hearts2Hearts
         </p>
       </div>
 
@@ -71,6 +89,18 @@ export function MembersExplorer() {
                     <Link href={`/members/${member.slug}`}>
                       <MemberPortraitArtwork member={member} />
                     </Link>
+
+                    <button
+                      type="button"
+                      onClick={() => setPopupMember(member)}
+                      aria-label={`Full photo of ${member.name}`}
+                      title={t.members.viewFullPhoto}
+                      className="glass-pill absolute top-11 left-3 z-20 flex h-8 items-center gap-1 rounded-full px-2.5 text-[10px] font-bold text-[#162442] transition hover:scale-105 hover:bg-white cursor-pointer"
+                    >
+                      <Maximize2 className="h-3 w-3 text-sky-500" />
+                      {t.members.viewFullPhoto}
+                    </button>
+
                     <button
                       type="button"
                       onClick={() => toggleFavoriteMember(member.id)}
@@ -107,7 +137,7 @@ export function MembersExplorer() {
                     href={`/members/${member.slug}`}
                     className="glossy-btn flex-1 rounded-full py-2 text-center text-xs font-bold"
                   >
-                    Open Photobook
+                    {t.members.openPhotobook}
                   </Link>
                   <Link
                     href={`/ai?companion=${member.id}`}
@@ -121,6 +151,72 @@ export function MembersExplorer() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Quick Full-Photo Popup Modal */}
+      {popupMember && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${popupMember.name} full photo`}
+          onClick={() => setPopupMember(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-md"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="animate-fade-up relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[2rem] border-2 border-white bg-white/95 p-4 shadow-2xl sm:p-5"
+          >
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span
+                  className="flex h-8 w-8 items-center justify-center rounded-full border-2 bg-white text-base"
+                  style={{ borderColor: popupMember.accentHex }}
+                >
+                  {popupMember.emoji}
+                </span>
+                <div>
+                  <p className="font-display text-lg font-bold text-[#162442]">
+                    {popupMember.name} ({popupMember.koreanName})
+                  </p>
+                  <p className="text-[11px] font-semibold text-slate-500">
+                    {popupMember.positions.join(" · ")}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`/members/${popupMember.slug}`}
+                  className="glossy-btn rounded-full px-3.5 py-1.5 text-xs font-bold"
+                >
+                  {t.members.openPhotobook}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setPopupMember(null)}
+                  aria-label="Close"
+                  className="glass-pill flex h-8 w-8 items-center justify-center rounded-full text-rose-600 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div
+              className="relative h-[64vh] w-full overflow-hidden rounded-[1.5rem] border-[3px] bg-slate-900"
+              style={{ borderColor: popupMember.accentHex }}
+            >
+              <Image
+                src={popupMember.portraitUrl}
+                alt={`${popupMember.name} official portrait`}
+                fill
+                unoptimized
+                sizes="90vw"
+                className="object-contain"
+              />
+            </div>
+          </div>
         </div>
       )}
     </div>

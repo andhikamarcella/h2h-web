@@ -1,18 +1,27 @@
 import { GoogleGenAI } from "@google/genai";
 
-const ALLOWED_DEFAULT_MODEL = "gemini-4-hydrogen";
+export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
+
+export const GEMINI_FALLBACK_MODELS = [
+  "gemini-4-hydrogen",
+  "gemini-4-argon",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-4-neon",
+];
 
 export function getGeminiConfig() {
   const apiKey = process.env.GEMINI_API_KEY?.trim() || "";
-  const model = process.env.GEMINI_MODEL?.trim() || ALLOWED_DEFAULT_MODEL;
-  return { apiKey, model };
+  const primaryModel = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+  const modelChain = Array.from(new Set([primaryModel, ...GEMINI_FALLBACK_MODELS]));
+  return { apiKey, model: primaryModel, modelChain };
 }
 
 export function createGeminiClient() {
-  const { apiKey, model } = getGeminiConfig();
+  const { apiKey, model, modelChain } = getGeminiConfig();
   if (!apiKey) {
     return null;
   }
   const ai = new GoogleGenAI({ apiKey });
-  return { ai, model };
+  return { ai, model, modelChain };
 }

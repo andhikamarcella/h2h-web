@@ -29,6 +29,10 @@ export const metadata: Metadata = {
     default: "H2H UNIVERSE — Hearts2Hearts Ultimate Fan Experience",
     template: "%s | H2H UNIVERSE",
   },
+  icons: {
+    icon: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Hearts2Hearts_logo.svg/960px-Hearts2Hearts_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    apple: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/be/Hearts2Hearts_logo.svg/960px-Hearts2Hearts_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+  },
   description:
     "EIGHT HEARTS. ONE UNIVERSE. INFINITE CONNECTIONS. Explore Hearts2Hearts (하츠투하츠) member profiles, Lemon Tang discography, official schedule, social media hub, and Gemini-powered AI companions.",
   keywords: [

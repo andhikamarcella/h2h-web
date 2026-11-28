@@ -19,6 +19,7 @@ import {
 import { MEMBERS } from "@/lib/data/members";
 import { LANGUAGE_OPTIONS, type SupportedLang } from "@/lib/data/i18n";
 import { useAppState } from "@/components/providers/AppStateProvider";
+import { H2HLogo } from "@/components/brand/H2HLogo";
 
 interface ChatMessage {
   id: string;
@@ -43,7 +44,7 @@ function makeMessageId(prefix: string, seq: number): string {
 export function AIChatStudio() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { language, setLanguage } = useAppState();
+  const { language, setLanguage, t } = useAppState();
 
   const rawParam = searchParams.get("companion");
   const companionId =
@@ -69,14 +70,14 @@ export function AIChatStudio() {
     if (!activeMember) {
       return {
         id: "assistant",
-        title: "H2H Knowledge Assistant",
-        subtitle: "Verified Group History, Discography, Members & Official Sources",
-        emoji: "🩵",
+        title: t.ai.assistantTitle,
+        subtitle: t.ai.assistantSub,
+        emoji: null as string | null,
         portraitUrl: null as string | null,
         accentHex: "#38BDF8",
-        accentGradient: "from-sky-300 via-cyan-200 to-yellow-200",
+        accentGradient: "from-sky-200 via-cyan-100 to-yellow-100",
         greeting:
-          "Welcome to the H2H Universe Knowledge Assistant! 🩵✨ Ask me anything about Hearts2Hearts—our 8 members, discography from 'The Chase' to 'Lemon Tang' and 'ICONIC HEART', tour dates, or official SMTOWN links!",
+          "Welcome to the H2H Universe Knowledge Assistant! Ask me anything about Hearts2Hearts—our 8 members, discography from 'The Chase' to 'Lemon Tang' and 'ICONIC HEART', tour dates, or official SMTOWN links!",
         starters: DEFAULT_STARTERS,
         isFictionalRoleplay: false,
       };
@@ -94,14 +95,13 @@ export function AIChatStudio() {
       starters: [...activeMember.aiCompanion.starterPrompts, "Let's talk about Lemon Tang!"],
       isFictionalRoleplay: true,
     };
-  }, [activeMember]);
+  }, [activeMember, t.ai.assistantSub, t.ai.assistantTitle]);
 
   const selectCompanion = (nextId: string) => {
     if (streaming) return;
     router.replace(nextId === "assistant" ? "/ai" : `/ai?companion=${nextId}`, { scroll: false });
   };
 
-  // Load persisted history asynchronously on companion change
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setErrorMsg(null);
@@ -129,7 +129,6 @@ export function AIChatStudio() {
     return () => window.clearTimeout(timer);
   }, [companionId, companionMeta.greeting]);
 
-  // Save history per companion
   useEffect(() => {
     if (messages.length === 0) return;
     try {
@@ -300,7 +299,7 @@ export function AIChatStudio() {
       {/* Mobile & Tablet Compact Horizontal Companion Switcher */}
       <div className="glass-card rounded-3xl p-3 lg:hidden">
         <p className="mb-2 px-1 text-[10px] font-extrabold tracking-widest text-sky-600 uppercase">
-          Switch Companion
+          {t.ai.selectTitle}
         </p>
         <div className="flex gap-2 overflow-x-auto pb-1">
           <button
@@ -312,7 +311,10 @@ export function AIChatStudio() {
                 : "border-white bg-white/85 text-[#162442]"
             }`}
           >
-            <span>🩵</span> H2H Assistant
+            <span className="flex h-5 items-center rounded-md bg-white px-1">
+              <H2HLogo className="h-3.5 w-auto" />
+            </span>
+            {t.ai.assistantTitle}
           </button>
           {MEMBERS.map((member) => {
             const active = companionId === member.id;
@@ -351,39 +353,39 @@ export function AIChatStudio() {
       <aside className="hidden space-y-4 lg:col-span-4 lg:block">
         <div className="glass-card rounded-[2rem] p-5">
           <p className="text-xs font-extrabold tracking-widest text-sky-600 uppercase">
-            Select AI Experience
+            {t.ai.selectTitle}
           </p>
 
-          {/* Knowledge Assistant Card */}
+          {/* Knowledge Assistant Card with Official H2H Logo PNG */}
           <button
             type="button"
             onClick={() => selectCompanion("assistant")}
             className={`mt-3 flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition cursor-pointer ${
               companionId === "assistant"
                 ? "glossy-btn border-white text-white shadow-md"
-                : "border-white bg-white/80 text-[#162442] hover:bg-white"
+                : "border-white bg-white/85 text-[#162442] hover:bg-white"
             }`}
           >
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/90 text-2xl shadow-xs">
-              🩵
+            <div className="flex h-11 w-14 shrink-0 items-center justify-center rounded-2xl border border-sky-100 bg-white px-1.5 shadow-xs">
+              <H2HLogo className="h-6 w-auto" />
             </div>
             <div className="min-w-0">
-              <p className="font-display truncate text-sm font-bold">H2H Knowledge Assistant</p>
+              <p className="font-display truncate text-sm font-bold">{t.ai.assistantTitle}</p>
               <p
                 className={`truncate text-[11px] ${
                   companionId === "assistant" ? "text-sky-50" : "text-slate-600"
                 }`}
               >
-                Verified Facts · Discography · Sources
+                {t.ai.assistantSub}
               </p>
             </div>
           </button>
 
           <p className="mt-5 mb-2 text-[11px] font-extrabold tracking-widest text-pink-600 uppercase">
-            8 Fictional Member AI Companions
+            {t.ai.companionsLabel}
           </p>
 
-          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-1">
+          <div className="space-y-2">
             {MEMBERS.map((member) => {
               const active = companionId === member.id;
               return (
@@ -391,7 +393,7 @@ export function AIChatStudio() {
                   key={member.id}
                   type="button"
                   onClick={() => selectCompanion(member.id)}
-                  className={`flex items-center gap-3 rounded-2xl border p-2.5 text-left transition cursor-pointer ${
+                  className={`flex w-full items-center gap-3 rounded-2xl border p-2.5 text-left transition cursor-pointer ${
                     active
                       ? "glossy-pink-btn border-white text-white shadow-md"
                       : "border-white bg-white/75 text-[#162442] hover:bg-white"
@@ -447,7 +449,7 @@ export function AIChatStudio() {
             <div className="flex items-center gap-3">
               {companionMeta.portraitUrl ? (
                 <div
-                  className="relative h-12 w-12 rounded-2xl border-2 bg-white p-0.5 shadow"
+                  className="relative h-12 w-12 shrink-0 rounded-2xl border-2 bg-white p-0.5 shadow"
                   style={{ borderColor: companionMeta.accentHex }}
                 >
                   <div className="relative h-full w-full overflow-hidden rounded-[0.75rem]">
@@ -468,12 +470,12 @@ export function AIChatStudio() {
                   </span>
                 </div>
               ) : (
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-white bg-white/85 text-2xl shadow">
-                  {companionMeta.emoji}
+                <div className="flex h-12 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-white bg-white px-1.5 shadow">
+                  <H2HLogo className="h-7 w-auto" />
                 </div>
               )}
-              <div>
-                <div className="flex items-center gap-2">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
                   <h2 className="font-display text-lg font-bold text-[#162442] sm:text-xl">
                     {companionMeta.title}
                   </h2>
@@ -481,7 +483,9 @@ export function AIChatStudio() {
                     Gemini AI
                   </span>
                 </div>
-                <p className="text-xs font-medium text-slate-700">{companionMeta.subtitle}</p>
+                <p className="truncate text-xs font-medium text-slate-700">
+                  {companionMeta.subtitle}
+                </p>
               </div>
             </div>
 
@@ -496,7 +500,7 @@ export function AIChatStudio() {
                 >
                   {LANGUAGE_OPTIONS.map((l) => (
                     <option key={l.code} value={l.code}>
-                      {l.flag} {l.label}
+                      {l.flag} {l.native}
                     </option>
                   ))}
                 </select>
@@ -509,14 +513,14 @@ export function AIChatStudio() {
                 className="glass-pill inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-white cursor-pointer disabled:opacity-50"
               >
                 <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-                Clear
+                {t.ai.clear}
               </button>
             </div>
           </div>
 
           {companionMeta.isFictionalRoleplay && (
             <div className="mt-3 rounded-2xl border border-amber-200/90 bg-amber-50/90 px-3.5 py-2 text-[11px] font-extrabold tracking-wide text-amber-900">
-              AI FAN COMPANION — FICTIONAL ROLEPLAY, NOT THE REAL MEMBER.
+              {t.ai.disclaimer}
             </div>
           )}
         </div>
@@ -533,8 +537,8 @@ export function AIChatStudio() {
                 key={msg.id}
                 className={`flex items-end gap-2.5 ${isUser ? "justify-end" : "justify-start"}`}
               >
-                {!isUser && (
-                  companionMeta.portraitUrl ? (
+                {!isUser &&
+                  (companionMeta.portraitUrl ? (
                     <div
                       className="relative h-8 w-8 shrink-0 rounded-full border-2 bg-white shadow-xs"
                       style={{ borderColor: companionMeta.accentHex }}
@@ -557,11 +561,10 @@ export function AIChatStudio() {
                       </span>
                     </div>
                   ) : (
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-white bg-white/90 text-base shadow-xs">
-                      {companionMeta.emoji}
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-white bg-white p-1 shadow-xs">
+                      <H2HLogo className="h-4 w-auto" />
                     </div>
-                  )
-                )}
+                  ))}
 
                 <div
                   className={`group relative max-w-[85%] rounded-3xl px-4 py-3 text-sm leading-relaxed shadow-sm sm:max-w-[78%] ${
@@ -592,7 +595,7 @@ export function AIChatStudio() {
                       <span className="h-2 w-2 animate-bounce rounded-full bg-sky-400" />
                       <span className="h-2 w-2 animate-bounce rounded-full bg-yellow-400 [animation-delay:120ms]" />
                       <span className="h-2 w-2 animate-bounce rounded-full bg-pink-400 [animation-delay:240ms]" />
-                      <span className="ml-1">Thinking...</span>
+                      <span className="ml-1">{t.ai.thinking}</span>
                     </div>
                   )}
 
@@ -605,11 +608,11 @@ export function AIChatStudio() {
                       >
                         {copiedId === msg.id ? (
                           <>
-                            <Check className="h-3 w-3 text-emerald-500" /> Copied
+                            <Check className="h-3 w-3 text-emerald-500" /> {t.ai.copied}
                           </>
                         ) : (
                           <>
-                            <Copy className="h-3 w-3" /> Copy
+                            <Copy className="h-3 w-3" /> {t.ai.copy}
                           </>
                         )}
                       </button>
@@ -654,10 +657,10 @@ export function AIChatStudio() {
                 type="button"
                 onClick={handleRegenerate}
                 disabled={streaming}
-                title="Regenerate last response"
+                title={t.ai.regenerate}
                 className="glass-pill shrink-0 inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold text-slate-700 hover:bg-white cursor-pointer disabled:opacity-50"
               >
-                <RefreshCw className="h-3 w-3 text-sky-500" /> Regenerate
+                <RefreshCw className="h-3 w-3 text-sky-500" /> {t.ai.regenerate}
               </button>
             )}
           </div>
@@ -673,7 +676,7 @@ export function AIChatStudio() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={`Message ${companionMeta.title} (${selectedLangObj.flag} ${selectedLangObj.native})...`}
+              placeholder={`${t.ai.placeholderPrefix} ${companionMeta.title} (${selectedLangObj.flag} ${selectedLangObj.native})...`}
               maxLength={2000}
               disabled={streaming}
               className="flex-1 rounded-full border-2 border-white bg-sky-50/70 px-5 py-3 text-sm text-[#162442] shadow-inner outline-none transition placeholder:text-slate-400 focus:border-sky-300 focus:bg-white"

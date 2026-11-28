@@ -1,10 +1,18 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
-import type { SupportedLang } from "@/lib/data/i18n";
+import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import {
+  resolveLanguageCode,
+  UI_TRANSLATIONS,
+  type ResolvedLang,
+  type SupportedLang,
+  type UIStrings,
+} from "@/lib/data/i18n";
 
 interface AppStateContextValue {
   language: SupportedLang;
+  resolvedLanguage: ResolvedLang;
+  t: UIStrings;
   setLanguage: (lang: SupportedLang) => void;
   favoriteMembers: string[];
   toggleFavoriteMember: (id: string) => void;
@@ -21,6 +29,7 @@ const AppStateContext = createContext<AppStateContextValue | null>(null);
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<SupportedLang>("auto");
+  const [browserLocale, setBrowserLocale] = useState<string>("en");
   const [favoriteMembers, setFavoriteMembers] = useState<string[]>([]);
   const [savedAlbums, setSavedAlbums] = useState<string[]>([]);
   const [favoriteGallery, setFavoriteGallery] = useState<string[]>([]);
@@ -28,6 +37,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const id = window.setTimeout(() => {
+      if (typeof navigator !== "undefined" && navigator.language) {
+        setBrowserLocale(navigator.language);
+      }
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (raw) {
@@ -64,6 +76,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
   }, [language, favoriteMembers, savedAlbums, favoriteGallery, hydrated]);
 
+  const resolvedLanguage = useMemo(
+    () => resolveLanguageCode(language, browserLocale),
+    [language, browserLocale]
+  );
+
+  const t = UI_TRANSLATIONS[resolvedLanguage] ?? UI_TRANSLATIONS.en;
+
   const setLanguage = (lang: SupportedLang) => setLanguageState(lang);
 
   const toggleItem = (
@@ -79,6 +98,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     <AppStateContext.Provider
       value={{
         language,
+        resolvedLanguage,
+        t,
         setLanguage,
         favoriteMembers,
         toggleFavoriteMember: (id) => toggleItem(setFavoriteMembers, id),

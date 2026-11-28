@@ -16,6 +16,20 @@ interface IncomingMessage {
 const VALID_COMPANIONS = new Set(["assistant", ...MEMBERS.map((m) => m.id)]);
 const VALID_LANGS = new Set(LANGUAGE_OPTIONS.map((l) => l.code));
 
+function isRetryableGeminiError(err: unknown): boolean {
+  const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  return (
+    msg.includes("503") ||
+    msg.includes("429") ||
+    msg.includes("high demand") ||
+    msg.includes("unavailable") ||
+    msg.includes("overloaded") ||
+    msg.includes("resource_exhausted") ||
+    msg.includes("rate limit") ||
+    msg.includes("temporarily")
+  );
+}
+
 export async function POST(req: NextRequest) {
   const forwardedFor = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   const clientIp = forwardedFor || "anonymous";
@@ -40,9 +54,10 @@ export async function POST(req: NextRequest) {
     messages?: unknown;
   };
 
-  const companionId = typeof raw.companionId === "string" && VALID_COMPANIONS.has(raw.companionId)
-    ? raw.companionId
-    : "assistant";
+  const companionId =
+    typeof raw.companionId === "string" && VALID_COMPANIONS.has(raw.companionId)
+      ? raw.companionId
+      : "assistant";
   const language: SupportedLang =
     typeof raw.language === "string" && VALID_LANGS.has(raw.language as SupportedLang)
       ? (raw.language as SupportedLang)
@@ -109,28 +124,50 @@ export async function POST(req: NextRequest) {
         controller.enqueue(encoder.encode(`data: ${JSON.stringify(payload)}\n\n`));
       };
 
-      try {
-        const aiStream = await gemini.ai.interactions.create({
-          model: gemini.model,
-          input: promptInput,
-          system_instruction: systemInstruction,
-          store: false,
-          stream: true,
-        });
+      let lastError: unknown = null;
+      let streamedAnyText = false;
 
-        for await (const event of aiStream) {
-          if (event.event_type === "step.delta" && event.delta?.type === "text" && event.delta.text) {
-            sendEvent({ type: "delta", text: event.delta.text });
-          } else if (event.event_type === "interaction.completed") {
-            sendEvent({ type: "done", model: gemini.model });
+      for (let i = 0; i < gemini.modelChain.length; i++) {
+        const candidateModel = gemini.modelChain[i];
+        try {
+          const aiStream = await gemini.ai.interactions.create({
+            model: candidateModel,
+            input: promptInput,
+            system_instruction: systemInstruction,
+            store: false,
+            stream: true,
+          });
+
+          for await (const event of aiStream) {
+            if (event.event_type === "step.delta" && event.delta?.type === "text" && event.delta.text) {
+              streamedAnyText = true;
+              sendEvent({ type: "delta", text: event.delta.text });
+            } else if (event.event_type === "interaction.completed") {
+              sendEvent({ type: "done", model: candidateModel });
+            }
           }
+
+          if (streamedAnyText) {
+            controller.close();
+            return;
+          }
+        } catch (err) {
+          lastError = err;
+          // Only fallback if no tokens were streamed yet and the error is transient capacity/rate limit
+          if (!streamedAnyText && isRetryableGeminiError(err) && i < gemini.modelChain.length - 1) {
+            await new Promise((r) => setTimeout(r, 350));
+            continue;
+          }
+          break;
         }
-      } catch (err) {
-        const message = err instanceof Error ? err.message : "Failed to generate response from Gemini API.";
-        sendEvent({ type: "error", error: message });
-      } finally {
-        controller.close();
       }
+
+      const message =
+        lastError instanceof Error
+          ? lastError.message
+          : "Gemini service is temporarily busy across fallback models. Please try again in a moment.";
+      sendEvent({ type: "error", error: message });
+      controller.close();
     },
   });
 

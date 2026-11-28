@@ -1,10 +1,15 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import { ExternalLink, Sparkles } from "lucide-react";
 import { OFFICIAL_DESTINATIONS, OFFICIAL_RESOURCES } from "@/lib/data/socials";
 import { H2HLogo } from "@/components/brand/H2HLogo";
+import { useAppState } from "@/components/providers/AppStateProvider";
 
 export function SiteFooter() {
+  const { t } = useAppState();
+
   return (
     <footer className="mt-20 px-4 pb-10 sm:px-6">
       <div className="glass-card mx-auto max-w-7xl rounded-[2rem] p-6 sm:p-10">
@@ -21,33 +26,31 @@ export function SiteFooter() {
               </div>
             </div>
             <p className="mt-3 text-xs leading-relaxed text-slate-600">
-              EIGHT HEARTS. ONE UNIVERSE. INFINITE CONNECTIONS. An unofficial, lovingly crafted
-              Hearts2Hearts (하츠투하츠) fan universe inspired by Lemon Tang, Frutiger Aero, and
-              SMTOWN digital scrapbooks.
+              {t.home.heroLead}. {t.home.heroDesc}
             </p>
           </div>
 
           {/* Explore */}
           <div>
             <h3 className="text-xs font-extrabold tracking-widest text-sky-600 uppercase">
-              Explore Universe
+              {t.footer.explore}
             </h3>
             <ul className="mt-3 grid grid-cols-2 gap-2 text-sm font-medium text-slate-700">
-              <li><Link href="/members" className="hover:text-sky-600">Members</Link></li>
-              <li><Link href="/music" className="hover:text-sky-600">Discography</Link></li>
-              <li><Link href="/gallery" className="hover:text-sky-600">Gallery</Link></li>
-              <li><Link href="/schedule" className="hover:text-sky-600">Schedule</Link></li>
-              <li><Link href="/community" className="hover:text-sky-600">Community</Link></li>
-              <li><Link href="/ai" className="hover:text-sky-600">AI Companions</Link></li>
-              <li><Link href="/socials" className="hover:text-sky-600">Social Hub</Link></li>
-              <li><Link href="/merchandise" className="hover:text-sky-600">Merchandise</Link></li>
+              <li><Link href="/members" className="hover:text-sky-600">{t.nav.members}</Link></li>
+              <li><Link href="/music" className="hover:text-sky-600">{t.nav.music}</Link></li>
+              <li><Link href="/gallery" className="hover:text-sky-600">{t.nav.gallery}</Link></li>
+              <li><Link href="/schedule" className="hover:text-sky-600">{t.nav.schedule}</Link></li>
+              <li><Link href="/community" className="hover:text-sky-600">{t.nav.community}</Link></li>
+              <li><Link href="/ai" className="hover:text-sky-600">{t.nav.ai}</Link></li>
+              <li><Link href="/socials" className="hover:text-sky-600">{t.nav.socials}</Link></li>
+              <li><Link href="/merchandise" className="hover:text-sky-600">{t.nav.merchandise}</Link></li>
             </ul>
           </div>
 
           {/* Official Links */}
           <div>
             <h3 className="text-xs font-extrabold tracking-widest text-sky-600 uppercase">
-              Official H2H & SMTOWN
+              {t.footer.official}
             </h3>
             <ul className="mt-3 space-y-2 text-xs font-medium text-slate-700">
               {OFFICIAL_RESOURCES.slice(0, 6).map((res) => (
@@ -69,7 +72,7 @@ export function SiteFooter() {
           {/* Socials & AI Notice */}
           <div>
             <h3 className="text-xs font-extrabold tracking-widest text-sky-600 uppercase">
-              Official Socials
+              {t.footer.socials}
             </h3>
             <div className="mt-3 flex flex-wrap gap-2">
               {OFFICIAL_DESTINATIONS.slice(0, 6).map((soc) => (
@@ -78,8 +81,10 @@ export function SiteFooter() {
                   href={soc.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="glass-pill rounded-full px-3 py-1 text-xs font-semibold text-slate-700 transition hover:text-sky-600"
+                  className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-slate-700 transition hover:text-sky-600"
                 >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={soc.logoUrl} alt="" className="h-3.5 w-3.5 object-contain" />
                   {soc.name}
                 </a>
               ))}
@@ -87,12 +92,9 @@ export function SiteFooter() {
             <div className="mt-4 rounded-2xl border border-amber-200/90 bg-amber-50/85 p-3 text-[11px] leading-relaxed text-amber-900">
               <p className="flex items-center gap-1 font-bold">
                 <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-                Fan Project & AI Notice
+                {t.footer.disclaimerTitle}
               </p>
-              <p className="mt-1">
-                Not affiliated with SM Entertainment. Member AI Companions are fictional roleplay
-                experiences powered by Google Gemini—not the real members.
-              </p>
+              <p className="mt-1">{t.footer.disclaimerBody}</p>
             </div>
           </div>
         </div>
