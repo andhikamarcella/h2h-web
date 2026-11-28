@@ -1,0 +1,270 @@
+@import "tailwindcss";
+
+:root {
+  --h2h-bg: #f4faff;
+  --h2h-surface: rgba(255, 255, 255, 0.78);
+  --h2h-surface-strong: rgba(255, 255, 255, 0.92);
+  --h2h-ink: #162442;
+  --h2h-ink-muted: #50648a;
+  --h2h-sky: #7cc6fe;
+  --h2h-baby-blue: #cce9ff;
+  --h2h-lemon: #ffe75e;
+  --h2h-lemon-soft: #fff8c9;
+  --h2h-pink: #ffb3d9;
+  --h2h-pink-soft: #ffe8f4;
+  --h2h-lavender: #d8c7ff;
+  --h2h-border-glass: rgba(255, 255, 255, 0.85);
+  --h2h-shadow-aero: 0 18px 45px -15px rgba(72, 134, 214, 0.28),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95);
+  --h2h-shadow-gloss: 0 10px 26px -8px rgba(56, 130, 210, 0.35),
+    inset 0 2px 3px rgba(255, 255, 255, 0.9);
+}
+
+@theme inline {
+  --color-background: var(--h2h-bg);
+  --color-foreground: var(--h2h-ink);
+  --font-sans: var(--font-jakarta), "Noto Sans KR", "Noto Sans JP", system-ui, sans-serif;
+  --font-display: var(--font-fredoka), var(--font-jakarta), system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  color: var(--h2h-ink);
+  background:
+    radial-gradient(circle at 12% 14%, rgba(255, 239, 135, 0.48) 0%, transparent 38%),
+    radial-gradient(circle at 86% 10%, rgba(164, 218, 255, 0.56) 0%, transparent 42%),
+    radial-gradient(circle at 78% 72%, rgba(255, 198, 229, 0.42) 0%, transparent 44%),
+    radial-gradient(circle at 18% 82%, rgba(216, 199, 255, 0.44) 0%, transparent 42%),
+    linear-gradient(180deg, #eff8ff 0%, #f8fcff 45%, #fffdf2 100%);
+  background-attachment: fixed;
+  overflow-x: hidden;
+}
+
+/* Frutiger Aero & Lemon Tang Reusable Surface Tokens */
+.glass-card {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(243, 250, 255, 0.72) 55%,
+    rgba(255, 251, 230, 0.76) 100%
+  );
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow: var(--h2h-shadow-aero);
+}
+
+.glass-pill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(226, 243, 255, 0.76) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 8px 20px -8px rgba(84, 146, 224, 0.35), inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.glossy-btn {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #8cd4ff 0%, #56b3fa 52%, #409ef5 100%);
+  color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: var(--h2h-shadow-gloss);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, filter 0.22s ease;
+}
+
+.glossy-btn::before {
+  content: "";
+  position: absolute;
+  inset: 2px 6px auto 6px;
+  height: 44%;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.08) 100%);
+  pointer-events: none;
+}
+
+.glossy-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.04);
+  box-shadow: 0 14px 30px -8px rgba(56, 130, 210, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.95);
+}
+
+.glossy-btn:active {
+  transform: translateY(0px) scale(0.985);
+}
+
+.glossy-lemon-btn {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #fff59d 0%, #ffe14d 52%, #f7cb15 100%);
+  color: #1d2945;
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 10px 26px -8px rgba(227, 178, 18, 0.42), inset 0 2px 3px rgba(255, 255, 255, 0.92);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+}
+
+.glossy-lemon-btn::before {
+  content: "";
+  position: absolute;
+  inset: 2px 6px auto 6px;
+  height: 44%;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.1) 100%);
+  pointer-events: none;
+}
+
+.glossy-lemon-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px -8px rgba(227, 178, 18, 0.52), inset 0 2px 3px rgba(255, 255, 255, 0.95);
+}
+
+.glossy-pink-btn {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ffd4ea 0%, #ff9dcf 52%, #f47cb8 100%);
+  color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 10px 26px -8px rgba(228, 108, 172, 0.42), inset 0 2px 3px rgba(255, 255, 255, 0.9);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+}
+
+.glossy-pink-btn::before {
+  content: "";
+  position: absolute;
+  inset: 2px 6px auto 6px;
+  height: 44%;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.1) 100%);
+  pointer-events: none;
+}
+
+.glossy-pink-btn:hover {
+  transform: translateY(-2px);
+}
+
+/* Holographic Photocard Shimmer */
+.holo-foil {
+  position: relative;
+  overflow: hidden;
+}
+
+.holo-foil::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.45) 45%,
+    rgba(164, 226, 255, 0.35) 50%,
+    rgba(255, 232, 130, 0.35) 55%,
+    transparent 70%
+  );
+  transform: translateX(-60%) rotate(12deg);
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.holo-foil:hover::after {
+  transform: translateX(60%) rotate(12deg);
+}
+
+/* Scrapbook Grid Paper Subtle Backdrop */
+.scrapbook-grid {
+  background-image:
+    linear-gradient(to right, rgba(124, 198, 254, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(124, 198, 254, 0.14) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Animations */
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(4deg);
+  }
+}
+
+@keyframes floatReverse {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(10px) rotate(-4deg);
+  }
+}
+
+@keyframes pulseSoft {
+  0%, 100% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes shimmerSlide {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+.animate-float-reverse {
+  animation: floatReverse 7.5s ease-in-out infinite;
+}
+
+.animate-pulse-soft {
+  animation: pulseSoft 4s ease-in-out infinite;
+}
+
+.animate-gradient-shift {
+  background-size: 200% 200%;
+  animation: shimmerSlide 10s ease infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-float-slow,
+  .animate-float-reverse,
+  .animate-pulse-soft,
+  .animate-gradient-shift {
+    animation: none !important;
+  }
+  .holo-foil::after {
+    transition: none !important;
+  }
+}
+
+/* Custom sleek pastel scrollbar */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(226, 243, 255, 0.4);
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #8cd4ff, #c9b6ff);
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+}

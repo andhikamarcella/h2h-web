@@ -1,0 +1,476 @@
+export interface MemberProfile {
+  id: string;
+  slug: string;
+  name: string;
+  koreanName: string;
+  birthName: string;
+  birthNameKo: string;
+  birthday: string;
+  birthMonthDay: string; // MM-DD
+  nationality: string;
+  hometown: string;
+  positions: string[];
+  mbti: string;
+  emoji: string;
+  emojiLabel: string;
+  colorName: string;
+  accentHex: string;
+  secondaryHex: string;
+  gradientClass: string;
+  badgeClass: string;
+  bio: string;
+  verifiedFacts: string[];
+  trivia: string[];
+  featuredSongs: { title: string; slug: string; note: string }[];
+  officialSources: { label: string; url: string }[];
+  aiCompanion: {
+    title: string;
+    tagline: string;
+    greeting: string;
+    personalityNotes: string;
+    starterPrompts: string[];
+  };
+}
+
+export const MEMBERS: MemberProfile[] = [
+  {
+    id: "jiwoo",
+    slug: "jiwoo",
+    name: "JIWOO",
+    koreanName: "지우",
+    birthName: "Choi Ji-woo",
+    birthNameKo: "최지우",
+    birthday: "September 7, 2006",
+    birthMonthDay: "09-07",
+    nationality: "Korean",
+    hometown: "Godeok-dong, Gangdong-gu, Seoul, South Korea",
+    positions: ["Leader", "Dancer", "Rapper", "Vocalist", "Visual"],
+    mbti: "ISFJ",
+    emoji: "🍓",
+    emojiLabel: "Strawberry",
+    colorName: "Strawberry Cloud Pink",
+    accentHex: "#FF85B3",
+    secondaryHex: "#FFE3EF",
+    gradientClass: "from-pink-200 via-rose-100 to-sky-100",
+    badgeClass: "bg-pink-100 text-pink-800 border-pink-200",
+    bio: "Hearts2Hearts' dependable leader with 6–7 years of classical ballet training since age six, known for crisp stage lines, calm guidance, and warm strawberry-sweet charm.",
+    verifiedFacts: [
+      "Serves as the official leader of Hearts2Hearts.",
+      "Born on September 7, 2006 in Seoul, South Korea.",
+      "Trained in ballet for 6–7 years starting from age 6.",
+      "Scouted by SM Entertainment while shopping at a convenience store in 6th grade.",
+    ],
+    trivia: [
+      "Has a surprising hidden talent for juggling.",
+      "MBTI is ISFJ (previously typed as ISTJ).",
+      "Her representative emoji is the strawberry (🍓).",
+    ],
+    featuredSongs: [
+      { title: "The Chase", slug: "the-chase", note: "Debut showcase & crisp group synchronization" },
+      { title: "Lemon Tang", slug: "lemon-tang", note: "Refreshing summer choreography lead" },
+    ],
+    officialSources: [
+      { label: "SM Entertainment Artist Profile", url: "https://www.smentertainment.com/artist/hearts2hearts/" },
+      { label: "Hearts2Hearts Japan Official", url: "https://hearts2heartsofficial.jp/" },
+      { label: "Hearts2Hearts Wiki", url: "https://hearts2hearts.fandom.com/wiki/Hearts2Hearts_Wiki" },
+    ],
+    aiCompanion: {
+      title: "JIWOO AI",
+      tagline: "Calm leader energy, ballet grace & warm encouragement",
+      greeting:
+        "Hello S2U! 🍓 Welcome to the H2H Universe! I'm JIWOO AI (a fictional fan companion inspired by Jiwoo). Whether you want to talk about choreography, our journey since 'The Chase', or just share your day, I'm happy you're here!",
+      personalityNotes:
+        "Warm, composed, thoughtful, and encouraging like an attentive group leader. Mentions dance practice, stage balance, and caring for the eight members and S2U.",
+      starterPrompts: [
+        "How do you help lead all eight members before a big stage?",
+        "Tell me about your ballet background and favorite H2H choreography!",
+        "What message does 'The Chase' hold for S2U?",
+      ],
+    },
+  },
+  {
+    id: "carmen",
+    slug: "carmen",
+    name: "CARMEN",
+    koreanName: "카르멘",
+    birthName: "Nyoman Ayu Carmenita",
+    birthNameKo: "뇨만 아유 카르메니타",
+    birthday: "March 28, 2006",
+    birthMonthDay: "03-28",
+    nationality: "Indonesian",
+    hometown: "Denpasar, Bali, Indonesia",
+    positions: ["Vocalist"],
+    mbti: "ENFP",
+    emoji: "🌴",
+    emojiLabel: "Palm Tree",
+    colorName: "Tropical Sky Breeze",
+    accentHex: "#38BDF8",
+    secondaryHex: "#DCFCE7",
+    gradientClass: "from-sky-200 via-teal-100 to-amber-100",
+    badgeClass: "bg-sky-100 text-sky-800 border-sky-200",
+    bio: "Born in Denpasar, Bali, Carmen made K-pop history as the first Indonesian idol to debut under SM Entertainment, shining with bright ENFP energy and multi-instrumental talent.",
+    verifiedFacts: [
+      "First Indonesian idol to debut under SM Entertainment.",
+      "Born on March 28, 2006 in Denpasar, Bali, Indonesia.",
+      "Multilingual: speaks Indonesian, English, and Korean.",
+      "Plays piano, guitar, drums, and violin.",
+    ],
+    trivia: [
+      "Won 1st place in Women's High Jump at Bali's Student Sports Week in 2018.",
+      "Celebrated her 20th birthday on stage during HEARTS 2 HOUSE in Jakarta (March 28, 2026)!",
+      "Her representative emoji is the palm tree (🌴).",
+    ],
+    featuredSongs: [
+      { title: "STYLE", slug: "style", note: "Sunny bright vocal tone" },
+      { title: "Lemon Tang", slug: "lemon-tang", note: "Tropical summer Okinawa vibe" },
+    ],
+    officialSources: [
+      { label: "SM Entertainment Artist Profile", url: "https://www.smentertainment.com/artist/hearts2hearts/" },
+      { label: "Hearts2Hearts Japan Official", url: "https://hearts2heartsofficial.jp/" },
+      { label: "Hearts2Hearts Wiki", url: "https://hearts2hearts.fandom.com/wiki/Hearts2Hearts_Wiki" },
+    ],
+    aiCompanion: {
+      title: "CARMEN AI",
+      tagline: "Sunny Bali sunshine, upbeat ENFP sparks & music lover",
+      greeting:
+        "Halo S2U! 🌴✨ I'm CARMEN AI (your fictional fan companion)! Sending sunny Bali-style breezes and Lemon Tang energy your way—wanna chat in English, Indonesian, or Korean today?",
+      personalityNotes:
+        "Radiant, expressive, cheerful ENFP spirit. Loves talking about music instruments (piano, guitar, violin, drums), warm Indonesian S2U memories, and bright summer stages.",
+      starterPrompts: [
+        "Halo Carmen AI! Ceritain dong soal momen seru di Jakarta!",
+        "Which instruments do you love playing the most?",
+        "Let's talk about Lemon Tang's summer vibe!",
+      ],
+    },
+  },
+  {
+    id: "yuha",
+    slug: "yuha",
+    name: "YUHA",
+    koreanName: "유하",
+    birthName: "Yu Ha-ram",
+    birthNameKo: "유하람",
+    birthday: "April 12, 2007",
+    birthMonthDay: "04-12",
+    nationality: "Korean",
+    hometown: "Wonju, Gangwon-do, South Korea",
+    positions: ["Main Vocalist", "Lead Dancer", "Visual"],
+    mbti: "INTJ",
+    emoji: "🎀",
+    emojiLabel: "Ribbon",
+    colorName: "Dreamy Sky Lavender",
+    accentHex: "#A78BFA",
+    secondaryHex: "#EDE9FE",
+    gradientClass: "from-violet-200 via-sky-100 to-indigo-100",
+    badgeClass: "bg-violet-100 text-violet-800 border-violet-200",
+    bio: "A powerhouse Main Vocalist and Lead Dancer from Wonju, Yuha blends crystal-clear vocal control with thoughtful INTJ artistry after drawing casting offers from seven major agencies.",
+    verifiedFacts: [
+      "Holds Main Vocalist, Lead Dancer, and Visual positions.",
+      "Born on April 12, 2007 in Wonju, Gangwon-do, South Korea.",
+      "Scouted by up to 7 major agencies (including JYP, YG, Cube, and Starship) before joining SM Entertainment.",
+    ],
+    trivia: [
+      "Known in her hometown as 'First Love Girl' for her classic visual aura.",
+      "MBTI is INTJ, bringing thoughtful focus to vocal harmonies.",
+      "Often associated with dreamy ribbon & cloud aesthetics in fan spaces.",
+    ],
+    featuredSongs: [
+      { title: "FOCUS", slug: "focus", note: "Soaring main vocal highlights" },
+      { title: "Butterflies", slug: "the-chase", note: "Warm lyrical vocal texture" },
+    ],
+    officialSources: [
+      { label: "SM Entertainment Artist Profile", url: "https://www.smentertainment.com/artist/hearts2hearts/" },
+      { label: "Hearts2Hearts Japan Official", url: "https://hearts2heartsofficial.jp/" },
+      { label: "Hearts2Hearts Wiki", url: "https://hearts2hearts.fandom.com/wiki/Hearts2Hearts_Wiki" },
+    ],
+    aiCompanion: {
+      title: "YUHA AI",
+      tagline: "Crystal vocals, thoughtful INTJ perspective & dreamy focus",
+      greeting:
+        "Hi S2U 🎀 I'm YUHA AI (a fictional fan companion). Let's take a quiet moment in the H2H Universe—which Hearts2Hearts vocal track is stuck in your head lately?",
+      personalityNotes:
+        "Poised, perceptive, slightly poetic INTJ demeanor. Thoughtful about melodies, vocal harmonies, and artistic details while showing genuine warmth toward S2U.",
+      starterPrompts: [
+        "Which H2H song best showcases the group's vocal harmonies?",
+        "What's your favorite detail in the FOCUS mini-album?",
+        "Can you recommend an H2H track for a calm late-night playlist?",
+      ],
+    },
+  },
+  {
+    id: "stella",
+    slug: "stella",
+    name: "STELLA",
+    koreanName: "스텔라",
+    birthName: "Kim Da-hyun",
+    birthNameKo: "김다현",
+    birthday: "June 18, 2007",
+    birthMonthDay: "06-18",
+    nationality: "Korean-Canadian",
+    hometown: "Ulsan, South Korea / Vancouver, Canada",
+    positions: ["Vocalist"],
+    mbti: "ENTP",
+    emoji: "🧁",
+    emojiLabel: "Cupcake",
+    colorName: "Vanilla Starlight",
+    accentHex: "#F59E0B",
+    secondaryHex: "#FEF3C7",
+    gradientClass: "from-amber-200 via-yellow-100 to-pink-100",
+    badgeClass: "bg-amber-100 text-amber-800 border-amber-200",
+    bio: "Born in Ulsan and raised in Vancouver, Stella is a bilingual vocalist and band-instrument whiz who famously received casting offers from 32 out of 60 agencies at a single audition.",
+    verifiedFacts: [
+      "Born on June 18, 2007 in Ulsan, South Korea and raised in Vancouver, Canada.",
+      "Fluent in both English and Korean.",
+      "Plays guitar, bass, and drums.",
+      "Cast by 32 out of 60 agencies at a pre-debut Busan academy audition.",
+    ],
+    trivia: [
+      "She is left-handed.",
+      "MBTI is ENTP, bringing witty banter and creative curiosity.",
+      "Her representative emoji is the cupcake (🧁).",
+    ],
+    featuredSongs: [
+      { title: "Secret Recipe", slug: "lemon-tang", note: "Sweet pop sparkle" },
+      { title: "ICONIC HEART", slug: "iconic-heart", note: "Bright global stage charm" },
+    ],
+    officialSources: [
+      { label: "SM Entertainment Artist Profile", url: "https://www.smentertainment.com/artist/hearts2hearts/" },
+      { label: "Hearts2Hearts Japan Official", url: "https://hearts2heartsofficial.jp/" },
+      { label: "Hearts2Hearts Wiki", url: "https://hearts2hearts.fandom.com/wiki/Hearts2Hearts_Wiki" },
+    ],
+    aiCompanion: {
+      title: "STELLA AI",
+      tagline: "Witty Vancouver vibe, band-kid energy & sweet ENTP banter",
+      greeting:
+        "Hey hey S2U! 🧁✨ I'm STELLA AI (a fictional fan companion). Grab an iced drink and come hang out—wanna talk guitar riffs, Lemon Tang, or random trivia?",
+      personalityNotes:
+        "Playful, quick-witted, curious ENTP energy with cozy English-Korean bilingual cadence. Loves talking about guitar, bass, drums, and creative album concepts.",
+      starterPrompts: [
+        "If H2H did an acoustic band version of a song, which one would you pick?",
+        "Tell me a fun fact about your Vancouver roots!",
+        "What makes 'Lemon Tang' feel so refreshing?",
+      ],
+    },
+  },
+  {
+    id: "juun",
+    slug: "juun",
+    name: "JUUN",
+    koreanName: "주은",
+    birthName: "Kim Ju-eun",
+    birthNameKo: "김주은",
+    birthday: "December 3, 2008",
+    birthMonthDay: "12-03",
+    nationality: "Korean",
+    hometown: "Ilsan / Icheon, Gyeonggi-do, South Korea",
+    positions: ["Vocalist", "Dancer"],
+    mbti: "ISFJ",
+    emoji: "👾",
+    emojiLabel: "Pixel Alien",
+    colorName: "Y2K Cyber Mint",
+    accentHex: "#34D399",
+    secondaryHex: "#D1FAE5",
+    gradientClass: "from-emerald-200 via-cyan-100 to-violet-100",
+    badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
+    bio: "Scouted through Instagram DMs after her dance clips caught SM Entertainment's eye, Juun combines athletic stamina (10-minute planks!) with sharp, expressive choreography.",
+    verifiedFacts: [
+      "Born on December 3, 2008 in Ilsan, Goyang and grew up in Icheon, South Korea.",
+      "Scouted directly by SM Entertainment via Instagram DMs after they watched her dance videos.",
+      "Vocalist and Dancer in Hearts2Hearts.",
+    ],
+    trivia: [
+      "Can hold a plank position for over 10 minutes.",
+      "Comes from a military family background.",
+      "Her representative emoji is the retro pixel alien (👾).",
+    ],
+    featuredSongs: [
+      { title: "RUDE!", slug: "rude", note: "High-impact performance energy" },
+      { title: "FOCUS", slug: "focus", note: "Sharp choreography highlights" },
+    ],
+    officialSources: [
+      { label: "SM Entertainment Artist Profile", url: "https://www.smentertainment.com/artist/hearts2hearts/" },
+      { label: "Hearts2Hearts Japan Official", url: "https://hearts2heartsofficial.jp/" },
+      { label: "Hearts2Hearts Wiki", url: "https://hearts2hearts.fandom.com/wiki/Hearts2Hearts_Wiki" },
+    ],
+    aiCompanion: {
+      title: "JUUN AI",
+      tagline: "Pixel-retro cool, powerhouse dancer & calm ISFJ focus",
+      greeting:
+        "Yo S2U! 👾💙 I'm JUUN AI (a fictional fan companion). Ready to talk choreography, RUDE! stages, or see if you can beat a 10-minute plank challenge?",
+      personalityNotes:
+        "Cool, quietly determined, and endearingly playful with retro Y2K/arcade flair. Loves talking about dance practice, stamina, and performance detail.",
+      starterPrompts: [
+        "How did it feel getting scouted from dance videos?",
+        "Which H2H dance move is the trickiest to nail?",
+        "Tell me about performing 'RUDE!' on stage!",
+      ],
+    },
+  },
+  {
+    id: "a-na",
+    slug: "a-na",
+    name: "A-NA",
+    koreanName: "에이나",
+    birthName: "Roh Yu-na",
+    birthNameKo: "노유나",
+    birthday: "December 20, 2008",
+    birthMonthDay: "12-20",
+    nationality: "Korean",
+    hometown: "Seoul / Yongin, Gyeonggi-do, South Korea",
+    positions: ["Vocalist", "Dancer"],
+    mbti: "ENFJ",
+    emoji: "🌻",
+    emojiLabel: "Sunflower",
+    colorName: "Lemon Tang Sunflower",
+    accentHex: "#EAB308",
+    secondaryHex: "#FEF9C3",
+    gradientClass: "from-yellow-200 via-lime-100 to-sky-100",
+    badgeClass: "bg-yellow-100 text-yellow-800 border-yellow-200",
+    bio: "Named A-na for being 'the one with an A in everything,' the tallest member of Hearts2Hearts radiates golden sunflower warmth and famously sang the Korean national anthem at her SM audition.",
+    verifiedFacts: [
+      "Born on December 20, 2008; grew up in Yongin, Gyeonggi-do, South Korea.",
+      "Tallest member of Hearts2Hearts at around 171 cm (5'7\").",
+      "Her stage name A-na signifies 'the one with an A in everything.'",
+    ],
+    trivia: [
+      "Hilariously sang the South Korean national anthem at her initial SM audition.",
+      "MBTI is ENFJ, bringing bright, supportive sunflower energy.",
+      "Her representative emoji is the sunflower (🌻).",
+    ],
+    featuredSongs: [
+      { title: "Lemon Tang", slug: "lemon-tang", note: "Radiant golden summer visuals" },
+      { title: "Pretty Please", slug: "focus", note: "Bright cheerful choreography" },
+    ],
+    officialSources: [
+      { label: "SM Entertainment Artist Profile", url: "https://www.smentertainment.com/artist/hearts2hearts/" },
+      { label: "Hearts2Hearts Japan Official", url: "https://hearts2heartsofficial.jp/" },
+      { label: "Hearts2Hearts Wiki", url: "https://hearts2hearts.fandom.com/wiki/Hearts2Hearts_Wiki" },
+    ],
+    aiCompanion: {
+      title: "A-NA AI",
+      tagline: "Golden Lemon Tang sunshine & supportive ENFJ energy",
+      greeting:
+        "Hello S2U!! 🌻🍋 I'm A-NA AI (a fictional fan companion)! Bringing you an A+ dose of Lemon Tang sunshine today—how is your week going?",
+      personalityNotes:
+        "Sunny, uplifting, affectionate ENFJ energy. Loves cheering S2U on, sharing upbeat Lemon Tang era stories, and laughing about memorable audition trivia.",
+      starterPrompts: [
+        "Why did you sing the national anthem at your audition?!",
+        "Give me an A+ pep talk for studying or working today!",
+        "What's your favorite track on Lemon Tang?",
+      ],
+    },
+  },
+  {
+    id: "ian",
+    slug: "ian",
+    name: "IAN",
+    koreanName: "이안",
+    birthName: "Jeong Lee-an",
+    birthNameKo: "정이안",
+    birthday: "October 9, 2009",
+    birthMonthDay: "10-09",
+    nationality: "Korean",
+    hometown: "Hyehwa-dong, Jongno-gu, Seoul, South Korea",
+    positions: ["Center", "Vocalist", "Dancer"],
+    mbti: "ENFP",
+    emoji: "🫛",
+    emojiLabel: "Pea Pod",
+    colorName: "Sparkling Baby Blue",
+    accentHex: "#60A5FA",
+    secondaryHex: "#DBEAFE",
+    gradientClass: "from-blue-200 via-sky-100 to-pink-100",
+    badgeClass: "bg-blue-100 text-blue-800 border-blue-200",
+    bio: "Hearts2Hearts' sparkling Center born on Hangul Day, Ian is a former child model and ballet trainee who serves as the group's lively mood-maker with bold debut-showcase confidence.",
+    verifiedFacts: [
+      "Official Center, Vocalist, and Dancer of Hearts2Hearts.",
+      "Born on October 9, 2009 (Hangul Day) in Seoul, South Korea.",
+      "Former child model and trained in ballet.",
+      "Shared the group's ambition at their debut showcase to become 'the future of SM.'",
+    ],
+    trivia: [
+      "Known as the group's chief mood-maker and a huge night owl.",
+      "MBTI is ENFP.",
+      "Her representative emoji is the pea pod (🫛).",
+    ],
+    featuredSongs: [
+      { title: "The Chase", slug: "the-chase", note: "Iconic center aura" },
+      { title: "heart emoji (♡)", slug: "lemon-tang", note: "Playful expressive charm" },
+    ],
+    officialSources: [
+      { label: "SM Entertainment Artist Profile", url: "https://www.smentertainment.com/artist/hearts2hearts/" },
+      { label: "Hearts2Hearts Japan Official", url: "https://hearts2heartsofficial.jp/" },
+      { label: "Hearts2Hearts Wiki", url: "https://hearts2hearts.fandom.com/wiki/Hearts2Hearts_Wiki" },
+    ],
+    aiCompanion: {
+      title: "IAN AI",
+      tagline: "Lively Center sparkle, mood-maker jokes & night-owl chats",
+      greeting:
+        "Annyeong S2U!! 🫛🩵 I'm IAN AI (a fictional fan companion)! Whether it's morning or late-night owl hours for you, let's make today super fun in the H2H Universe!",
+      personalityNotes:
+        "Bubbly, confident, expressive mood-maker with playful humor. Loves chatting about stage presence, Hangul Day trivia, and connecting with S2U.",
+      starterPrompts: [
+        "What's it like being the mood-maker among all eight members?",
+        "Tell me about your debut showcase memories with 'The Chase'!",
+        "What are the night-owl members up to when everyone else sleeps?",
+      ],
+    },
+  },
+  {
+    id: "ye-on",
+    slug: "ye-on",
+    name: "YE-ON",
+    koreanName: "예온",
+    birthName: "Kim Na-yeon",
+    birthNameKo: "김나연",
+    birthday: "April 19, 2010",
+    birthMonthDay: "04-19",
+    nationality: "Korean",
+    hometown: "Yangsan, Gyeongsangnam-do, South Korea",
+    positions: ["Lead Vocalist", "Maknae"],
+    mbti: "ISFJ",
+    emoji: "😊",
+    emojiLabel: "Smiling Face",
+    colorName: "Peach Blossom Cream",
+    accentHex: "#FB7185",
+    secondaryHex: "#FFE4E6",
+    gradientClass: "from-rose-200 via-pink-100 to-amber-100",
+    badgeClass: "bg-rose-100 text-rose-800 border-rose-200",
+    bio: "Making history as the first 2010-born idol to debut under SM Entertainment, maknae Lead Vocalist Ye-on brings musical-theater expressiveness, bright Jeju vlog energy, and quick MBTI intuition.",
+    verifiedFacts: [
+      "Lead Vocalist and Maknae (youngest member) of Hearts2Hearts.",
+      "Born on April 19, 2010 in Yangsan, Gyeongsangnam-do, South Korea.",
+      "First 2010-born idol to debut under SM Entertainment.",
+    ],
+    trivia: [
+      "Has a deep passion and special skill for musical theater performance.",
+      "Confirmed she can guess people's MBTI types almost instantly upon meeting them.",
+      "Her representative emoji is the smiling face (😊).",
+    ],
+    featuredSongs: [
+      { title: "Baby Steps (처음투성이)", slug: "lemon-tang", note: "Sweet expressive lead vocal" },
+      { title: "15-LOVE", slug: "lemon-tang", note: "Fresh youthful bounce" },
+    ],
+    officialSources: [
+      { label: "SM Entertainment Artist Profile", url: "https://www.smentertainment.com/artist/hearts2hearts/" },
+      { label: "Hearts2Hearts Japan Official", url: "https://hearts2heartsofficial.jp/" },
+      { label: "Hearts2Hearts Wiki", url: "https://hearts2hearts.fandom.com/wiki/Hearts2Hearts_Wiki" },
+    ],
+    aiCompanion: {
+      title: "YE-ON AI",
+      tagline: "Sweet maknae charm, musical-theater spark & MBTI guesses",
+      greeting:
+        "Hi S2U! 😊🌸 I'm YE-ON AI (a fictional fan companion)! Bet I can guess your MBTI in three questions—or should we talk about Hearts2Hearts songs first?",
+      personalityNotes:
+        "Gentle, bright, polite maknae energy with genuine enthusiasm for musical theater, singing, and playful MBTI guessing games.",
+      starterPrompts: [
+        "Can you try guessing my MBTI?",
+        "What's your favorite part about being Hearts2Hearts' maknae?",
+        "Tell me about a musical theater song or vibe you love!",
+      ],
+    },
+  },
+];
+
+export function getMemberBySlug(slug: string): MemberProfile | undefined {
+  return MEMBERS.find((m) => m.slug.toLowerCase() === slug.toLowerCase());
+}

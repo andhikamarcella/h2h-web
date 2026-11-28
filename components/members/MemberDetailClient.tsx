@@ -1,0 +1,242 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  Calendar,
+  Disc3,
+  ExternalLink,
+  Heart,
+  MapPin,
+  MessageCircleHeart,
+  Sparkles,
+  UserCheck,
+} from "lucide-react";
+import type { MemberProfile } from "@/lib/data/members";
+import { MEMBERS } from "@/lib/data/members";
+import { MemberPortraitArtwork } from "@/components/members/MemberPortraitArtwork";
+import { useAppState } from "@/components/providers/AppStateProvider";
+
+export function MemberDetailClient({ member }: { member: MemberProfile }) {
+  const { favoriteMembers, toggleFavoriteMember } = useAppState();
+  const isFav = favoriteMembers.includes(member.id);
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-10 px-4 pt-8 pb-12 sm:px-6">
+      {/* Top Breadcrumb */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/members"
+          className="glass-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-[#162442] hover:bg-white"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 text-sky-500" />
+          Back to All 8 Members
+        </Link>
+
+        <button
+          type="button"
+          onClick={() => toggleFavoriteMember(member.id)}
+          className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition cursor-pointer ${
+            isFav ? "glossy-pink-btn" : "glass-pill text-[#162442] hover:bg-white"
+          }`}
+        >
+          <Heart className={`h-3.5 w-3.5 ${isFav ? "fill-white text-white" : "text-pink-500"}`} />
+          {isFav ? "Saved in Favorites" : "Save Member"}
+        </button>
+      </div>
+
+      {/* Main Photobook Hero */}
+      <div className="glass-card relative overflow-hidden rounded-[2.5rem] p-6 sm:p-10">
+        <div className="grid items-center gap-8 lg:grid-cols-12">
+          <div className="mx-auto w-full max-w-sm lg:col-span-5">
+            <MemberPortraitArtwork member={member} />
+          </div>
+
+          <div className="space-y-6 lg:col-span-7">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={`rounded-full border px-3 py-1 text-xs font-extrabold ${member.badgeClass}`}
+                >
+                  {member.emoji} {member.colorName}
+                </span>
+                <span className="glass-pill rounded-full px-3 py-1 font-mono text-xs font-bold text-[#162442]">
+                  MBTI: {member.mbti}
+                </span>
+              </div>
+
+              <h1 className="font-display mt-3 text-4xl font-bold text-[#162442] sm:text-6xl">
+                {member.name}{" "}
+                <span className="text-2xl font-semibold text-slate-500 sm:text-3xl">
+                  ({member.koreanName})
+                </span>
+              </h1>
+              <p className="mt-1 text-base font-semibold text-sky-700">
+                {member.birthName} · {member.birthNameKo}
+              </p>
+            </div>
+
+            <p className="text-base leading-relaxed text-slate-700">{member.bio}</p>
+
+            {/* Quick Fact Pills */}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-2xl border border-white bg-white/80 p-3.5 shadow-xs">
+                <p className="flex items-center gap-1.5 text-[11px] font-extrabold text-sky-600 uppercase">
+                  <Calendar className="h-3.5 w-3.5" /> Birthday
+                </p>
+                <p className="mt-1 text-sm font-bold text-[#162442]">{member.birthday}</p>
+              </div>
+              <div className="rounded-2xl border border-white bg-white/80 p-3.5 shadow-xs">
+                <p className="flex items-center gap-1.5 text-[11px] font-extrabold text-sky-600 uppercase">
+                  <MapPin className="h-3.5 w-3.5" /> Hometown &amp; Nationality
+                </p>
+                <p className="mt-1 text-sm font-bold text-[#162442]">
+                  {member.hometown} ({member.nationality})
+                </p>
+              </div>
+            </div>
+
+            {/* Positions */}
+            <div>
+              <p className="mb-2 text-xs font-extrabold tracking-wider text-slate-500 uppercase">
+                Group Positions
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {member.positions.map((pos) => (
+                  <span
+                    key={pos}
+                    className="glass-pill rounded-full px-3.5 py-1.5 text-xs font-bold text-[#162442]"
+                  >
+                    {pos}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* AI Companion CTA */}
+            <div className="rounded-[1.75rem] border-2 border-white bg-gradient-to-r from-sky-100/90 via-yellow-50/90 to-pink-100/90 p-5 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <p className="flex items-center gap-1.5 text-xs font-extrabold text-pink-700 uppercase">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    Fictional AI Companion
+                  </p>
+                  <p className="font-display text-xl font-bold text-[#162442]">
+                    {member.aiCompanion.title}
+                  </p>
+                  <p className="text-xs text-slate-600">{member.aiCompanion.tagline}</p>
+                </div>
+                <Link
+                  href={`/ai?companion=${member.id}`}
+                  className="glossy-pink-btn inline-flex items-center gap-2 rounded-full px-5 py-3 text-xs font-bold"
+                >
+                  <MessageCircleHeart className="h-4 w-4" />
+                  Chat with {member.name} AI
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Verified Facts, Trivia & Featured Music */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="glass-card rounded-[2rem] p-6">
+          <h2 className="font-display flex items-center gap-2 text-xl font-bold text-[#162442]">
+            <UserCheck className="h-5 w-5 text-sky-500" />
+            Verified Profile Facts
+          </h2>
+          <ul className="mt-4 space-y-2.5 text-sm text-slate-700">
+            {member.verifiedFacts.map((fact) => (
+              <li
+                key={fact}
+                className="rounded-2xl border border-white bg-white/75 px-3.5 py-2.5 leading-relaxed"
+              >
+                {fact}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="glass-card rounded-[2rem] p-6">
+          <h2 className="font-display flex items-center gap-2 text-xl font-bold text-[#162442]">
+            <Sparkles className="h-5 w-5 text-amber-500" />
+            Fun Facts &amp; Trivia
+          </h2>
+          <ul className="mt-4 space-y-2.5 text-sm text-slate-700">
+            {member.trivia.map((item) => (
+              <li
+                key={item}
+                className="rounded-2xl border border-white bg-white/75 px-3.5 py-2.5 leading-relaxed"
+              >
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="glass-card flex flex-col justify-between rounded-[2rem] p-6">
+          <div>
+            <h2 className="font-display flex items-center gap-2 text-xl font-bold text-[#162442]">
+              <Disc3 className="h-5 w-5 text-pink-500" />
+              Featured Era Spotlights
+            </h2>
+            <div className="mt-4 space-y-3">
+              {member.featuredSongs.map((song) => (
+                <Link
+                  key={song.title}
+                  href={`/music/${song.slug}`}
+                  className="block rounded-2xl border border-white bg-white/80 p-3.5 transition hover:bg-white"
+                >
+                  <p className="font-bold text-[#162442]">{song.title}</p>
+                  <p className="text-xs text-slate-600">{song.note}</p>
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-6 border-t border-white/80 pt-4">
+            <p className="text-[11px] font-extrabold text-slate-500 uppercase">Official Sources</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {member.officialSources.map((src) => (
+                <a
+                  key={src.url}
+                  href={src.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="glass-pill inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold text-sky-700"
+                >
+                  {src.label} <ExternalLink className="h-3 w-3" />
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Switcher to Other Members */}
+      <div className="glass-card rounded-[2rem] p-6">
+        <p className="mb-4 text-xs font-extrabold tracking-widest text-sky-600 uppercase">
+          Explore Other Members
+        </p>
+        <div className="flex flex-wrap gap-2.5">
+          {MEMBERS.map((m) => (
+            <Link
+              key={m.id}
+              href={`/members/${m.slug}`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition ${
+                m.id === member.id
+                  ? "glossy-btn text-white"
+                  : "glass-pill text-[#162442] hover:bg-white"
+              }`}
+            >
+              <span>{m.emoji}</span>
+              {m.name}
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

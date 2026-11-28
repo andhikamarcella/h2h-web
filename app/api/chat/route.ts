@@ -1,0 +1,144 @@
+import { NextRequest } from "next/server";
+import { createGeminiClient } from "@/lib/gemini/client";
+import { checkRateLimit } from "@/lib/gemini/rate-limit";
+import { buildSystemInstruction } from "@/lib/knowledge/h2h-knowledge";
+import { MEMBERS } from "@/lib/data/members";
+import { LANGUAGE_OPTIONS, type SupportedLang } from "@/lib/data/i18n";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+interface IncomingMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+const VALID_COMPANIONS = new Set(["assistant", ...MEMBERS.map((m) => m.id)]);
+const VALID_LANGS = new Set(LANGUAGE_OPTIONS.map((l) => l.code));
+
+export async function POST(req: NextRequest) {
+  const forwardedFor = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const clientIp = forwardedFor || "anonymous";
+  const rate = checkRateLimit(clientIp);
+  if (!rate.allowed) {
+    return Response.json(
+      { error: `Too many requests. Please wait ${rate.retryAfterSec}s before sending another message.` },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } }
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON payload." }, { status: 400 });
+  }
+
+  const raw = body as {
+    companionId?: unknown;
+    language?: unknown;
+    messages?: unknown;
+  };
+
+  const companionId = typeof raw.companionId === "string" && VALID_COMPANIONS.has(raw.companionId)
+    ? raw.companionId
+    : "assistant";
+  const language: SupportedLang =
+    typeof raw.language === "string" && VALID_LANGS.has(raw.language as SupportedLang)
+      ? (raw.language as SupportedLang)
+      : "auto";
+
+  if (!Array.isArray(raw.messages) || raw.messages.length === 0) {
+    return Response.json({ error: "Messages array is required." }, { status: 400 });
+  }
+
+  const sanitizedMessages: IncomingMessage[] = raw.messages
+    .slice(-16)
+    .filter(
+      (m): m is IncomingMessage =>
+        typeof m === "object" &&
+        m !== null &&
+        (m.role === "user" || m.role === "assistant") &&
+        typeof m.content === "string" &&
+        m.content.trim().length > 0
+    )
+    .map((m) => ({
+      role: m.role,
+      content: m.content.trim().slice(0, 2000),
+    }));
+
+  if (sanitizedMessages.length === 0 || sanitizedMessages[sanitizedMessages.length - 1].role !== "user") {
+    return Response.json({ error: "The latest message must be from the user." }, { status: 400 });
+  }
+
+  const totalChars = sanitizedMessages.reduce((acc, m) => acc + m.content.length, 0);
+  if (totalChars > 16000) {
+    return Response.json({ error: "Conversation payload exceeds maximum size limit." }, { status: 413 });
+  }
+
+  const gemini = createGeminiClient();
+  if (!gemini) {
+    return Response.json(
+      {
+        code: "MISSING_API_KEY",
+        error:
+          "GEMINI_API_KEY is not configured on the server yet. Add GEMINI_API_KEY to .env.local (local) or Vercel Project Environment Variables to activate live streaming AI responses.",
+      },
+      { status: 503 }
+    );
+  }
+
+  const systemInstruction = buildSystemInstruction(companionId, language);
+  const historyTranscript =
+    sanitizedMessages.length > 1
+      ? sanitizedMessages
+          .slice(0, -1)
+          .map((m) => `${m.role === "user" ? "Fan" : "Companion"}: ${m.content}`)
+          .join("\n\n")
+      : "";
+  const latestUserMessage = sanitizedMessages[sanitizedMessages.length - 1].content;
+  const promptInput = historyTranscript
+    ? `Previous conversation:\n${historyTranscript}\n\nLatest user message:\n${latestUserMessage}`
+    : latestUserMessage;
+
+  const encoder = new TextEncoder();
+
+  const stream = new ReadableStream({
+    async start(controller) {
+      const sendEvent = (payload: Record<string, unknown>) => {
+        controller.enqueue(encoder.encode(`data: ${JSON.stringify(payload)}\n\n`));
+      };
+
+      try {
+        const aiStream = await gemini.ai.interactions.create({
+          model: gemini.model,
+          input: promptInput,
+          system_instruction: systemInstruction,
+          store: false,
+          stream: true,
+        });
+
+        for await (const event of aiStream) {
+          if (event.event_type === "step.delta" && event.delta?.type === "text" && event.delta.text) {
+            sendEvent({ type: "delta", text: event.delta.text });
+          } else if (event.event_type === "interaction.completed") {
+            sendEvent({ type: "done", model: gemini.model });
+          }
+        }
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to generate response from Gemini API.";
+        sendEvent({ type: "error", error: message });
+      } finally {
+        controller.close();
+      }
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+    },
+  });
+}
