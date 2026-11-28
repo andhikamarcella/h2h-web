@@ -44,7 +44,7 @@ export function RevealOnScroll({
     <div
       ref={ref}
       style={{ transitionDelay: `${delayMs}ms` }}
-      className={`transition-all duration-700 ease-out ${
+      className={`w-full max-w-full min-w-0 transition-all duration-700 ease-out ${
         shown ? "translate-y-0 opacity-100 scale-100" : "translate-y-5 opacity-0 scale-[0.985]"
       } motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:scale-100 ${className}`}
     >
