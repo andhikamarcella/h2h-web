@@ -60,6 +60,16 @@ export function AIChatStudio() {
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const seqRef = useRef(0);
+  const mobileSwitcherRef = useRef<HTMLDivElement>(null);
+  const activeMobilePillRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const container = mobileSwitcherRef.current;
+    const pill = activeMobilePillRef.current;
+    if (!container || !pill) return;
+    const targetLeft = pill.offsetLeft - container.clientWidth / 2 + pill.clientWidth / 2;
+    container.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+  }, [companionId]);
 
   const activeMember = useMemo(
     () => MEMBERS.find((m) => m.id === companionId),
@@ -295,8 +305,6 @@ export function AIChatStudio() {
     }
   };
 
-  const selectedLangObj = LANGUAGE_OPTIONS.find((l) => l.code === language) ?? LANGUAGE_OPTIONS[0];
-
   return (
     <div className="grid w-full max-w-full min-w-0 gap-4 lg:grid-cols-12 lg:gap-6">
       {/* Mobile & Tablet Compact Horizontal Companion Switcher */}
@@ -304,8 +312,12 @@ export function AIChatStudio() {
         <p className="mb-2 px-1 text-[10px] font-extrabold tracking-widest text-sky-600 uppercase">
           {t.ai.selectTitle}
         </p>
-        <div className="flex w-full min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-1">
+        <div
+          ref={mobileSwitcherRef}
+          className="relative flex w-full min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-1"
+        >
           <button
+            ref={companionId === "assistant" ? activeMobilePillRef : undefined}
             type="button"
             onClick={() => selectCompanion("assistant")}
             className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
@@ -324,6 +336,7 @@ export function AIChatStudio() {
             return (
               <button
                 key={member.id}
+                ref={active ? activeMobilePillRef : undefined}
                 type="button"
                 onClick={() => selectCompanion(member.id)}
                 className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
@@ -446,10 +459,10 @@ export function AIChatStudio() {
       <section className="glass-card flex h-[68dvh] min-h-[460px] max-h-[760px] w-full max-w-full min-w-0 flex-col overflow-hidden rounded-[1.75rem] sm:h-[calc(100dvh-13rem)] sm:rounded-[2.25rem] lg:col-span-8">
         {/* Chat Header */}
         <div
-          className={`border-b border-white/90 bg-gradient-to-r ${companionMeta.accentGradient} p-4 sm:p-5`}
+          className={`w-full min-w-0 border-b border-white/90 bg-gradient-to-r ${companionMeta.accentGradient} p-3.5 sm:p-5`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               {companionMeta.portraitUrl ? (
                 <div
                   className="relative h-12 w-12 shrink-0 rounded-2xl border-2 bg-white p-0.5 shadow"
@@ -486,7 +499,7 @@ export function AIChatStudio() {
                     Gemini AI
                   </span>
                 </div>
-                <p className="truncate text-xs font-medium text-slate-700">
+                <p className="line-clamp-2 text-xs font-medium text-slate-700 sm:truncate">
                   {companionMeta.subtitle}
                 </p>
               </div>

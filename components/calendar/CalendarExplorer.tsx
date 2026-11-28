@@ -32,18 +32,18 @@ export function CalendarExplorer() {
   const [typeFilter, setTypeFilter] = useState<"All" | EventType>("All");
   const [useKst, setUseKst] = useState(false);
   const [nowMs, setNowMs] = useState<number | null>(null);
+  const [localTz, setLocalTz] = useState<string>("Local");
 
   useEffect(() => {
-    const id = window.setTimeout(() => setNowMs(Date.now()), 0);
+    const id = window.setTimeout(() => {
+      setNowMs(Date.now());
+      try {
+        setLocalTz(Intl.DateTimeFormat().resolvedOptions().timeZone || "Local");
+      } catch {
+        setLocalTz("Local");
+      }
+    }, 0);
     return () => window.clearTimeout(id);
-  }, []);
-
-  const localTz = useMemo(() => {
-    try {
-      return Intl.DateTimeFormat().resolvedOptions().timeZone;
-    } catch {
-      return "Local";
-    }
   }, []);
 
   const filteredEvents = useMemo(

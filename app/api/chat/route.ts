@@ -16,7 +16,7 @@ interface IncomingMessage {
 const VALID_COMPANIONS = new Set(["assistant", ...MEMBERS.map((m) => m.id)]);
 const VALID_LANGS = new Set(LANGUAGE_OPTIONS.map((l) => l.code));
 
-const FIRST_TOKEN_TIMEOUT_MS = 5500;
+const FIRST_TOKEN_TIMEOUT_MS = 4500;
 
 function isRetryableGeminiError(err: unknown): boolean {
   const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
@@ -25,6 +25,7 @@ function isRetryableGeminiError(err: unknown): boolean {
     msg.includes("504") ||
     msg.includes("429") ||
     msg.includes("timeout") ||
+    msg.includes("timed out") ||
     msg.includes("high demand") ||
     msg.includes("unavailable") ||
     msg.includes("overloaded") ||

@@ -2,7 +2,7 @@ export type SupportedLang = "auto" | "en" | "id" | "ko" | "ja" | "zh" | "es" | "
 export type ResolvedLang = Exclude<SupportedLang, "auto">;
 
 export const LANGUAGE_OPTIONS: { code: SupportedLang; label: string; native: string; flag: string }[] = [
-  { code: "auto", label: "Auto Detect", native: "Auto", flag: "🌐" },
+  { code: "auto", label: "Auto Detect", native: "Auto", flag: "✨" },
   { code: "en", label: "English", native: "English", flag: "🇺🇸" },
   { code: "id", label: "Indonesian", native: "Indonesia", flag: "🇮🇩" },
   { code: "ko", label: "Korean", native: "한국어", flag: "🇰🇷" },
