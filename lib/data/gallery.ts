@@ -14,6 +14,30 @@ export interface GalleryItem {
 
 export const GALLERY_ITEMS: GalleryItem[] = [
   {
+    id: "official-mv-group",
+    title: "Hearts2Hearts Official Main Visual (2026)",
+    category: "Concept Frame",
+    era: "ICONIC HEART",
+    member: "Group",
+    imageUrl: "https://hearts2heartsofficial.jp/assets/img/mv.jpg?v=20457012",
+    sourceLabel: "Hearts2Hearts Japan Official",
+    sourceUrl: "https://hearts2heartsofficial.jp/",
+    licenseNote: "Official Hearts2Hearts Japan portal main visual — view only.",
+    caption: "Official 8-member key visual from hearts2heartsofficial.jp.",
+  },
+  {
+    id: "official-profile-group",
+    title: "Hearts2Hearts Official Group Profile Photo",
+    category: "Concept Frame",
+    era: "ICONIC HEART",
+    member: "Group",
+    imageUrl: "https://hearts2heartsofficial.jp/assets/img/profile_group.jpg?v=20457012",
+    sourceLabel: "Hearts2Hearts Japan Official Profile",
+    sourceUrl: "https://hearts2heartsofficial.jp/profile/",
+    licenseNote: "Official Hearts2Hearts Japan profile portrait — view only.",
+    caption: "All eight Hearts2Hearts members styled for the 2026 official profile.",
+  },
+  {
     id: "mv-lemon-tang",
     title: "Lemon Tang — Official MV Thumbnail",
     category: "MV Still",

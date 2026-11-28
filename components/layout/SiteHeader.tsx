@@ -124,7 +124,7 @@ export function SiteHeader() {
         {mobileOpen && (
           <nav
             aria-label="Mobile Navigation"
-            className="mt-3 grid grid-cols-2 gap-2 border-t border-white/80 pt-3 sm:grid-cols-3 xl:hidden"
+            className="animate-fade-up mt-3 grid grid-cols-2 gap-2 border-t border-white/80 pt-3 sm:grid-cols-3 xl:hidden"
           >
             {navLinks.map((link) => {
               const active = isActive(link.href);

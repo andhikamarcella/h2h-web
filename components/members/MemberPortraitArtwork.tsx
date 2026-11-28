@@ -51,7 +51,7 @@ export function MemberPortraitArtwork({
           role="img"
           aria-label={member.emojiLabel}
           title={`${member.name} · ${member.emojiLabel}`}
-          className={`absolute -right-2 -bottom-2 z-20 flex items-center justify-center rounded-full border-2 bg-white shadow-md ${
+          className={`animate-badge-pop absolute -right-2 -bottom-2 z-20 flex items-center justify-center rounded-full border-2 bg-white shadow-md ${
             compact ? "h-7 w-7 text-sm" : "h-9 w-9 text-lg"
           }`}
           style={{ borderColor: member.accentHex }}

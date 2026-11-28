@@ -23,9 +23,9 @@ export function MemberDetailClient({ member }: { member: MemberProfile }) {
   const isFav = favoriteMembers.includes(member.id);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-10 px-4 pt-8 pb-12 sm:px-6">
+    <div className="mx-auto max-w-7xl space-y-8 px-4 pt-6 pb-12 sm:space-y-10 sm:px-6 sm:pt-8">
       {/* Top Breadcrumb */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="animate-fade-up flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/members"
           className="glass-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-[#162442] hover:bg-white"
@@ -47,9 +47,9 @@ export function MemberDetailClient({ member }: { member: MemberProfile }) {
       </div>
 
       {/* Main Photobook Hero */}
-      <div className="glass-card relative overflow-hidden rounded-[2.5rem] p-6 sm:p-10">
-        <div className="grid items-center gap-8 lg:grid-cols-12">
-          <div className="mx-auto w-full max-w-sm lg:col-span-5">
+      <div className="glass-card animate-fade-up relative overflow-hidden rounded-[2rem] p-5 sm:rounded-[2.5rem] sm:p-10">
+        <div className="grid items-center gap-7 lg:grid-cols-12 lg:gap-10">
+          <div className="mx-auto w-full max-w-[270px] sm:max-w-[330px] lg:col-span-5 lg:max-w-sm">
             <MemberPortraitArtwork member={member} />
           </div>
 

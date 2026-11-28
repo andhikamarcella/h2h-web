@@ -124,6 +124,7 @@ export function GalleryExplorer() {
                         src={item.imageUrl}
                         alt={item.title}
                         fill
+                        unoptimized
                         sizes="(max-width: 768px) 100vw, 33vw"
                         className="object-cover cursor-pointer transition duration-300 hover:scale-105"
                         onClick={() => {
@@ -317,6 +318,7 @@ export function GalleryExplorer() {
                     src={lightboxItem.imageUrl}
                     alt={lightboxItem.title}
                     fill
+                    unoptimized
                     sizes="90vw"
                     className="object-contain"
                   />

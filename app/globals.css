@@ -223,6 +223,26 @@ body {
   }
 }
 
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes badgePop {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.08) rotate(5deg);
+  }
+}
+
 .animate-float-slow {
   animation: floatSlow 6s ease-in-out infinite;
 }
@@ -240,6 +260,14 @@ body {
   animation: shimmerSlide 10s ease infinite;
 }
 
+.animate-fade-up {
+  animation: fadeInUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-badge-pop {
+  animation: badgePop 3.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -247,7 +275,9 @@ body {
   .animate-float-slow,
   .animate-float-reverse,
   .animate-pulse-soft,
-  .animate-gradient-shift {
+  .animate-gradient-shift,
+  .animate-fade-up,
+  .animate-badge-pop {
     animation: none !important;
   }
   .holo-foil::after {

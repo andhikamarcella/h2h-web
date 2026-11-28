@@ -38,7 +38,7 @@ export const DISCOGRAPHY: AlbumRelease[] = [
       "Hearts2Hearts' sparkling Japanese debut single featuring the title track 'ICONIC HEART' alongside Japanese versions of 'Lemon Tang' and 'RUDE!', released across Limited Editions A–D and Regular Edition.",
     youtubeId: "chl0R8C4NJ8",
     youtubeTitle: "Hearts2Hearts 하츠투하츠 'ICONIC HEART' MV | SMTOWN",
-    coverUrl: "https://i.ytimg.com/vi/chl0R8C4NJ8/maxresdefault.jpg",
+    coverUrl: "https://hearts2heartsofficial.jp/assets/img/iconic-heart-regular.jpg?v=20457012",
     accentGradient: "from-sky-300 via-pink-200 to-yellow-200",
     editions: [
       "UNIVERSAL MUSIC STORE Limited Edition",
@@ -70,7 +70,7 @@ export const DISCOGRAPHY: AlbumRelease[] = [
       "Sun-drenched summer mini-album filmed across sunlit oceans and lemon orchards in Okinawa. Blends tart lemon zest with sweet pop harmonies—symbolizing how 'you and I' become a balanced, unforgettable 'us.'",
     youtubeId: "1VqxWNwgf5Q",
     youtubeTitle: "Hearts2Hearts 하츠투하츠 'Lemon Tang' MV | SMTOWN",
-    coverUrl: "https://i.ytimg.com/vi/1VqxWNwgf5Q/maxresdefault.jpg",
+    coverUrl: "https://hearts2heartsofficial.jp/assets/img/lemon-tang-jp-exclusive.jpg?v=20457012",
     accentGradient: "from-yellow-300 via-lime-200 to-sky-300",
     editions: ["Lemon Sun Photobook Ver.", "Lemon Beach Photobook Ver.", "Summer Kit Ver."],
     tracks: [

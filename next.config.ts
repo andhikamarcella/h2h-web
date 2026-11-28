@@ -21,7 +21,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
-        hostname: "kprofiles.com",
+        hostname: "hearts2heartsofficial.jp",
       },
     ],
   },

@@ -57,13 +57,14 @@ export function MembersExplorer() {
           </p>
         </div>
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {filtered.map((member) => {
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {filtered.map((member, idx) => {
             const isFav = favoriteMembers.includes(member.id);
             return (
               <div
                 key={member.id}
-                className="glass-card group flex flex-col justify-between rounded-[2rem] p-4 transition duration-300 hover:-translate-y-1.5"
+                style={{ animationDelay: `${idx * 55}ms` }}
+                className="glass-card animate-fade-up group flex flex-col justify-between rounded-[2rem] p-4 transition duration-300 hover:-translate-y-1.5 active:scale-[0.99]"
               >
                 <div>
                   <div className="relative">

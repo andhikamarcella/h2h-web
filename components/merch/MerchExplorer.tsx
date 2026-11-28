@@ -93,6 +93,7 @@ export function MerchExplorer() {
                       src={item.previewImage}
                       alt={item.name}
                       fill
+                      unoptimized
                       sizes="(max-width: 768px) 100vw, 33vw"
                       className="object-cover"
                     />

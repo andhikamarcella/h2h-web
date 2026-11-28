@@ -50,19 +50,20 @@ export const MERCH_ITEMS: MerchProduct[] = [
     shopUrl: "https://global.shop.smtown.com/collections/hearts2hearts",
     accentGradient: "from-yellow-200 via-lime-100 to-sky-100",
     badgeText: "2nd Mini Album",
-    previewImage: "https://i.ytimg.com/vi/1VqxWNwgf5Q/maxresdefault.jpg",
+    previewImage: "https://hearts2heartsofficial.jp/assets/img/lemon-tang-photobook-single.jpg?v=20457012",
   },
   {
     id: "lemon-tang-summer-kit",
-    name: "'Lemon Tang' Summer Kit Ver.",
+    name: "'Lemon Tang' Summer Kit & Keyring Ver.",
     category: "Collectibles",
     storeName: "SMTOWN Global Shop",
     description:
-      "Special tactile summer edition of the 2nd Mini Album crafted for S2U collectors with bright Okinawa citrus themes.",
-    verifiedSpecs: ["Limited Summer Kit packaging", "Counts toward official charts"],
+      "Special tactile summer edition and keyring collectible of the 2nd Mini Album crafted for S2U collectors with bright Okinawa citrus themes.",
+    verifiedSpecs: ["Limited Summer Kit / Keyring packaging", "Counts toward official charts"],
     shopUrl: "https://global.shop.smtown.com/collections/hearts2hearts",
     accentGradient: "from-amber-200 via-yellow-100 to-pink-100",
     badgeText: "Summer Edition",
+    previewImage: "https://hearts2heartsofficial.jp/assets/img/lemon-tang-keyring.jpg?v=20457012",
   },
   {
     id: "iconic-heart-jp",
@@ -75,7 +76,7 @@ export const MERCH_ITEMS: MerchProduct[] = [
     shopUrl: "https://shop-smtown.jp/category/hearts2hearts",
     accentGradient: "from-pink-200 via-sky-100 to-lavender-100",
     badgeText: "Japan Debut",
-    previewImage: "https://i.ytimg.com/vi/chl0R8C4NJ8/maxresdefault.jpg",
+    previewImage: "https://hearts2heartsofficial.jp/assets/img/iconic-heart-regular.jpg?v=20457012",
   },
   {
     id: "focus-mini-album",

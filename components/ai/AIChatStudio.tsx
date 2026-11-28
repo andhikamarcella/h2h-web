@@ -296,9 +296,59 @@ export function AIChatStudio() {
   const selectedLangObj = LANGUAGE_OPTIONS.find((l) => l.code === language) ?? LANGUAGE_OPTIONS[0];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-12">
-      {/* Left Selector Panel */}
-      <aside className="space-y-4 lg:col-span-4">
+    <div className="grid gap-5 lg:grid-cols-12 lg:gap-6">
+      {/* Mobile & Tablet Compact Horizontal Companion Switcher */}
+      <div className="glass-card rounded-3xl p-3 lg:hidden">
+        <p className="mb-2 px-1 text-[10px] font-extrabold tracking-widest text-sky-600 uppercase">
+          Switch Companion
+        </p>
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          <button
+            type="button"
+            onClick={() => selectCompanion("assistant")}
+            className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+              companionId === "assistant"
+                ? "glossy-btn border-white text-white"
+                : "border-white bg-white/85 text-[#162442]"
+            }`}
+          >
+            <span>🩵</span> H2H Assistant
+          </button>
+          {MEMBERS.map((member) => {
+            const active = companionId === member.id;
+            return (
+              <button
+                key={member.id}
+                type="button"
+                onClick={() => selectCompanion(member.id)}
+                className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
+                  active
+                    ? "glossy-pink-btn border-white text-white"
+                    : "border-white bg-white/85 text-[#162442]"
+                }`}
+              >
+                <span
+                  className="relative h-6 w-6 overflow-hidden rounded-full border bg-white"
+                  style={{ borderColor: member.accentHex }}
+                >
+                  <Image
+                    src={member.portraitUrl}
+                    alt={member.name}
+                    fill
+                    unoptimized
+                    sizes="24px"
+                    className="object-cover object-top"
+                  />
+                </span>
+                {member.name} {member.emoji}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Desktop Selector Panel */}
+      <aside className="hidden space-y-4 lg:col-span-4 lg:block">
         <div className="glass-card rounded-[2rem] p-5">
           <p className="text-xs font-extrabold tracking-widest text-sky-600 uppercase">
             Select AI Experience
@@ -388,7 +438,7 @@ export function AIChatStudio() {
       </aside>
 
       {/* Main Chat Panel */}
-      <section className="glass-card flex h-[760px] flex-col overflow-hidden rounded-[2.25rem] lg:col-span-8">
+      <section className="glass-card flex h-[calc(100dvh-13rem)] min-h-[540px] max-h-[760px] flex-col overflow-hidden rounded-[2rem] sm:rounded-[2.25rem] lg:col-span-8">
         {/* Chat Header */}
         <div
           className={`border-b border-white/90 bg-gradient-to-r ${companionMeta.accentGradient} p-4 sm:p-5`}

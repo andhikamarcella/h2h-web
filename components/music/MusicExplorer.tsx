@@ -84,6 +84,7 @@ export function MusicExplorer() {
                         src={album.coverUrl}
                         alt={album.youtubeTitle}
                         fill
+                        unoptimized
                         sizes="(max-width: 768px) 100vw, 33vw"
                         className="object-cover transition duration-500 group-hover:scale-105"
                       />
