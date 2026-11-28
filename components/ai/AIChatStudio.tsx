@@ -461,8 +461,8 @@ export function AIChatStudio() {
         <div
           className={`w-full min-w-0 border-b border-white/90 bg-gradient-to-r ${companionMeta.accentGradient} p-3.5 sm:p-5`}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               {companionMeta.portraitUrl ? (
                 <div
                   className="relative h-12 w-12 shrink-0 rounded-2xl border-2 bg-white p-0.5 shadow"
@@ -490,22 +490,22 @@ export function AIChatStudio() {
                   <H2HLogo className="h-7 w-auto" />
                 </div>
               )}
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-display text-lg font-bold text-[#162442] sm:text-xl">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <h2 className="font-display whitespace-nowrap text-lg font-bold text-[#162442] sm:text-xl">
                     {companionMeta.title}
                   </h2>
-                  <span className="glass-pill rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-sky-700">
+                  <span className="glass-pill whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-sky-700">
                     Gemini AI
                   </span>
                 </div>
-                <p className="line-clamp-2 text-xs font-medium text-slate-700 sm:truncate">
+                <p className="mt-0.5 line-clamp-2 text-xs font-medium text-slate-700 sm:truncate">
                   {companionMeta.subtitle}
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               <label className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-[#162442]">
                 <Globe className="h-3.5 w-3.5 text-sky-600" />
                 <select

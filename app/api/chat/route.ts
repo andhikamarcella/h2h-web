@@ -161,17 +161,13 @@ export async function POST(req: NextRequest) {
       try {
         for (let i = 0; i < gemini.modelChain.length; i++) {
           const candidateModel = gemini.modelChain[i];
-          const isGemini4 = candidateModel.startsWith("gemini-4");
-
           try {
             const aiStream = await withTimeout(
               gemini.ai.interactions.create({
                 model: candidateModel,
                 input: promptInput,
                 system_instruction: systemInstruction,
-                generation_config: isGemini4
-                  ? { thinking_level: "minimal", max_output_tokens: 900 }
-                  : { max_output_tokens: 900 },
+                generation_config: { max_output_tokens: 900 },
                 store: false,
                 stream: true,
               }),
