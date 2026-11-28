@@ -20,6 +20,7 @@ export function SiteHeader() {
     { href: "/gallery", label: t.nav.gallery },
     { href: "/schedule", label: t.nav.schedule },
     { href: "/community", label: t.nav.community },
+    { href: "/games", label: t.nav.games },
     { href: "/ai", label: t.nav.ai, highlight: true },
     { href: "/socials", label: t.nav.socials },
     { href: "/merchandise", label: t.nav.merchandise },
@@ -61,7 +62,7 @@ export function SiteHeader() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[13px] font-semibold transition-all 2xl:px-3 ${
+                  className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[12px] font-semibold transition-all 2xl:px-2.5 2xl:py-1.5 2xl:text-[13px] ${
                     link.highlight
                       ? active
                         ? "glossy-pink-btn text-white shadow-sm"

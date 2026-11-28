@@ -20,6 +20,7 @@ export interface UIStrings {
     gallery: string;
     schedule: string;
     community: string;
+    games: string;
     ai: string;
     socials: string;
     merchandise: string;
@@ -121,6 +122,7 @@ const EN: UIStrings = {
     gallery: "Gallery",
     schedule: "Schedule",
     community: "Community",
+    games: "Arcade",
     ai: "AI Companion",
     socials: "Socials",
     merchandise: "Merchandise",
@@ -234,6 +236,7 @@ const ID: UIStrings = {
     gallery: "Galeri",
     schedule: "Jadwal",
     community: "Komunitas",
+    games: "Game",
     ai: "AI Pendamping",
     socials: "Sosial",
     merchandise: "Merchandise",
@@ -348,6 +351,7 @@ const KO: UIStrings = {
     gallery: "갤러리",
     schedule: "스케줄",
     community: "커뮤니티",
+    games: "게임",
     ai: "AI 컴패니언",
     socials: "소셜",
     merchandise: "굿즈",
@@ -432,6 +436,7 @@ const JA: UIStrings = {
     gallery: "ギャラリー",
     schedule: "スケジュール",
     community: "コミュニティ",
+    games: "ゲーム",
     ai: "AIコンパニオン",
     socials: "SNS",
     merchandise: "グッズ",
@@ -516,6 +521,7 @@ const ZH: UIStrings = {
     gallery: "图库",
     schedule: "日程",
     community: "社区",
+    games: "游戏",
     ai: "AI 伙伴",
     socials: "社交",
     merchandise: "周边",
@@ -563,6 +569,7 @@ const ES: UIStrings = {
     gallery: "Galería",
     schedule: "Calendario",
     community: "Comunidad",
+    games: "Juegos",
     ai: "IA Compañera",
     socials: "Redes",
     merchandise: "Tienda",
@@ -595,6 +602,7 @@ const FR: UIStrings = {
     gallery: "Galerie",
     schedule: "Calendrier",
     community: "Communauté",
+    games: "Jeux",
     ai: "Compagnon IA",
     socials: "Réseaux",
     merchandise: "Boutique",

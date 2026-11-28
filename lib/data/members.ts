@@ -63,9 +63,9 @@ export const MEMBERS: MemberProfile[] = [
       "Scouted by SM Entertainment while shopping at a convenience store in 6th grade.",
     ],
     trivia: [
-      "Has a surprising hidden talent for juggling.",
-      "MBTI is ISFJ (previously typed as ISTJ).",
-      "Her representative emoji is the strawberry (🍓).",
+      "Trained for 6 years after being scouted by SM at a convenience store in 6th grade.",
+      "Has a hidden talent for juggling, and her baptismal name is Stella.",
+      "Nicknames include Mychuu, Cherry, and Juu; favorite foods include kimchi stew, steak, and strawberry gelato.",
     ],
     featuredSongs: [
       { title: "The Chase", slug: "the-chase", note: "Debut showcase & crisp group synchronization" },
@@ -119,9 +119,9 @@ export const MEMBERS: MemberProfile[] = [
       "Plays piano, guitar, drums, and violin.",
     ],
     trivia: [
-      "Won 1st place in Women's High Jump at Bali's Student Sports Week in 2018.",
+      "Won 1st place in Women's High Jump at Bali's Student Sports Week in 2018; her mother is a professional singer in Indonesia.",
       "Celebrated her 20th birthday on stage during HEARTS 2 HOUSE in Jakarta (March 28, 2026)!",
-      "Her representative emoji is the palm tree (🌴).",
+      "Nicknames include Bali Girl, Lemen, and Happy Virus; favorite foods include Nasi Padang, tteokbokki, and samgyeopsal.",
     ],
     featuredSongs: [
       { title: "STYLE", slug: "style", note: "Sunny bright vocal tone" },
@@ -174,9 +174,9 @@ export const MEMBERS: MemberProfile[] = [
       "Scouted by up to 7 major agencies (including JYP, YG, Cube, and Starship) before joining SM Entertainment.",
     ],
     trivia: [
-      "Known in her hometown as 'First Love Girl' for her classic visual aura.",
-      "MBTI is INTJ, bringing thoughtful focus to vocal harmonies.",
-      "Often associated with dreamy ribbon & cloud aesthetics in fan spaces.",
+      "Trained for 8 years (the longest trainee in H2H), has perfect pitch, and has a twin sister.",
+      "Hobbies include playing piano, solving idiom quizzes, and speaking backwards; English name is Maria Yu.",
+      "Known in Wonju as 'First Love Girl'; favorite colors are white, sky blue, and pink.",
     ],
     featuredSongs: [
       { title: "FOCUS", slug: "focus", note: "Soaring main vocal highlights" },
@@ -230,9 +230,9 @@ export const MEMBERS: MemberProfile[] = [
       "Cast by 32 out of 60 agencies at a pre-debut Busan academy audition.",
     ],
     trivia: [
-      "She is left-handed.",
-      "MBTI is ENTP, bringing witty banter and creative curiosity.",
-      "Her representative emoji is the cupcake (🧁).",
+      "Left-handed and holds a black belt in Taekwondo; enjoys Minecraft, Animal Crossing, skiing, and snowboarding.",
+      "Nicknames include Pink Princess, Gorgeous Squid, and Tonyangi; loves cupcakes, cheesecake, and tiramisu.",
+      "MBTI is ENTP, bringing witty banter and creative curiosity (🧁).",
     ],
     featuredSongs: [
       { title: "Secret Recipe", slug: "lemon-tang", note: "Sweet pop sparkle" },
@@ -285,9 +285,9 @@ export const MEMBERS: MemberProfile[] = [
       "Vocalist and Dancer in Hearts2Hearts.",
     ],
     trivia: [
-      "Can hold a plank position for over 10 minutes.",
-      "Comes from a military family background.",
-      "Her representative emoji is the retro pixel alien (👾).",
+      "Picks up new choreography the quickest in the group and can hold a plank for over 10 minutes.",
+      "Nicknames include Jamkuromi and Jjun; her purple alien character is named JJUUILIEN (👾).",
+      "Always carries a hat and glasses, and comes from a military family background.",
     ],
     featuredSongs: [
       { title: "RUDE!", slug: "rude", note: "High-impact performance energy" },
@@ -340,9 +340,9 @@ export const MEMBERS: MemberProfile[] = [
       "Her stage name A-na signifies 'the one with an A in everything.'",
     ],
     trivia: [
-      "Hilariously sang the South Korean national anthem at her initial SM audition.",
-      "MBTI is ENFJ, bringing bright, supportive sunflower energy.",
-      "Her representative emoji is the sunflower (🌻).",
+      "Sang the South Korean national anthem at her initial SM audition; huge fan of Detective Conan.",
+      "Loves mystery/horror movies, spicy foods, mackerel, watermelon, and ice cream.",
+      "Nicknames include Rohsoongie and Roh-ori; representative emoji is the sunflower (🌻).",
     ],
     featuredSongs: [
       { title: "Lemon Tang", slug: "lemon-tang", note: "Radiant golden summer visuals" },
@@ -451,9 +451,9 @@ export const MEMBERS: MemberProfile[] = [
       "First 2010-born idol to debut under SM Entertainment.",
     ],
     trivia: [
-      "Has a deep passion and special skill for musical theater performance.",
-      "Confirmed she can guess people's MBTI types almost instantly upon meeting them.",
-      "Her representative emoji is the smiling face (😊).",
+      "Scouted via DMs in 6th grade, has a pet cat named Leo, and loves musical theater.",
+      "Nicknames include Yesong-i, Aeham, and Dumpling; known for her distinct eye smile.",
+      "Can guess people's MBTI types quickly upon meeting them; representative emoji is 😊.",
     ],
     featuredSongs: [
       { title: "Baby Steps (처음투성이)", slug: "lemon-tang", note: "Sweet expressive lead vocal" },

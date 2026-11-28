@@ -41,6 +41,7 @@ export function SiteFooter() {
               <li><Link href="/gallery" className="hover:text-sky-600">{t.nav.gallery}</Link></li>
               <li><Link href="/schedule" className="hover:text-sky-600">{t.nav.schedule}</Link></li>
               <li><Link href="/community" className="hover:text-sky-600">{t.nav.community}</Link></li>
+              <li><Link href="/games" className="hover:text-sky-600">{t.nav.games}</Link></li>
               <li><Link href="/ai" className="hover:text-sky-600">{t.nav.ai}</Link></li>
               <li><Link href="/socials" className="hover:text-sky-600">{t.nav.socials}</Link></li>
               <li><Link href="/merchandise" className="hover:text-sky-600">{t.nav.merchandise}</Link></li>

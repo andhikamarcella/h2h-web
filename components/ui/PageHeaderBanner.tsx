@@ -4,6 +4,7 @@ import React from "react";
 import {
   Calendar,
   Disc3,
+  Gamepad2,
   Heart,
   ImageIcon,
   ShoppingBag,
@@ -18,6 +19,7 @@ type BannerKind =
   | "gallery"
   | "schedule"
   | "community"
+  | "games"
   | "merchandise";
 
 export function PageHeaderBanner({ kind }: { kind: BannerKind }) {
@@ -68,6 +70,13 @@ export function PageHeaderBanner({ kind }: { kind: BannerKind }) {
       desc: t.pages.communityDesc,
       badgeTone: "border-white bg-white/85 text-emerald-700",
       icon: <Heart className="h-3.5 w-3.5 fill-emerald-500 text-emerald-600" />,
+    },
+    games: {
+      badge: "H2H Interactive Arcade",
+      title: "H2H Arcade & S2U Mini-Games",
+      desc: "Play Photocard Memory Match with official member portraits and album covers, catch Lemon Tang citrus drops, and test your S2U trivia knowledge.",
+      badgeTone: "border-white bg-white/85 text-sky-700",
+      icon: <Gamepad2 className="h-3.5 w-3.5 text-amber-500" />,
     },
     merchandise: {
       badge: "SMTOWN Official Discovery Showcase",

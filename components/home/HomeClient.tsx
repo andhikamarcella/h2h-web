@@ -8,6 +8,7 @@ import {
   Calendar,
   Disc3,
   ExternalLink,
+  Gamepad2,
   Heart,
   MessageCircleHeart,
   Play,
@@ -89,6 +90,13 @@ export function HomeClient() {
               >
                 <Users className="h-4 w-4 text-sky-500" />
                 {t.home.ctaMembers}
+              </Link>
+              <Link
+                href="/games"
+                className="glass-pill inline-flex items-center justify-center gap-2 rounded-full px-5 py-3.5 text-sm font-bold text-amber-800 hover:bg-yellow-50"
+              >
+                <Gamepad2 className="h-4 w-4 text-amber-500" />
+                H2H Arcade
               </Link>
             </div>
           </div>
