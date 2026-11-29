@@ -100,7 +100,7 @@ export function WatchNavigation() {
                 alt="Hearts2Hearts"
                 width={30}
                 height={30}
-                className="h-6 w-6 object-contain sm:h-7 sm:w-7"
+                className="h-10 w-10 object-contain sm:h-12 sm:w-12"
               />
             </Link>
           </div>
