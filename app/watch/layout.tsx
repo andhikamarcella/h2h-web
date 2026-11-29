@@ -1,19 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bebas_Neue, Inter } from "next/font/google";
-import { H2HLogo } from "@/components/brand/H2HLogo";
+import localFont from "next/font/local";
+import { Bebas_Neue } from "next/font/google";
 import { WatchProvider } from "@/components/watch/WatchContext";
 import { WatchNavigation } from "@/components/watch/WatchNavigation";
 import { WatchSearchOverlay } from "@/components/watch/WatchSearchOverlay";
 import { SeriesInfoModal } from "@/components/watch/SeriesInfoModal";
+import { CastProfileModal } from "@/components/watch/CastProfileModal";
 import { HoverPreviewPortal } from "@/components/watch/HoverPreviewPortal";
 import { MobilePreviewSheet } from "@/components/watch/MobilePreviewSheet";
 import { HeartflixLogo } from "@/components/watch/HeartflixLogo";
 import "./heartflix.css";
 
-const netflixSans = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const netflixSans = localFont({
+  src: [
+    { path: "./fonts/NetflixSans-Light.otf", weight: "300", style: "normal" },
+    { path: "./fonts/NetflixSans-Regular.otf", weight: "400", style: "normal" },
+    { path: "./fonts/NetflixSans-Medium.otf", weight: "500", style: "normal" },
+    { path: "./fonts/NetflixSans-Bold.otf", weight: "700", style: "normal" },
+  ],
   variable: "--font-netflix-sans",
   display: "swap",
 });
@@ -46,6 +51,7 @@ export default function WatchLayout({
         <HoverPreviewPortal />
         <MobilePreviewSheet />
         <SeriesInfoModal />
+        <CastProfileModal />
         <div className="min-h-[calc(100vh-120px)]">{children}</div>
         <HeartflixFooter />
       </div>
@@ -60,13 +66,19 @@ function HeartflixFooter() {
         <div>
           <div className="flex items-center gap-2.5">
             <HeartflixLogo className="h-4 w-auto" />
-            <span className="h-3.5 w-[1.5px] bg-neutral-600" aria-hidden="true" />
-            <H2HLogo className="h-4 w-auto brightness-0 invert opacity-50" />
+            <span className="h-4 w-[1.5px] bg-neutral-600" aria-hidden="true" />
+            <img
+              src="/images/h2h-crest-logo.png"
+              alt="Hearts2Hearts"
+              width={24}
+              height={24}
+              className="h-6 w-6 object-contain"
+            />
           </div>
-          <p className="mt-2 max-w-xl text-[11px] text-neutral-500">
-            Streaming official Hearts2Hearts playlists and episodes. Fan-curated
-            archive; all video copyrights belong to SM Entertainment &amp;
-            Hearts2Hearts.
+          <p className="mt-2 max-w-xl text-[11px] text-neutral-400">
+            Streaming Hearts2Hearts&apos; official series, variety shows,
+            behind-the-scenes episodes, and member vlogs on Heartflix. Video
+            copyrights belong to SM Entertainment &amp; Hearts2Hearts.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-neutral-400">

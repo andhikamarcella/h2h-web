@@ -9,6 +9,7 @@ import {
 import { FeaturedHero } from "./FeaturedHero";
 import { ContentRail, type RailItem } from "./ContentRail";
 import { SeriesRankRail } from "./SeriesRankRail";
+import { CastRail } from "./CastRail";
 import { useWatch } from "./WatchContext";
 
 export function WatchHomeClient() {
@@ -101,18 +102,16 @@ export function WatchHomeClient() {
       <FeaturedHero />
 
       <div className="relative z-20 -mt-12 space-y-1 pb-12 sm:-mt-20 sm:space-y-2">
-        {/* Continue Watching (persisted timestamp & last-watched tracking) */}
         {continueWatchingItems.length > 0 && (
           <ContentRail
             title="Continue Watching"
-            subtitle="Resume right where you left off"
+            subtitle="Pick up right where you paused"
             items={continueWatchingItems}
             exploreHref="/watch/my-list"
             onRemoveProgress={removeFromContinueWatching}
           />
         )}
 
-        {/* Watch It Again (completed or marked-watched history) */}
         {watchAgainItems.length > 0 && (
           <ContentRail
             title="Watch It Again"
@@ -123,7 +122,6 @@ export function WatchHomeClient() {
           />
         )}
 
-        {/* Six Dedicated Series Rails */}
         {series.map((s) => {
           const items: RailItem[] = s.episodes.slice(0, 20).map((ep) => ({
             episode: ep,
@@ -145,18 +143,19 @@ export function WatchHomeClient() {
           );
         })}
 
-        {/* Netflix-style Ranked Lineup for the 6 Official Series */}
+        {/* Landscape Netflix-Ranked Official Series Lineup */}
         <SeriesRankRail />
 
-        {/* Recently Added */}
+        {/* Starring Hearts2Hearts Interactive Cast Lineup */}
+        <CastRail />
+
         <ContentRail
           title="Recently Added"
-          subtitle="Latest uploads across playlists"
+          subtitle="Latest uploads across official playlists"
           items={recentlyAddedItems}
           exploreHref="/watch/episodes"
         />
 
-        {/* Popular Hearts2Hearts Episodes */}
         <ContentRail
           title="Popular Hearts2Hearts Episodes"
           subtitle="Signature debut, variety, and stage milestones"
@@ -164,11 +163,10 @@ export function WatchHomeClient() {
           exploreHref="/watch/episodes"
         />
 
-        {/* Conditional My List Rail */}
         {myListItems.length > 0 && (
           <ContentRail
             title="My List"
-            subtitle={`${myListItems.length} saved in your Heartflix watchlist`}
+            subtitle={`${myListItems.length} saved`}
             items={myListItems}
             exploreHref="/watch/my-list"
           />

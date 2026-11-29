@@ -13,6 +13,8 @@ import {
   Eye,
 } from "lucide-react";
 import { sortEpisodesNumerically } from "@/lib/watch/catalog";
+import { getWatchCastMember } from "@/lib/watch/cast";
+import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
 import { HeartflixLogo } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
 import {
@@ -32,6 +34,7 @@ export function SeriesDetailClient({ slug }: { slug: string }) {
     isWatched,
     toggleWatched,
     getProgressForVideo,
+    openCastModal,
   } = useWatch();
 
   const [selectedCollection, setSelectedCollection] = useState<string>("all");
@@ -152,12 +155,26 @@ export function SeriesDetailClient({ slug }: { slug: string }) {
             {series.description}
           </p>
 
-          <p className="mt-2.5 text-xs text-neutral-400">
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-neutral-400">
             <span className="text-neutral-500">Genres:</span>{" "}
-            {series.genres.join(" · ")} &nbsp;|&nbsp;{" "}
-            <span className="text-neutral-500">Cast:</span>{" "}
-            {series.cast.join(", ")}
-          </p>
+            <span className="text-neutral-300">{series.genres.join(" · ")}</span>
+            <span className="px-1 text-neutral-600">|</span>
+            <span className="text-neutral-500">Cast:</span>
+            {series.cast.map((name) => {
+              const cast = getWatchCastMember(name);
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => openCastModal(name)}
+                  className="inline-flex items-center gap-1 rounded-xs bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-neutral-100 transition hover:bg-white/25 active:scale-95"
+                >
+                  {cast?.emoji && <span>{cast.emoji}</span>}
+                  <span>{name}</span>
+                </button>
+              );
+            })}
+          </div>
 
           {/* Resume Session Checkpoint Banner */}
           {resumeCandidate && resumeCandidate.progress && (

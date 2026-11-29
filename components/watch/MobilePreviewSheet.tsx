@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -13,7 +13,12 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
+import {
+  ensureYouTubeIframeAPI,
+  type YTPlayerInstance,
+} from "@/lib/watch/yt-api";
 import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
+import { getWatchCastMember } from "@/lib/watch/cast";
 import { useWatch } from "./WatchContext";
 import {
   formatLastWatchedRelative,
@@ -32,9 +37,13 @@ export function MobilePreviewSheet() {
     isWatched,
     toggleWatched,
     openInfoModal,
+    openCastModal,
   } = useWatch();
 
   const [muted, setMuted] = useState(true);
+  const [videoReady, setVideoReady] = useState(false);
+  const sheetVideoRef = useRef<HTMLDivElement | null>(null);
+  const ytRef = useRef<YTPlayerInstance | null>(null);
 
   useEffect(() => {
     if (!mobileSheetEpisode) return;
@@ -50,6 +59,94 @@ export function MobilePreviewSheet() {
     };
   }, [mobileSheetEpisode, closeMobileSheet]);
 
+  const sheetVideoId = mobileSheetEpisode?.videoId;
+  const savedProgress = sheetVideoId
+    ? getProgressForVideo(sheetVideoId)
+    : undefined;
+  const startAt =
+    savedProgress && savedProgress.currentTime > 5
+      ? Math.floor(savedProgress.currentTime)
+      : 10;
+
+  // Mount muted YouTube preview inside sheet while masking initial YT title/HUD flash.
+  useEffect(() => {
+    if (!sheetVideoId) return;
+    let cancelled = false;
+    const host = sheetVideoRef.current;
+    if (!host) return;
+
+    const resetTimer = window.setTimeout(() => {
+      setVideoReady(false);
+      setMuted(true);
+    }, 0);
+    const node = document.createElement("div");
+    node.className = "h-full w-full";
+    host.replaceChildren(node);
+
+    const origin =
+      typeof window !== "undefined" ? window.location.origin : "";
+
+    void ensureYouTubeIframeAPI()
+      .then((YT) => {
+        if (cancelled) return;
+        const player = new YT.Player(node, {
+          videoId: sheetVideoId,
+          width: "100%",
+          height: "100%",
+          playerVars: {
+            autoplay: 1,
+            mute: 1,
+            controls: 0,
+            rel: 0,
+            playsinline: 1,
+            iv_load_policy: 3,
+            disablekb: 1,
+            fs: 0,
+            modestbranding: 1,
+            start: startAt,
+            enablejsapi: 1,
+            origin,
+          },
+          events: {
+            onReady: (evt) => {
+              if (cancelled) {
+                evt.target.destroy();
+                return;
+              }
+              ytRef.current = evt.target;
+              evt.target.mute();
+              evt.target.playVideo();
+            },
+            onStateChange: (evt) => {
+              if (evt.data === 1) {
+                window.setTimeout(() => {
+                  if (!cancelled) setVideoReady(true);
+                }, 450);
+              }
+            },
+          },
+        });
+        ytRef.current = player;
+      })
+      .catch(() => {
+        setVideoReady(false);
+      });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(resetTimer);
+      if (ytRef.current) {
+        try {
+          ytRef.current.destroy();
+        } catch {
+          // Ignore destroy error.
+        }
+        ytRef.current = null;
+      }
+      host.replaceChildren();
+    };
+  }, [sheetVideoId, startAt]);
+
   if (!mobileSheetEpisode) return null;
 
   const ep = mobileSheetEpisode;
@@ -57,67 +154,88 @@ export function MobilePreviewSheet() {
   const progress = getProgressForVideo(ep.videoId);
   const saved = isInMyList("episode", ep.videoId);
   const watched = isWatched(ep.videoId);
+  const castToDisplay =
+    ep.members && ep.members.length > 0 ? ep.members : (parentSeries?.cast ?? []);
+
+  const toggleMute = () => {
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    const player = ytRef.current;
+    if (!player) return;
+    try {
+      if (nextMuted) {
+        player.mute();
+      } else {
+        player.unMute();
+        player.setVolume(75);
+      }
+    } catch {
+      // Ignore mute error.
+    }
+  };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-xs lg:hidden"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/78 backdrop-blur-xs lg:hidden"
       onClick={closeMobileSheet}
       role="dialog"
       aria-modal="true"
       aria-label={`${ep.title} quick preview`}
     >
       <div
-        className="heartflix-sheet-up relative w-full max-w-lg overflow-hidden rounded-t-2xl bg-[#181818] text-neutral-100 shadow-2xl ring-1 ring-white/15"
+        className="heartflix-sheet-up relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-[#181818] text-neutral-100 shadow-2xl ring-1 ring-white/15"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Pull Bar */}
-        <div className="flex items-center justify-center py-2">
-          <span className="h-1 w-10 rounded-full bg-white/30" />
+        {/* Top Drag Bar + Large Touch-Friendly X Button */}
+        <div className="sticky top-0 z-40 flex items-center justify-center bg-[#181818]/90 py-2.5 backdrop-blur-xs">
+          <span className="h-1 w-10 rounded-full bg-white/35" />
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              closeMobileSheet();
+            }}
+            className="absolute top-2 right-2.5 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-black/80 text-white ring-1 ring-white/30 touch-manipulation transition active:scale-90"
+            aria-label="Close preview sheet"
+          >
+            <X className="h-5 w-5" />
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={closeMobileSheet}
-          className="absolute top-3 right-3 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-black/75 text-white ring-1 ring-white/25"
-          aria-label="Close preview sheet"
-        >
-          <X className="h-4 w-4" />
-        </button>
-
-        {/* Live Muted Preview Header */}
+        {/* Live Muted Preview Header (YouTube UI cropped & masked) */}
         <div className="relative aspect-video w-full overflow-hidden bg-black">
           <img
             src={ep.thumbnailFallback}
             alt={ep.title}
             className="h-full w-full object-cover"
           />
-          <iframe
-            src={`https://www.youtube.com/embed/${ep.videoId}?autoplay=1&mute=${muted ? 1 : 0}&controls=0&playsinline=1&rel=0&iv_load_policy=3&disablekb=1&fs=0&start=${progress && progress.currentTime > 5 ? Math.floor(progress.currentTime) : 10}`}
-            title={`${ep.title} preview`}
-            allow="autoplay; encrypted-media"
-            className="pointer-events-none absolute inset-0 h-full w-full scale-[1.06] border-0"
-            tabIndex={-1}
+          <div
+            ref={sheetVideoRef}
+            className={`pointer-events-none absolute inset-0 h-full w-full scale-[1.18] transition-opacity duration-500 ${
+              videoReady ? "opacity-100" : "opacity-0"
+            }`}
+            aria-hidden="true"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#181818] via-transparent to-black/20" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#181818] via-transparent to-black/25" />
 
           <button
             type="button"
-            onClick={() => setMuted((m) => !m)}
-            className="absolute right-3 bottom-3 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-black/65 text-white"
+            onClick={toggleMute}
+            className="absolute right-3 bottom-3 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-white/40 bg-black/70 text-white touch-manipulation active:scale-90"
             aria-label={muted ? "Unmute preview" : "Mute preview"}
           >
             {muted ? (
-              <VolumeX className="h-3.5 w-3.5" />
+              <VolumeX className="h-4 w-4" />
             ) : (
-              <Volume2 className="h-3.5 w-3.5" />
+              <Volume2 className="h-4 w-4" />
             )}
           </button>
         </div>
 
-        {/* Metadata & Actions */}
+        {/* Metadata, Cast & Actions */}
         <div className="space-y-3 px-4 pt-2 pb-6">
           <div>
-            <p className="text-[11px] font-semibold tracking-wider text-[#e50914] uppercase">
+            <p className="text-[11px] font-bold tracking-wider text-[#e50914] uppercase">
               {ep.seriesTitle}
               {ep.episodeNumber !== undefined ? ` · EP.${ep.episodeNumber}` : ""}
             </p>
@@ -126,11 +244,11 @@ export function MobilePreviewSheet() {
             </h2>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-300">
               <span>{parentSeries?.releaseYear ?? "2025"}</span>
-              <span className="rounded-xs border border-white/30 px-1 text-[9px] font-semibold text-white">
+              <span className="rounded-xs border border-white/30 px-1 text-[9px] font-bold text-white">
                 {parentSeries?.maturityRating ?? "ALL"}
               </span>
               <span>{ep.duration}</span>
-              <span className="rounded-xs border border-white/25 px-1 text-[9px] font-semibold text-neutral-200">
+              <span className="rounded-xs border border-white/25 px-1 text-[9px] font-bold text-neutral-200">
                 {parentSeries?.qualityTag ?? "HD"}
               </span>
               {progress && (
@@ -147,6 +265,29 @@ export function MobilePreviewSheet() {
             {ep.description || parentSeries?.description}
           </p>
 
+          {/* Cast Members Pills */}
+          {castToDisplay.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] font-bold tracking-wider text-neutral-500 uppercase">
+                Cast:
+              </span>
+              {castToDisplay.map((name) => {
+                const cast = getWatchCastMember(name);
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => openCastModal(name)}
+                    className="inline-flex items-center gap-1 rounded-xs bg-white/10 px-2 py-1 text-[10px] font-bold text-neutral-100 touch-manipulation active:scale-95"
+                  >
+                    {cast?.emoji && <span>{cast.emoji}</span>}
+                    <span>{name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {/* Primary Play Fullscreen Landscape CTA */}
           <Link
             href={`/watch/player/${ep.videoId}`}
@@ -154,7 +295,7 @@ export function MobilePreviewSheet() {
               triggerMobilePlayFullscreen();
               closeMobileSheet();
             }}
-            className="flex w-full items-center justify-center gap-2 rounded-[4px] bg-white py-2.5 text-sm font-bold text-black transition active:scale-[0.99]"
+            className="flex w-full items-center justify-center gap-2 rounded-[4px] bg-white py-3 text-sm font-bold text-black transition active:scale-[0.98]"
           >
             <Play className="h-4 w-4 fill-black" />
             {progress ? "Resume Fullscreen" : "Play Fullscreen"}
@@ -164,7 +305,7 @@ export function MobilePreviewSheet() {
             <button
               type="button"
               onClick={() => toggleMyList("episode", ep.videoId)}
-              className="flex flex-col items-center gap-1 rounded bg-white/5 py-2 text-neutral-200 hover:bg-white/10"
+              className="flex flex-col items-center gap-1 rounded bg-white/5 py-2.5 text-neutral-200 touch-manipulation hover:bg-white/10 active:scale-95"
             >
               {saved ? (
                 <Check className="h-4 w-4 text-white" />
@@ -177,7 +318,7 @@ export function MobilePreviewSheet() {
             <button
               type="button"
               onClick={() => toggleWatched(ep.videoId)}
-              className="flex flex-col items-center gap-1 rounded bg-white/5 py-2 text-neutral-200 hover:bg-white/10"
+              className="flex flex-col items-center gap-1 rounded bg-white/5 py-2.5 text-neutral-200 touch-manipulation hover:bg-white/10 active:scale-95"
             >
               <Eye
                 className={`h-4 w-4 ${watched ? "text-emerald-300" : "text-white"}`}
@@ -191,7 +332,7 @@ export function MobilePreviewSheet() {
                 closeMobileSheet();
                 openInfoModal(ep.seriesSlug, ep.videoId);
               }}
-              className="flex flex-col items-center gap-1 rounded bg-white/5 py-2 text-neutral-200 hover:bg-white/10"
+              className="flex flex-col items-center gap-1 rounded bg-white/5 py-2.5 text-neutral-200 touch-manipulation hover:bg-white/10 active:scale-95"
             >
               <Info className="h-4 w-4 text-white" />
               <span>All Episodes</span>

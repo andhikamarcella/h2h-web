@@ -82,7 +82,7 @@ export function WatchSearchOverlay() {
             <button
               type="button"
               onClick={() => setQuery("")}
-              className="rounded-full p-1.5 text-neutral-400 transition hover:bg-white/10 hover:text-white"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-neutral-300 touch-manipulation transition hover:bg-white/10 hover:text-white active:scale-90"
               aria-label="Clear search query"
             >
               <X className="h-5 w-5" />
@@ -91,9 +91,9 @@ export function WatchSearchOverlay() {
           <button
             type="button"
             onClick={() => setSearchOpen(false)}
-            className="rounded-md border border-white/15 px-3 py-1.5 text-xs font-medium tracking-wide text-neutral-300 transition hover:bg-white/10 hover:text-white"
+            className="flex h-10 shrink-0 items-center justify-center rounded-md border border-white/20 px-3 text-xs font-semibold tracking-wide text-neutral-200 touch-manipulation transition hover:bg-white/10 hover:text-white active:scale-95"
           >
-            ESC
+            Close
           </button>
         </form>
 

@@ -189,11 +189,11 @@ export function VideoCard({
                 e.stopPropagation();
                 onRemoveProgress(episode.videoId);
               }}
-              className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-neutral-200 opacity-100 transition hover:bg-white hover:text-black lg:opacity-0 lg:group-hover:opacity-100"
+              className="absolute top-1 right-1 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-black/80 text-neutral-100 opacity-100 ring-1 ring-white/25 touch-manipulation transition hover:bg-white hover:text-black active:scale-90 lg:h-7 lg:w-7 lg:opacity-0 lg:group-hover:opacity-100"
               title="Remove from row"
               aria-label={`Remove ${episode.title}`}
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
             </button>
           )}
 

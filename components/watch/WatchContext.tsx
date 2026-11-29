@@ -105,6 +105,9 @@ interface WatchContextValue {
   infoModal: InfoModalState | null;
   openInfoModal: (seriesSlug: SeriesSlug, episodeVideoId?: string) => void;
   closeInfoModal: () => void;
+  activeCastMemberId: string | null;
+  openCastModal: (memberIdOrName: string) => void;
+  closeCastModal: () => void;
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
   hydrated: boolean;
@@ -155,6 +158,9 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
   const [mobileSheetEpisode, setMobileSheetEpisode] =
     useState<WatchEpisode | null>(null);
   const [infoModal, setInfoModal] = useState<InfoModalState | null>(null);
+  const [activeCastMemberId, setActiveCastMemberId] = useState<string | null>(
+    null,
+  );
   const [searchOpen, setSearchOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
@@ -483,6 +489,17 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     setInfoModal(null);
   }, []);
 
+  const openCastModal = useCallback((memberIdOrName: string) => {
+    setHoverPreview(null);
+    setMobileSheetEpisode(null);
+    setInfoModal(null);
+    setActiveCastMemberId(memberIdOrName);
+  }, []);
+
+  const closeCastModal = useCallback(() => {
+    setActiveCastMemberId(null);
+  }, []);
+
   const value = useMemo<WatchContextValue>(
     () => ({
       series,
@@ -514,6 +531,9 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       infoModal,
       openInfoModal,
       closeInfoModal,
+      activeCastMemberId,
+      openCastModal,
+      closeCastModal,
       searchOpen,
       setSearchOpen,
       hydrated,
@@ -546,6 +566,9 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       infoModal,
       openInfoModal,
       closeInfoModal,
+      activeCastMemberId,
+      openCastModal,
+      closeCastModal,
       searchOpen,
       hydrated,
     ],

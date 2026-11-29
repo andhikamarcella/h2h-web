@@ -160,7 +160,9 @@ export function FeaturedHero() {
             },
             onStateChange: (evt) => {
               if (evt.data === 1) {
-                setPreviewPlaying(true);
+                window.setTimeout(() => {
+                  if (!cancelled) setPreviewPlaying(true);
+                }, 550);
               } else if (evt.data === 0 || evt.data === 2) {
                 setPreviewPlaying(false);
               }

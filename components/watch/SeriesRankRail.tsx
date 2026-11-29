@@ -31,7 +31,7 @@ export function SeriesRankRail() {
   const scrollByDirection = (dir: "left" | "right") => {
     const el = scrollerRef.current;
     if (!el) return;
-    const distance = Math.max(280, Math.round(el.clientWidth * 0.72));
+    const distance = Math.max(300, Math.round(el.clientWidth * 0.72));
     el.scrollBy({
       left: dir === "left" ? -distance : distance,
       behavior: "smooth",
@@ -42,11 +42,11 @@ export function SeriesRankRail() {
     <section className="relative py-2">
       <div className="mx-auto flex max-w-[1520px] items-baseline justify-between gap-4 px-4 sm:px-8 lg:px-12">
         <div className="flex flex-wrap items-baseline gap-2.5">
-          <h2 className="text-base font-semibold tracking-tight text-[#e5e5e5] sm:text-lg">
+          <h2 className="text-base font-bold tracking-tight text-[#e5e5e5] sm:text-lg">
             Official Series Lineup
           </h2>
           <span className="text-[11px] text-neutral-400">
-            All 6 curated Hearts2Hearts collections
+            All 6 Hearts2Hearts original collections
           </span>
         </div>
         <Link
@@ -88,12 +88,12 @@ export function SeriesRankRail() {
               <Link
                 key={s.slug}
                 href={`/watch/series/${s.slug}`}
-                className="group relative flex h-[175px] w-[225px] shrink-0 items-center transition-transform duration-300 hover:scale-[1.04] sm:h-[205px] sm:w-[262px]"
+                className="group relative flex h-[126px] w-[262px] shrink-0 items-center transition-transform duration-300 ease-out hover:scale-[1.04] active:scale-[0.98] sm:h-[152px] sm:w-[320px]"
               >
-                {/* Exact Netflix-style Outlined Numeral SVG */}
+                {/* Exact Netflix Outlined Rank Numeral beside Landscape 16:9 YouTube Thumbnail */}
                 <svg
-                  viewBox="0 0 112 152"
-                  className="relative z-10 h-full w-[94px] shrink-0 overflow-visible select-none sm:w-[110px]"
+                  viewBox="0 0 92 128"
+                  className="relative z-10 h-full w-[72px] shrink-0 overflow-visible select-none sm:w-[86px]"
                   aria-hidden="true"
                 >
                   <defs>
@@ -104,9 +104,9 @@ export function SeriesRankRail() {
                       x2="100%"
                       y2="100%"
                     >
-                      <stop offset="0%" stopColor="#d4d4d4" />
-                      <stop offset="55%" stopColor="#858585" />
-                      <stop offset="100%" stopColor="#3d3d3d" />
+                      <stop offset="0%" stopColor="#e5e5e5" />
+                      <stop offset="55%" stopColor="#8a8a8a" />
+                      <stop offset="100%" stopColor="#404040" />
                     </linearGradient>
                     <linearGradient
                       id={fillGradId}
@@ -120,42 +120,48 @@ export function SeriesRankRail() {
                     </linearGradient>
                   </defs>
                   <text
-                    x="58"
-                    y="134"
+                    x="48"
+                    y="112"
                     textAnchor="middle"
                     fill={`url(#${fillGradId})`}
                     stroke={`url(#${strokeGradId})`}
-                    strokeWidth="4.5"
+                    strokeWidth="4"
                     strokeLinejoin="round"
                     style={{
                       fontFamily:
                         "var(--font-netflix-display), 'Bebas Neue', Impact, sans-serif",
-                      fontSize: "152px",
+                      fontSize: "126px",
                       fontWeight: 700,
-                      filter: "drop-shadow(0px 6px 12px rgba(0,0,0,0.85))",
+                      filter: "drop-shadow(0px 6px 12px rgba(0,0,0,0.9))",
                     }}
                   >
                     {rank}
                   </text>
                 </svg>
 
-                {/* Portrait-proportioned Series Poster flush behind the right edge of numeral */}
-                <div className="relative z-0 -ml-6 h-full flex-1 overflow-hidden rounded-[4px] bg-[#1b1b1b] ring-1 ring-white/15 transition group-hover:ring-white/45">
+                {/* 16:9 Landscape Thumbnail Matching YouTube Aspect Ratio */}
+                <div className="relative z-0 -ml-4 aspect-video flex-1 overflow-hidden rounded-[4px] bg-[#1b1b1b] ring-1 ring-white/15 transition group-hover:ring-white/50">
                   <img
-                    src={`https://i.ytimg.com/vi/${s.heroVideoId}/hqdefault.jpg`}
+                    src={`https://i.ytimg.com/vi/${s.heroVideoId}/maxresdefault.jpg`}
+                    onError={(e) => {
+                      const fallback = `https://i.ytimg.com/vi/${s.heroVideoId}/hqdefault.jpg`;
+                      if (e.currentTarget.src !== fallback) {
+                        e.currentTarget.src = fallback;
+                      }
+                    }}
                     alt={s.title}
                     loading="lazy"
                     className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/30 to-transparent" />
-                  <div className="absolute inset-x-2.5 bottom-2.5">
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/25 to-transparent" />
+                  <div className="absolute inset-x-2.5 bottom-2">
                     <span className="inline-block rounded-xs bg-[#e50914] px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-white uppercase">
                       {s.category}
                     </span>
-                    <p className="mt-1 line-clamp-1 text-sm font-bold text-white">
+                    <p className="mt-0.5 truncate text-xs font-bold text-white sm:text-sm">
                       {s.title}
                     </p>
-                    <p className="mt-0.5 text-[10px] font-medium text-neutral-300">
+                    <p className="text-[10px] font-medium text-neutral-300">
                       {s.episodes.length} Episodes · {totalDuration}
                     </p>
                   </div>

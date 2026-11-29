@@ -4,7 +4,6 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, Search, SlidersHorizontal, X, ArrowLeft } from "lucide-react";
-import { H2HLogo } from "@/components/brand/H2HLogo";
 import { HeartflixLogo } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
 
@@ -76,7 +75,7 @@ export function WatchNavigation() {
       }`}
     >
       <div className="mx-auto flex h-14 max-w-[1520px] items-center justify-between gap-4 px-4 sm:h-[68px] sm:px-8 lg:px-12">
-        {/* Left: HEARTFLIX Logo | Gray Hearts2Hearts Logo side-by-side + Navigation */}
+        {/* Left: HEARTFLIX Logo | Original Sky-Blue H2H Crest Logo + Navigation */}
         <div className="flex items-center gap-5 lg:gap-8">
           <div className="flex items-center gap-2.5 sm:gap-3">
             <Link
@@ -92,11 +91,17 @@ export function WatchNavigation() {
             />
             <Link
               href="/"
-              className="flex shrink-0 items-center transition hover:opacity-100"
+              className="flex shrink-0 items-center transition hover:scale-105"
               title="Back to H2H UNIVERSE"
               aria-label="Hearts2Hearts Universe Home"
             >
-              <H2HLogo className="h-5 w-auto brightness-0 invert opacity-55 transition hover:opacity-85 sm:h-6" />
+              <img
+                src="/images/h2h-crest-logo.png"
+                alt="Hearts2Hearts"
+                width={30}
+                height={30}
+                className="h-6 w-6 object-contain sm:h-7 sm:w-7"
+              />
             </Link>
           </div>
 
@@ -112,7 +117,7 @@ export function WatchNavigation() {
                   href={item.href}
                   className={`text-[13px] tracking-tight transition-colors ${
                     active
-                      ? "font-semibold text-white"
+                      ? "font-bold text-white"
                       : "font-normal text-[#e5e5e5]/85 hover:text-[#b3b3b3]"
                   }`}
                 >
@@ -128,12 +133,12 @@ export function WatchNavigation() {
           </nav>
         </div>
 
-        {/* Right: Compact Search, Playback Prefs, Back to Universe */}
+        {/* Right: Search, Playback Prefs, Universe */}
         <div className="flex items-center gap-1.5 sm:gap-2.5">
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-sm px-2 text-neutral-100 transition hover:bg-white/10"
+            className="inline-flex h-9 items-center gap-1.5 rounded-sm px-2 text-neutral-100 transition hover:bg-white/10"
             aria-label="Search Heartflix"
           >
             <Search className="h-4 w-4" />
@@ -144,7 +149,7 @@ export function WatchNavigation() {
             <button
               type="button"
               onClick={() => setPrefsOpen((v) => !v)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-sm px-2 text-xs font-medium text-neutral-200 transition hover:bg-white/10 hover:text-white"
+              className="inline-flex h-9 items-center gap-1.5 rounded-sm px-2 text-xs font-medium text-neutral-200 transition hover:bg-white/10 hover:text-white"
               aria-expanded={prefsOpen}
               aria-label="Playback preferences"
               title="Playback preferences"
@@ -154,9 +159,9 @@ export function WatchNavigation() {
             </button>
 
             {prefsOpen && (
-              <div className="absolute right-0 mt-2 w-60 rounded border border-white/15 bg-[#181818] p-3.5 shadow-2xl">
-                <p className="text-[11px] font-semibold tracking-wider text-neutral-400 uppercase">
-                  Playback Preferences
+              <div className="heartflix-pop-in absolute right-0 mt-2 w-60 rounded border border-white/15 bg-[#181818] p-3.5 shadow-2xl">
+                <p className="text-[11px] font-bold tracking-wider text-neutral-400 uppercase">
+                  Playback Settings
                 </p>
                 <div className="mt-2.5 space-y-2.5 text-xs">
                   <label className="flex cursor-pointer items-center justify-between gap-3">
@@ -185,7 +190,7 @@ export function WatchNavigation() {
                   </label>
                   <label className="flex cursor-pointer items-center justify-between gap-3">
                     <span className="text-neutral-200">
-                      Card hover previews
+                      Hover popup previews
                     </span>
                     <input
                       type="checkbox"
@@ -221,7 +226,7 @@ export function WatchNavigation() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-sm text-neutral-200 transition hover:bg-white/10 hover:text-white md:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-sm text-neutral-200 touch-manipulation transition hover:bg-white/10 hover:text-white md:hidden"
             aria-label={
               mobileMenuOpen ? "Close Heartflix menu" : "Open Heartflix menu"
             }
@@ -250,9 +255,9 @@ export function WatchNavigation() {
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`rounded px-3 py-2 text-sm transition ${
+                  className={`rounded px-3 py-2.5 text-sm transition ${
                     active
-                      ? "bg-white/10 font-semibold text-white"
+                      ? "bg-white/10 font-bold text-white"
                       : "text-neutral-300 hover:bg-white/5 hover:text-white"
                   }`}
                 >
@@ -266,14 +271,14 @@ export function WatchNavigation() {
             <Link
               href="/watch/search"
               onClick={() => setMobileMenuOpen(false)}
-              className="rounded px-3 py-2 text-sm text-neutral-300 transition hover:bg-white/5 hover:text-white"
+              className="rounded px-3 py-2.5 text-sm text-neutral-300 transition hover:bg-white/5 hover:text-white"
             >
               Search Catalog
             </Link>
             <Link
               href="/"
               onClick={() => setMobileMenuOpen(false)}
-              className="mt-1.5 flex items-center gap-2 border-t border-white/10 px-3 pt-2.5 pb-1.5 text-xs font-medium text-neutral-400 hover:text-white"
+              className="mt-1.5 flex items-center gap-2 border-t border-white/10 px-3 pt-3 pb-2 text-xs font-medium text-neutral-400 hover:text-white"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Back to H2H UNIVERSE
             </Link>

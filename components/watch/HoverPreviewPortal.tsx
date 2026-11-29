@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Check,
@@ -11,7 +11,12 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
+import {
+  ensureYouTubeIframeAPI,
+  type YTPlayerInstance,
+} from "@/lib/watch/yt-api";
 import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
+import { getWatchCastMember } from "@/lib/watch/cast";
 import { useWatch } from "./WatchContext";
 import {
   formatLastWatchedRelative,
@@ -29,13 +34,16 @@ export function HoverPreviewPortal() {
     isWatched,
     toggleWatched,
     openInfoModal,
+    openCastModal,
     settings,
   } = useWatch();
 
   const [muted, setMuted] = useState(true);
+  const [videoReady, setVideoReady] = useState(false);
   const [viewportWidth, setViewportWidth] = useState(1280);
+  const previewHostRef = useRef<HTMLDivElement | null>(null);
+  const ytRef = useRef<YTPlayerInstance | null>(null);
 
-  // Close hover popup cleanly on scroll or resize.
   useEffect(() => {
     const syncViewport = () => setViewportWidth(window.innerWidth);
     syncViewport();
@@ -51,6 +59,88 @@ export function HoverPreviewPortal() {
     };
   }, [setHoverPreview, setActivePreviewId]);
 
+  const activeVideoId = hoverPreview?.episode.videoId;
+  const startAt =
+    hoverPreview?.progress && hoverPreview.progress.currentTime > 5
+      ? Math.floor(hoverPreview.progress.currentTime)
+      : 10;
+
+  // Mount muted YouTube preview and keep thumbnail visible until video frame actually starts (0 YouTube HUD flash).
+  useEffect(() => {
+    if (!activeVideoId || !settings.hoverPreview) return;
+    let cancelled = false;
+    const host = previewHostRef.current;
+    if (!host) return;
+
+    const resetTimer = window.setTimeout(() => setVideoReady(false), 0);
+    const node = document.createElement("div");
+    node.className = "h-full w-full";
+    host.replaceChildren(node);
+
+    const origin =
+      typeof window !== "undefined" ? window.location.origin : "";
+
+    void ensureYouTubeIframeAPI()
+      .then((YT) => {
+        if (cancelled) return;
+        const player = new YT.Player(node, {
+          videoId: activeVideoId,
+          width: "100%",
+          height: "100%",
+          playerVars: {
+            autoplay: 1,
+            mute: 1,
+            controls: 0,
+            rel: 0,
+            playsinline: 1,
+            iv_load_policy: 3,
+            disablekb: 1,
+            fs: 0,
+            modestbranding: 1,
+            start: startAt,
+            enablejsapi: 1,
+            origin,
+          },
+          events: {
+            onReady: (evt) => {
+              if (cancelled) {
+                evt.target.destroy();
+                return;
+              }
+              ytRef.current = evt.target;
+              evt.target.mute();
+              evt.target.playVideo();
+            },
+            onStateChange: (evt) => {
+              if (evt.data === 1) {
+                window.setTimeout(() => {
+                  if (!cancelled) setVideoReady(true);
+                }, 450);
+              }
+            },
+          },
+        });
+        ytRef.current = player;
+      })
+      .catch(() => {
+        setVideoReady(false);
+      });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(resetTimer);
+      if (ytRef.current) {
+        try {
+          ytRef.current.destroy();
+        } catch {
+          // Ignore destroy error.
+        }
+        ytRef.current = null;
+      }
+      host.replaceChildren();
+    };
+  }, [activeVideoId, settings.hoverPreview, startAt]);
+
   if (!hoverPreview) return null;
 
   const { episode, rect, progress, watchedAt } = hoverPreview;
@@ -58,13 +148,13 @@ export function HoverPreviewPortal() {
   const inMyList = isInMyList("episode", episode.videoId);
   const watched = isWatched(episode.videoId);
 
-  const popupWidth = Math.min(340, Math.max(296, Math.round(rect.width * 1.32)));
+  const popupWidth = Math.min(344, Math.max(300, Math.round(rect.width * 1.32)));
   const rawLeft = rect.left + rect.width / 2 - popupWidth / 2;
   const clampedLeft = Math.max(
     16,
     Math.min(viewportWidth - popupWidth - 16, rawLeft),
   );
-  const topPos = Math.max(76, rect.top - 36);
+  const topPos = Math.max(74, rect.top - 40);
 
   const progressPct =
     progress && progress.durationSeconds > 0
@@ -76,6 +166,25 @@ export function HoverPreviewPortal() {
           ),
         )
       : 0;
+
+  const togglePreviewMute = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const player = ytRef.current;
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    if (!player) return;
+    try {
+      if (nextMuted) {
+        player.mute();
+      } else {
+        player.unMute();
+        player.setVolume(70);
+      }
+    } catch {
+      // Ignore mute error.
+    }
+  };
 
   return (
     <div
@@ -89,12 +198,13 @@ export function HoverPreviewPortal() {
         setHoverPreview(null);
         setActivePreviewId(null);
         setMuted(true);
+        setVideoReady(false);
       }}
-      className="heartflix-pop-in z-50 hidden overflow-hidden rounded-md bg-[#181818] shadow-[0_22px_50px_rgba(0,0,0,0.92)] ring-1 ring-white/20 lg:block"
+      className="heartflix-pop-in z-50 hidden overflow-hidden rounded-md bg-[#181818] shadow-[0_22px_52px_rgba(0,0,0,0.94)] ring-1 ring-white/20 lg:block"
       role="dialog"
       aria-label={`Quick preview for ${episode.title}`}
     >
-      {/* 16:9 Live Preview Area */}
+      {/* 16:9 Live Preview Area (YouTube HUD cropped & masked cleanly) */}
       <div className="relative aspect-video w-full overflow-hidden bg-black">
         <img
           src={episode.thumbnail}
@@ -107,15 +217,13 @@ export function HoverPreviewPortal() {
           className="h-full w-full object-cover"
         />
 
-        {settings.hoverPreview && (
-          <iframe
-            src={`https://www.youtube.com/embed/${episode.videoId}?autoplay=1&mute=${muted ? 1 : 0}&controls=0&playsinline=1&rel=0&iv_load_policy=3&disablekb=1&fs=0&start=${progress && progress.currentTime > 5 ? Math.floor(progress.currentTime) : 10}`}
-            title={`${episode.title} preview`}
-            allow="autoplay; encrypted-media"
-            className="pointer-events-none absolute inset-0 h-full w-full scale-[1.08] border-0"
-            tabIndex={-1}
-          />
-        )}
+        <div
+          ref={previewHostRef}
+          className={`pointer-events-none absolute inset-0 h-full w-full scale-[1.18] transition-opacity duration-500 ${
+            videoReady ? "opacity-100" : "opacity-0"
+          }`}
+          aria-hidden="true"
+        />
 
         <Link
           href={`/watch/player/${episode.videoId}`}
@@ -127,17 +235,13 @@ export function HoverPreviewPortal() {
           aria-label={`Open full player for ${episode.title}`}
         />
 
-        <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#181818] via-transparent to-black/20" />
+        <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#181818] via-transparent to-black/25" />
 
         {settings.hoverPreview && (
           <button
             type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setMuted((m) => !m);
-            }}
-            className="absolute right-2.5 bottom-2.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-black/60 text-white backdrop-blur-xs transition hover:border-white hover:bg-black/85"
+            onClick={togglePreviewMute}
+            className="absolute right-2.5 bottom-2.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-black/65 text-white backdrop-blur-xs transition hover:border-white hover:bg-black/90"
             aria-label={muted ? "Unmute preview" : "Mute preview"}
             title={muted ? "Unmute preview" : "Mute preview"}
           >
@@ -218,7 +322,7 @@ export function HoverPreviewPortal() {
         <Link
           href={`/watch/player/${episode.videoId}`}
           onClick={() => setHoverPreview(null)}
-          className="mt-2.5 block line-clamp-2 text-xs font-semibold leading-snug text-white hover:underline"
+          className="mt-2.5 block line-clamp-2 text-xs font-bold leading-snug text-white hover:underline"
         >
           {episode.episodeNumber !== undefined
             ? `EP.${episode.episodeNumber} · `
@@ -227,10 +331,10 @@ export function HoverPreviewPortal() {
         </Link>
 
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-300">
-          <span className="rounded-xs border border-white/30 px-1 text-[9px] font-semibold text-white">
+          <span className="rounded-xs border border-white/30 px-1 text-[9px] font-bold text-white">
             {parentSeries?.maturityRating ?? "ALL"}
           </span>
-          <span className="rounded-xs border border-white/25 px-1 text-[9px] font-semibold text-neutral-200">
+          <span className="rounded-xs border border-white/25 px-1 text-[9px] font-bold text-neutral-200">
             {parentSeries?.qualityTag ?? "HD"}
           </span>
           <span>{episode.duration}</span>
@@ -247,10 +351,29 @@ export function HoverPreviewPortal() {
           )}
         </div>
 
-        {parentSeries && (
-          <p className="mt-1.5 truncate text-[11px] text-neutral-400">
-            {parentSeries.genres.join(" · ")}
-          </p>
+        {episode.members && episode.members.length > 0 ? (
+          <div className="mt-2 flex flex-wrap gap-1">
+            {episode.members.map((name) => {
+              const cast = getWatchCastMember(name);
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => openCastModal(name)}
+                  className="inline-flex items-center gap-1 rounded-xs bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-200 transition hover:bg-white/20 hover:text-white"
+                >
+                  {cast?.emoji && <span>{cast.emoji}</span>}
+                  <span>{name}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          parentSeries && (
+            <p className="mt-1.5 truncate text-[11px] text-neutral-400">
+              {parentSeries.genres.join(" · ")}
+            </p>
+          )
         )}
       </div>
     </div>

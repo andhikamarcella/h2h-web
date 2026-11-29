@@ -3,6 +3,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Play, Plus, Check, X, ArrowUpRight, Eye } from "lucide-react";
+import { getWatchCastMember } from "@/lib/watch/cast";
+import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
 import { HeartflixLogo } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
 import {
@@ -25,6 +27,7 @@ export function SeriesInfoModal() {
     isWatched,
     toggleWatched,
     getProgressForVideo,
+    openCastModal,
   } = useWatch();
   const [selectedCollection, setSelectedCollection] = useState<string>("all");
 
@@ -116,8 +119,11 @@ export function SeriesInfoModal() {
 
           <button
             type="button"
-            onClick={closeInfoModal}
-            className="absolute top-4 right-4 flex h-9 w-9 items-center justify-center rounded-full bg-[#181818]/90 text-white transition hover:bg-white hover:text-black"
+            onClick={(e) => {
+              e.stopPropagation();
+              closeInfoModal();
+            }}
+            className="absolute top-3 right-3 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-black/80 text-white ring-1 ring-white/30 backdrop-blur-sm touch-manipulation transition hover:bg-white hover:text-black active:scale-90 sm:top-4 sm:right-4"
             aria-label="Close details"
           >
             <X className="h-5 w-5" />
@@ -205,13 +211,26 @@ export function SeriesInfoModal() {
               </p>
             </div>
 
-            <div className="space-y-2 text-xs text-neutral-400">
-              <p>
+            <div className="space-y-2.5 text-xs text-neutral-400">
+              <div>
                 <span className="text-neutral-500">Cast: </span>
-                <span className="text-neutral-200">
-                  {series.cast.join(", ")}
-                </span>
-              </p>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {series.cast.map((name) => {
+                    const cast = getWatchCastMember(name);
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        onClick={() => openCastModal(name)}
+                        className="inline-flex items-center gap-1 rounded-xs bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-neutral-100 transition hover:bg-white/25 hover:text-white active:scale-95"
+                      >
+                        {cast?.emoji && <span>{cast.emoji}</span>}
+                        <span>{name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
               <p>
                 <span className="text-neutral-500">Genres: </span>
                 <span className="text-neutral-200">

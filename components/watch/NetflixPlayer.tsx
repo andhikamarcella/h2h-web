@@ -11,6 +11,7 @@ import {
   Eye,
   Gauge,
   ListVideo,
+  Lock,
   Maximize,
   Minimize,
   Pause,
@@ -21,6 +22,7 @@ import {
   SlidersHorizontal,
   SkipBack,
   SkipForward,
+  Unlock,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -141,6 +143,8 @@ export function NetflixPlayer({
   const [controlsVisible, setControlsVisible] = useState(true);
   const [isDraggingSeek, setIsDraggingSeek] = useState(false);
   const [dragTime, setDragTime] = useState<number | null>(null);
+  const [hoverSeekTime, setHoverSeekTime] = useState<number | null>(null);
+  const [screenLocked, setScreenLocked] = useState(false);
 
   const savedEntry = hydrated
     ? getProgressForVideo(episode.videoId)
@@ -789,12 +793,16 @@ export function NetflixPlayer({
   const handleSeekPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
     setIsDraggingSeek(true);
-    setDragTime(computeSeekTime(e.clientX, e.clientY));
+    const t = computeSeekTime(e.clientX, e.clientY);
+    setDragTime(t);
+    setHoverSeekTime(t);
   };
 
   const handleSeekPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const t = computeSeekTime(e.clientX, e.clientY);
+    setHoverSeekTime(t);
     if (!isDraggingSeek) return;
-    setDragTime(computeSeekTime(e.clientX, e.clientY));
+    setDragTime(t);
   };
 
   const handleSeekPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -812,6 +820,21 @@ export function NetflixPlayer({
     }
     scheduleAutoHide();
   };
+
+  const previewTime = dragTime !== null ? dragTime : hoverSeekTime;
+  const previewRatio =
+    previewTime !== null && duration > 0
+      ? Math.max(0, Math.min(1, previewTime / duration))
+      : 0;
+  const previewPct = Math.max(8, Math.min(92, previewRatio * 100));
+  const previewFrameSrc =
+    previewRatio < 0.2
+      ? episode.thumbnailFallback
+      : previewRatio < 0.48
+        ? `https://i.ytimg.com/vi/${episode.videoId}/hq1.jpg`
+        : previewRatio < 0.76
+          ? `https://i.ytimg.com/vi/${episode.videoId}/hq2.jpg`
+          : `https://i.ytimg.com/vi/${episode.videoId}/hq3.jpg`;
 
   const mergedCaptionList = useMemo(() => {
     const byCode = new Map<string, string>();
@@ -868,16 +891,16 @@ export function NetflixPlayer({
           />
         )}
 
-        {/* Overscan wrapper prevents YouTube edge logos/bars from appearing */}
+        {/* Overscan wrapper strips YouTube edge chrome & hides initial title flash */}
         <div
           ref={playerMountRef}
-          className={`pointer-events-none absolute inset-0 h-full w-full transition-transform duration-300 ${
-            isPlaying ? "scale-[1.03]" : "scale-[1.01]"
-          }`}
+          className={`pointer-events-none absolute inset-0 h-full w-full transition-all duration-500 ${
+            hasStartedFrame ? "opacity-100" : "opacity-0"
+          } ${isPlaying ? "scale-[1.06]" : "scale-[1.02]"}`}
         />
 
         {/* Click-to-play/pause surface */}
-        {playerErrorCode === null && (
+        {playerErrorCode === null && !screenLocked && (
           <div
             onClick={() => {
               setCaptionMenuOpen(false);
@@ -890,9 +913,26 @@ export function NetflixPlayer({
           />
         )}
 
+        {/* Screen Lock Floating Unlock Button */}
+        {screenLocked && (
+          <div className="absolute inset-0 z-30 flex items-end justify-center pb-8">
+            <button
+              type="button"
+              onClick={() => {
+                setScreenLocked(false);
+                scheduleAutoHide();
+              }}
+              className="inline-flex items-center gap-2 rounded-full border border-white/35 bg-black/80 px-4 py-2 text-xs font-semibold text-white shadow-xl backdrop-blur-md touch-manipulation active:scale-95"
+            >
+              <Lock className="h-3.5 w-3.5 text-[#e50914]" />
+              Screen Locked · Tap to Unlock
+            </button>
+          </div>
+        )}
+
         {/* Netflix Pause / Idle Mask Screen (hides YouTube's "More Videos" pause shelf cleanly) */}
         {playerErrorCode === null && !isPlaying && !isEnded && (
-          <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/58 px-6 text-center backdrop-blur-[2px]">
+          <div className="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/74 px-6 text-center backdrop-blur-[4px]">
             <p className="text-[11px] font-semibold tracking-[0.22em] text-neutral-400 uppercase">
               {hasStartedFrame ? "Paused" : "Ready to Stream"}
             </p>
@@ -1072,6 +1112,7 @@ export function NetflixPlayer({
         )}
 
         {/* Netflix Top Chrome */}
+        {!screenLocked && (
         <div
           className={`pointer-events-none absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/90 via-black/45 to-transparent px-4 pt-3.5 pb-10 transition-opacity duration-300 sm:px-7 ${
             controlsVisible || !isPlaying ? "opacity-100" : "opacity-0"
@@ -1146,31 +1187,78 @@ export function NetflixPlayer({
                   <span className="hidden sm:inline">Episodes</span>
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={() => setScreenLocked(true)}
+                className="inline-flex h-8 w-8 items-center justify-center rounded bg-black/45 text-neutral-200 ring-1 ring-white/20 transition hover:ring-white/50 sm:hidden"
+                aria-label="Lock player screen"
+                title="Lock screen"
+              >
+                <Unlock className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
         </div>
+        )}
 
         {/* Netflix Compact Bottom Control HUD */}
+        {!screenLocked && (
         <div
           className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/95 via-black/60 to-transparent px-4 pt-12 pb-3.5 transition-opacity duration-300 sm:px-7 sm:pb-4 ${
             controlsVisible || !isPlaying ? "opacity-100" : "opacity-0"
           }`}
         >
           <div className="pointer-events-auto space-y-2">
-            {/* Compact Red Netflix Seek Scrubber */}
-            <div className="flex items-center gap-3">
+            {/* Compact Red Netflix Seek Scrubber with Frame Preview Window */}
+            <div className="relative flex items-center gap-3">
+              {previewTime !== null && duration > 0 && (
+                <div
+                  style={{ left: `${previewPct}%` }}
+                  className="pointer-events-none absolute bottom-7 z-30 w-36 -translate-x-1/2 overflow-hidden rounded border border-white/25 bg-[#141414] shadow-2xl sm:w-44"
+                >
+                  <div className="relative aspect-video w-full bg-black">
+                    <img
+                      src={previewFrameSrc}
+                      onError={(e) => {
+                        if (e.currentTarget.src !== episode.thumbnailFallback) {
+                          e.currentTarget.src = episode.thumbnailFallback;
+                        }
+                      }}
+                      alt={`Frame preview at ${formatSecondsClock(previewTime)}`}
+                      className="h-full w-full object-cover"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 h-0.5 bg-white/25">
+                      <div
+                        className="h-full bg-[#e50914]"
+                        style={{ width: `${previewRatio * 100}%` }}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between px-2 py-1 text-[11px] font-bold text-white tabular-nums">
+                    <span>{formatSecondsClock(previewTime)}</span>
+                    <span className="text-[10px] font-medium text-neutral-400">
+                      {Math.round(previewRatio * 100)}%
+                    </span>
+                  </div>
+                </div>
+              )}
+
               <div
                 ref={seekBarRef}
                 onPointerDown={handleSeekPointerDown}
                 onPointerMove={handleSeekPointerMove}
                 onPointerUp={handleSeekPointerUp}
+                onPointerLeave={() => {
+                  if (!isDraggingSeek) setHoverSeekTime(null);
+                }}
                 role="slider"
                 aria-label="Seek timeline"
                 aria-valuemin={0}
                 aria-valuemax={Math.floor(duration)}
                 aria-valuenow={Math.floor(displayedTime)}
                 tabIndex={0}
-                className="group/seek relative flex h-4 flex-1 cursor-pointer items-center touch-none"
+                className="group/seek relative flex h-5 flex-1 cursor-pointer items-center touch-none"
               >
                 <div className="h-[3px] w-full overflow-hidden rounded-full bg-white/30 transition-all group-hover/seek:h-[5px]">
                   <div
@@ -1493,6 +1581,7 @@ export function NetflixPlayer({
             </div>
           </div>
         </div>
+        )}
       </div>
 
       {/* Slide-over Episodes Drawer */}
