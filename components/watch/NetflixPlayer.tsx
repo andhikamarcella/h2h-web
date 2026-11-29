@@ -1159,9 +1159,14 @@ export function NetflixPlayer({
   return (
     <div
       ref={rootRef}
-      onMouseMove={scheduleAutoHide}
+      onPointerMove={(e) => {
+        if (e.pointerType === "mouse" && !isMobileUI) {
+          scheduleAutoHide();
+        }
+      }}
       onMouseLeave={() => {
         if (
+          !isMobileUI &&
           isPlaying &&
           !captionMenuOpen &&
           !settingsMenuOpen &&
@@ -1174,7 +1179,7 @@ export function NetflixPlayer({
         mobileCssLandscape ? "heartflix-mobile-rotated" : ""
       }`}
     >
-      {/* Pure Video Viewport (YouTube UI cropped & masked) */}
+      {/* Pure Video Viewport (full frame without aggressive zoom cropping) */}
       <div className="relative flex-1 overflow-hidden bg-black">
         {!hasStartedFrame && (
           <img
@@ -1184,29 +1189,39 @@ export function NetflixPlayer({
           />
         )}
 
-        {/* Overscan wrapper strips YouTube edge chrome & hides initial title flash */}
+        {/* Full-frame wrapper (zero zoom crop, fades in cleanly once first frame starts) */}
         <div
           ref={playerMountRef}
-          className={`pointer-events-none absolute inset-0 h-full w-full transition-all duration-500 ${
+          className={`pointer-events-none relative z-0 h-full w-full transition-opacity duration-500 [&_iframe]:pointer-events-none [&_iframe]:border-0 ${
             hasStartedFrame ? "opacity-100" : "opacity-0"
-          } ${isPlaying ? "scale-[1.09]" : "scale-[1.04]"}`}
+          }`}
         />
 
-        {/* Tap / Click Viewport Surface:
+        {/* Netflix Pause / Idle Mask Scrim (hides YouTube's "More Videos" pause shelf cleanly) */}
+        {playerErrorCode === null && !isPlaying && !isEnded && (
+          <div className="pointer-events-none absolute inset-0 z-10 bg-black/72 backdrop-blur-[3px]" />
+        )}
+
+        {/* Tap / Click Viewport Surface (painted micro-alpha guarantees mobile touch capture over cross-origin iframe):
             Mobile = single tap toggles Heartflix HUD WITHOUT pausing!
             Desktop = single click plays/pauses, double-click toggles fullscreen */}
         {playerErrorCode === null && !screenLocked && (
           <div
+            data-testid="player-tap-surface"
             onPointerDown={(e) => {
               lastPointerTypeRef.current = e.pointerType || "mouse";
             }}
-            onClick={handleViewportTap}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleViewportTap();
+            }}
             onDoubleClick={() => {
               if (!isMobileUI && lastPointerTypeRef.current !== "touch") {
                 void toggleFullscreen();
               }
             }}
-            className="absolute inset-0 z-10 cursor-pointer touch-manipulation"
+            style={{ backgroundColor: "rgba(0, 0, 0, 0.002)" }}
+            className="absolute inset-0 z-[15] cursor-pointer touch-manipulation"
             aria-label={
               isMobileUI
                 ? "Toggle Heartflix HUD"
@@ -1257,7 +1272,10 @@ export function NetflixPlayer({
 
         {/* Screen Lock Floating Unlock Button */}
         {screenLocked && (
-          <div className="absolute inset-0 z-30 flex items-end justify-center pb-8">
+          <div
+            style={{ backgroundColor: "rgba(0, 0, 0, 0.002)" }}
+            className="absolute inset-0 z-30 flex items-end justify-center pb-8"
+          >
             <button
               type="button"
               onClick={() => {
@@ -1270,11 +1288,6 @@ export function NetflixPlayer({
               Screen Locked · Tap to Unlock
             </button>
           </div>
-        )}
-
-        {/* Netflix Pause / Idle Mask Scrim (hides YouTube's "More Videos" pause shelf cleanly) */}
-        {playerErrorCode === null && !isPlaying && !isEnded && (
-          <div className="pointer-events-none absolute inset-0 z-10 bg-black/72 backdrop-blur-[3px]" />
         )}
 
         {/* Heartflix Center HUD: Episode Status (when paused) + Big Rewind 10s / Play-Pause / Forward 10s */}

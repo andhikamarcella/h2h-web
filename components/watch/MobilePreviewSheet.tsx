@@ -211,7 +211,7 @@ export function MobilePreviewSheet() {
           />
           <div
             ref={sheetVideoRef}
-            className={`pointer-events-none absolute inset-0 h-full w-full scale-[1.18] transition-opacity duration-500 ${
+            className={`pointer-events-none absolute inset-0 h-full w-full scale-[1.02] transition-opacity duration-500 ${
               videoReady ? "opacity-100" : "opacity-0"
             }`}
             aria-hidden="true"

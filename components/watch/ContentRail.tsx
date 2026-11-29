@@ -2,9 +2,9 @@
 
 import React, { useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import type { SeriesSlug, WatchEpisode } from "@/lib/watch/catalog";
-import type { ContinueWatchingEntry } from "./WatchContext";
+import { type ContinueWatchingEntry, useWatch } from "./WatchContext";
 import { VideoCard } from "./VideoCard";
 
 export interface RailItem {
@@ -32,6 +32,7 @@ export function ContentRail({
   onRemoveProgress,
   showSeriesLabel = true,
 }: ContentRailProps) {
+  const { openInfoModal } = useWatch();
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -82,6 +83,16 @@ export function ContentRail({
             <span className="text-[11px] font-normal text-neutral-400">
               {subtitle}
             </span>
+          )}
+          {seriesSlug && (
+            <button
+              type="button"
+              onClick={() => openInfoModal(seriesSlug)}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/20 bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-medium text-neutral-200 transition hover:border-[#54b9c5]/70 hover:bg-white/15 hover:text-white active:scale-95"
+            >
+              <Sparkles className="h-3 w-3 text-[#54b9c5]" />
+              Preview
+            </button>
           )}
         </div>
 

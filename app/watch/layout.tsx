@@ -9,6 +9,7 @@ import { SeriesInfoModal } from "@/components/watch/SeriesInfoModal";
 import { CastProfileModal } from "@/components/watch/CastProfileModal";
 import { HoverPreviewPortal } from "@/components/watch/HoverPreviewPortal";
 import { MobilePreviewSheet } from "@/components/watch/MobilePreviewSheet";
+import { HeartflixIntro } from "@/components/watch/HeartflixIntro";
 import { HeartflixLogo } from "@/components/watch/HeartflixLogo";
 import "./heartflix.css";
 
@@ -46,6 +47,7 @@ export default function WatchLayout({
       <div
         className={`${netflixSans.variable} ${netflixDisplay.variable} heartflix-shell min-h-screen bg-[#141414] text-neutral-100 antialiased selection:bg-[#e50914] selection:text-white`}
       >
+        <HeartflixIntro />
         <WatchNavigation />
         <WatchSearchOverlay />
         <HoverPreviewPortal />

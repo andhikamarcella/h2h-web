@@ -65,6 +65,11 @@ export function SiteHeader() {
                 <Link
                   key={link.href}
                   href={link.href}
+                  onClick={() => {
+                    if (link.href === "/watch" && typeof window !== "undefined") {
+                      window.sessionStorage.removeItem("heartflix_intro_played");
+                    }
+                  }}
                   className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[12px] font-semibold transition-all 2xl:px-2.5 2xl:py-1.5 2xl:text-[13px] ${
                     link.highlight
                       ? active
@@ -134,7 +139,12 @@ export function SiteHeader() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  onClick={() => setMobileOpen(false)}
+                  onClick={() => {
+                    if (link.href === "/watch" && typeof window !== "undefined") {
+                      window.sessionStorage.removeItem("heartflix_intro_played");
+                    }
+                    setMobileOpen(false);
+                  }}
                   className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-3 py-2.5 text-sm font-semibold transition ${
                     active
                       ? "glossy-btn text-white"

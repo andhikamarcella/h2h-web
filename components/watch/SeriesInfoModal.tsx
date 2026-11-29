@@ -1,10 +1,25 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Play, Plus, Check, X, ArrowUpRight, Eye } from "lucide-react";
+import {
+  Play,
+  Plus,
+  Check,
+  X,
+  ArrowUpRight,
+  Eye,
+  Volume2,
+  VolumeX,
+  Sparkles,
+} from "lucide-react";
 import { getWatchCastMember } from "@/lib/watch/cast";
 import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
+import {
+  ensureYouTubeIframeAPI,
+  type YTPlayerInstance,
+} from "@/lib/watch/yt-api";
+import { SERIES_VIBES, type SeriesFunMoment } from "@/lib/watch/series-vibes";
 import { HeartflixLogo } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
 import {
@@ -15,6 +30,12 @@ import {
   formatSecondsClock,
   getSeriesTotalSeconds,
 } from "./watch-helpers";
+
+interface FloatingBurst {
+  id: number;
+  emoji: string;
+  xPct: number;
+}
 
 export function SeriesInfoModal() {
   const {
@@ -29,7 +50,18 @@ export function SeriesInfoModal() {
     getProgressForVideo,
     openCastModal,
   } = useWatch();
+
   const [selectedCollection, setSelectedCollection] = useState<string>("all");
+  const [activeMoment, setActiveMoment] = useState<SeriesFunMoment | null>(
+    null,
+  );
+  const [muted, setMuted] = useState(true);
+  const [previewReady, setPreviewReady] = useState(false);
+  const [floatingBursts, setFloatingBursts] = useState<FloatingBurst[]>([]);
+
+  const previewHostRef = useRef<HTMLDivElement | null>(null);
+  const ytRef = useRef<YTPlayerInstance | null>(null);
+  const burstSeqRef = useRef(0);
 
   useEffect(() => {
     if (!infoModal) return;
@@ -49,6 +81,108 @@ export function SeriesInfoModal() {
   const highlightedEpisode = infoModal?.episodeVideoId
     ? getEpisode(infoModal.episodeVideoId)
     : undefined;
+
+  const seriesVibe = series ? SERIES_VIBES[series.slug] : undefined;
+
+  // Reset selected funny moment & mute state when switching series
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setActiveMoment(null);
+      setMuted(true);
+      setPreviewReady(false);
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [infoModal?.seriesSlug, infoModal?.episodeVideoId]);
+
+  const previewVideoId =
+    activeMoment?.videoId ??
+    highlightedEpisode?.videoId ??
+    series?.heroVideoId ??
+    series?.episodes[0]?.videoId;
+  const previewStartSeconds = activeMoment?.startSeconds ?? 22;
+
+  // Live auto-playing muted preview inside the Series Preview Modal banner
+  useEffect(() => {
+    if (!infoModal || !previewVideoId) return;
+    let cancelled = false;
+    const host = previewHostRef.current;
+    if (!host) return;
+
+    const resetTimer = window.setTimeout(() => setPreviewReady(false), 0);
+    const node = document.createElement("div");
+    node.className = "h-full w-full";
+    host.replaceChildren(node);
+
+    const origin =
+      typeof window !== "undefined" ? window.location.origin : "";
+
+    void ensureYouTubeIframeAPI()
+      .then((YT) => {
+        if (cancelled) return;
+        const player = new YT.Player(node, {
+          videoId: previewVideoId,
+          width: "100%",
+          height: "100%",
+          playerVars: {
+            autoplay: 1,
+            mute: 1,
+            controls: 0,
+            rel: 0,
+            playsinline: 1,
+            iv_load_policy: 3,
+            disablekb: 1,
+            fs: 0,
+            modestbranding: 1,
+            start: previewStartSeconds,
+            enablejsapi: 1,
+            origin,
+          },
+          events: {
+            onReady: (evt) => {
+              if (cancelled) {
+                evt.target.destroy();
+                return;
+              }
+              ytRef.current = evt.target;
+              if (muted) {
+                evt.target.mute();
+              } else {
+                evt.target.unMute();
+                evt.target.setVolume(70);
+              }
+              evt.target.playVideo();
+            },
+            onStateChange: (evt) => {
+              if (evt.data === 1) {
+                window.setTimeout(() => {
+                  if (!cancelled) setPreviewReady(true);
+                }, 420);
+              }
+            },
+          },
+        });
+        ytRef.current = player;
+      })
+      .catch(() => {
+        setPreviewReady(false);
+      });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(resetTimer);
+      if (ytRef.current) {
+        try {
+          ytRef.current.destroy();
+        } catch {
+          // Ignore destroy error.
+        }
+        ytRef.current = null;
+      }
+      host.replaceChildren();
+    };
+    // Intentionally keyed on videoId & startSeconds; mute state updates directly via player ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [infoModal?.seriesSlug, previewVideoId, previewStartSeconds]);
 
   const collections = useMemo(() => {
     if (!series) return [];
@@ -86,37 +220,92 @@ export function SeriesInfoModal() {
     )[0];
 
   const primaryPlayEpisode =
-    highlightedEpisode ?? resumeCandidate?.ep ?? series.episodes[0];
+    (activeMoment
+      ? getEpisode(activeMoment.videoId)
+      : undefined) ??
+    highlightedEpisode ??
+    resumeCandidate?.ep ??
+    series.episodes[0];
   const primaryProgress = primaryPlayEpisode
     ? getProgressForVideo(primaryPlayEpisode.videoId)
     : undefined;
 
+  const toggleBannerMute = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    const player = ytRef.current;
+    if (!player) return;
+    try {
+      if (nextMuted) {
+        player.mute();
+      } else {
+        player.unMute();
+        player.setVolume(75);
+      }
+    } catch {
+      // Ignore mute error.
+    }
+  };
+
+  const triggerCuteReaction = (emoji: string) => {
+    const id = ++burstSeqRef.current;
+    const xPct = 62 + ((id * 11) % 28);
+    setFloatingBursts((prev) => [...prev.slice(-6), { id, emoji, xPct }]);
+    window.setTimeout(() => {
+      setFloatingBursts((prev) => prev.filter((item) => item.id !== id));
+    }, 950);
+  };
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/80 px-3 py-6 backdrop-blur-sm sm:px-6 sm:py-10"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/82 px-3 py-4 backdrop-blur-sm sm:px-6 sm:py-10"
       onClick={closeInfoModal}
       role="dialog"
       aria-modal="true"
-      aria-label={`${series.title} details`}
+      aria-label={`${series.title} preview`}
     >
       <div
-        className="relative w-full max-w-4xl overflow-hidden rounded-lg bg-[#181818] text-neutral-100 shadow-2xl ring-1 ring-white/10"
+        className="heartflix-pop-in relative w-full max-w-4xl overflow-hidden rounded-lg bg-[#181818] text-neutral-100 shadow-2xl ring-1 ring-white/15"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Banner */}
-        <div className="relative aspect-video max-h-[420px] w-full overflow-hidden bg-black">
+        {/* Live Interactive Video Preview Banner */}
+        <div className="relative aspect-video max-h-[430px] w-full overflow-hidden bg-black">
           <img
-            src={`https://i.ytimg.com/vi/${heroEp?.videoId ?? series.heroVideoId}/maxresdefault.jpg`}
+            src={`https://i.ytimg.com/vi/${previewVideoId ?? heroEp?.videoId ?? series.heroVideoId}/maxresdefault.jpg`}
             onError={(e) => {
               const target = e.currentTarget;
-              const fallback = `https://i.ytimg.com/vi/${heroEp?.videoId ?? series.heroVideoId}/hqdefault.jpg`;
+              const fallback = `https://i.ytimg.com/vi/${previewVideoId ?? heroEp?.videoId ?? series.heroVideoId}/hqdefault.jpg`;
               if (target.src !== fallback) target.src = fallback;
             }}
             alt={series.title}
             className="h-full w-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#181818] via-[#181818]/45 to-black/25" />
 
+          <div
+            ref={previewHostRef}
+            className={`pointer-events-none absolute inset-0 h-full w-full scale-[1.02] transition-opacity duration-500 ${
+              previewReady ? "opacity-100" : "opacity-0"
+            }`}
+            aria-hidden="true"
+          />
+
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#181818] via-[#181818]/45 to-black/25" />
+
+          {/* Floating Cute Emoji Reaction Bursts */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            {floatingBursts.map((b) => (
+              <span
+                key={b.id}
+                style={{ left: `${b.xPct}%`, bottom: "26%" }}
+                className="hf-float-reaction absolute text-2xl sm:text-3xl"
+              >
+                {b.emoji}
+              </span>
+            ))}
+          </div>
+
+          {/* Close Button (Large Touch Target) */}
           <button
             type="button"
             onClick={(e) => {
@@ -124,36 +313,79 @@ export function SeriesInfoModal() {
               closeInfoModal();
             }}
             className="absolute top-3 right-3 z-40 flex h-11 w-11 items-center justify-center rounded-full bg-black/80 text-white ring-1 ring-white/30 backdrop-blur-sm touch-manipulation transition hover:bg-white hover:text-black active:scale-90 sm:top-4 sm:right-4"
-            aria-label="Close details"
+            aria-label="Close series preview"
           >
             <X className="h-5 w-5" />
           </button>
 
-          <div className="absolute right-6 bottom-6 left-6 sm:right-10 sm:bottom-8 sm:left-10">
+          {/* Top-Left Live Preview & Mood Indicator */}
+          <div className="absolute top-3 left-4 z-30 flex flex-wrap items-center gap-2 sm:top-4 sm:left-6">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/65 px-2.5 py-1 text-[10px] font-bold tracking-wider text-white uppercase backdrop-blur-xs">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  previewReady ? "animate-pulse bg-[#e50914]" : "bg-neutral-400"
+                }`}
+              />
+              {previewReady ? "Live Preview" : "Series Preview"}
+            </span>
+            {seriesVibe && (
+              <span className="hidden items-center gap-1 rounded-full border border-white/15 bg-black/60 px-2.5 py-1 text-[10px] font-semibold text-neutral-100 backdrop-blur-xs sm:inline-flex">
+                <Sparkles className="h-3 w-3 text-[#e50914]" />
+                {seriesVibe.moodPill}
+              </span>
+            )}
+          </div>
+
+          {/* Mute / Unmute Toggle inside Banner */}
+          <button
+            type="button"
+            onClick={toggleBannerMute}
+            className="absolute right-4 bottom-5 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-white/45 bg-black/70 text-white backdrop-blur-xs touch-manipulation transition hover:border-white hover:bg-black active:scale-90 sm:right-8 sm:bottom-8"
+            aria-label={muted ? "Unmute series preview" : "Mute series preview"}
+            title={muted ? "Unmute preview" : "Mute preview"}
+          >
+            {muted ? (
+              <VolumeX className="h-4 w-4" />
+            ) : (
+              <Volume2 className="h-4 w-4" />
+            )}
+          </button>
+
+          {/* Series Title + Primary CTA */}
+          <div className="absolute right-16 bottom-4 left-4 z-20 sm:right-24 sm:bottom-8 sm:left-10">
             <div className="flex items-center gap-2">
               <HeartflixLogo className="h-3.5 w-auto" />
               <span className="text-[11px] font-bold tracking-[0.2em] text-neutral-300 uppercase">
                 · {series.category}
               </span>
             </div>
-            <h2 className="heartflix-display mt-1.5 text-3xl text-white sm:text-5xl">
+            <h2 className="heartflix-display mt-1 text-2xl text-white drop-shadow sm:text-5xl">
               {series.title}
             </h2>
             {series.nativeTitle && (
-              <p className="mt-0.5 text-sm font-medium text-neutral-300">
+              <p className="mt-0.5 text-xs font-medium text-neutral-300 sm:text-sm">
                 {series.nativeTitle}
               </p>
             )}
 
-            <div className="mt-5 flex flex-wrap items-center gap-3">
+            <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-4 sm:gap-3">
               {primaryPlayEpisode && (
                 <Link
-                  href={`/watch/player/${primaryPlayEpisode.videoId}`}
-                  onClick={closeInfoModal}
-                  className="inline-flex items-center gap-2 rounded bg-white px-5 py-2.5 text-sm font-semibold text-black transition hover:bg-neutral-200"
+                  href={`/watch/player/${primaryPlayEpisode.videoId}${
+                    activeMoment ? `?t=${activeMoment.startSeconds}` : ""
+                  }`}
+                  onClick={() => {
+                    triggerMobilePlayFullscreen();
+                    closeInfoModal();
+                  }}
+                  className="inline-flex items-center gap-2 rounded bg-white px-4 py-2 text-xs font-bold text-black transition hover:bg-neutral-200 active:scale-95 sm:px-5 sm:py-2.5 sm:text-sm"
                 >
                   <Play className="h-4 w-4 fill-black" />
-                  {primaryProgress ? "Resume" : "Play"}
+                  {activeMoment
+                    ? `Watch Clip`
+                    : primaryProgress
+                      ? "Resume"
+                      : "Play"}
                   {primaryPlayEpisode.episodeNumber !== undefined
                     ? ` EP.${primaryPlayEpisode.episodeNumber}`
                     : ""}
@@ -163,7 +395,7 @@ export function SeriesInfoModal() {
               <button
                 type="button"
                 onClick={() => toggleMyList("series", series.slug)}
-                className="inline-flex items-center gap-2 rounded border border-white/35 bg-black/45 px-4 py-2.5 text-sm font-medium text-white transition hover:border-white hover:bg-white/15"
+                className="inline-flex items-center gap-1.5 rounded border border-white/35 bg-black/50 px-3.5 py-2 text-xs font-medium text-white transition hover:border-white hover:bg-white/15 active:scale-95 sm:px-4 sm:py-2.5 sm:text-sm"
               >
                 {savedSeries ? (
                   <>
@@ -179,7 +411,7 @@ export function SeriesInfoModal() {
               <Link
                 href={`/watch/series/${series.slug}`}
                 onClick={closeInfoModal}
-                className="inline-flex items-center gap-1.5 rounded border border-white/20 bg-black/35 px-4 py-2.5 text-sm font-medium text-neutral-200 transition hover:border-white/50 hover:text-white"
+                className="hidden items-center gap-1.5 rounded border border-white/20 bg-black/45 px-4 py-2.5 text-sm font-medium text-neutral-200 transition hover:border-white/50 hover:text-white sm:inline-flex"
               >
                 Full Series Page
                 <ArrowUpRight className="h-4 w-4" />
@@ -188,8 +420,68 @@ export function SeriesInfoModal() {
           </div>
         </div>
 
+        {/* Fun Preview Clips + Cute Reactions Strip */}
+        {seriesVibe && (
+          <div className="border-b border-white/10 bg-[#141414]/80 px-4 py-3.5 sm:px-10">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-bold tracking-wider text-[#e50914] uppercase">
+                  Preview Clips · Tap to Switch Moment
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {seriesVibe.funMoments.map((moment) => {
+                    const isActive =
+                      activeMoment?.videoId === moment.videoId &&
+                      activeMoment?.label === moment.label;
+                    return (
+                      <button
+                        key={`${moment.videoId}-${moment.label}`}
+                        type="button"
+                        onClick={() => setActiveMoment(moment)}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold touch-manipulation transition active:scale-95 ${
+                          isActive
+                            ? "border-white bg-white text-black"
+                            : "border-white/20 bg-white/5 text-neutral-200 hover:border-white/45 hover:bg-white/15"
+                        }`}
+                      >
+                        <span>{moment.emoji}</span>
+                        <span>{moment.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {activeMoment ? (
+                  <p className="mt-1.5 text-xs text-neutral-300">
+                    {activeMoment.emoji} {activeMoment.quips}
+                  </p>
+                ) : (
+                  <p className="mt-1.5 text-xs italic text-neutral-400">
+                    “{seriesVibe.funnyHook}”
+                  </p>
+                )}
+              </div>
+
+              {/* Cute Tap Reactions */}
+              <div className="flex shrink-0 items-center gap-1.5 self-start sm:self-center">
+                {seriesVibe.cuteReactions.map((rx) => (
+                  <button
+                    key={rx.label}
+                    type="button"
+                    onClick={() => triggerCuteReaction(rx.emoji)}
+                    className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-neutral-200 touch-manipulation transition hover:border-white/40 hover:bg-white/15 active:scale-90"
+                    title={`React ${rx.label}`}
+                  >
+                    <span>{rx.emoji}</span>
+                    <span>{rx.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Netflix Two-Column Metadata Grid */}
-        <div className="px-6 pt-3 pb-6 sm:px-10">
+        <div className="px-4 pt-4 pb-6 sm:px-10">
           <div className="grid gap-6 md:grid-cols-3">
             <div className="space-y-3 md:col-span-2">
               <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-neutral-300">
@@ -209,6 +501,13 @@ export function SeriesInfoModal() {
               <p className="text-sm leading-relaxed text-neutral-200">
                 {highlightedEpisode?.description || series.description}
               </p>
+              <Link
+                href={`/watch/series/${series.slug}`}
+                onClick={closeInfoModal}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-300 hover:text-white sm:hidden"
+              >
+                Open Full Series Page <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
 
             <div className="space-y-2.5 text-xs text-neutral-400">
@@ -313,7 +612,10 @@ export function SeriesInfoModal() {
 
                   <Link
                     href={`/watch/player/${ep.videoId}`}
-                    onClick={closeInfoModal}
+                    onClick={() => {
+                      triggerMobilePlayFullscreen();
+                      closeInfoModal();
+                    }}
                     className="relative aspect-video w-full shrink-0 overflow-hidden rounded bg-black sm:w-36"
                   >
                     <img
@@ -338,7 +640,10 @@ export function SeriesInfoModal() {
                     <div className="flex items-start justify-between gap-2">
                       <Link
                         href={`/watch/player/${ep.videoId}`}
-                        onClick={closeInfoModal}
+                        onClick={() => {
+                          triggerMobilePlayFullscreen();
+                          closeInfoModal();
+                        }}
                         className="line-clamp-2 text-sm font-medium text-white hover:underline"
                       >
                         {ep.title}

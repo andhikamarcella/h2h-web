@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
 import {
   resolveLanguageCode,
   UI_TRANSLATIONS,
@@ -28,6 +29,7 @@ const STORAGE_KEY = "h2h-universe-prefs-v1";
 const AppStateContext = createContext<AppStateContextValue | null>(null);
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const [language, setLanguageState] = useState<SupportedLang>("auto");
   const [browserLocale, setBrowserLocale] = useState<string>("en");
   const [favoriteMembers, setFavoriteMembers] = useState<string[]>([]);
@@ -63,6 +65,18 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
     return () => window.clearTimeout(id);
   }, []);
+
+  // Reset Heartflix entry intro flag when browsing outside /watch so entering Heartflix from H2H UNIVERSE plays the intro smoothly.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (pathname && !pathname.startsWith("/watch")) {
+      try {
+        window.sessionStorage.removeItem("heartflix_intro_played");
+      } catch {
+        // Ignore storage errors.
+      }
+    }
+  }, [pathname]);
 
   useEffect(() => {
     if (!hydrated) return;

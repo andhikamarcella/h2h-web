@@ -2,12 +2,13 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Sparkles } from "lucide-react";
+import { SERIES_VIBES } from "@/lib/watch/series-vibes";
 import { useWatch } from "./WatchContext";
 import { formatDurationVerbose, getSeriesTotalSeconds } from "./watch-helpers";
 
 export function SeriesRankRail() {
-  const { series } = useWatch();
+  const { series, openInfoModal } = useWatch();
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -83,12 +84,15 @@ export function SeriesRankRail() {
             );
             const strokeGradId = `hf-rank-stroke-${rank}`;
             const fillGradId = `hf-rank-fill-${rank}`;
+            const vibe = SERIES_VIBES[s.slug];
 
             return (
-              <Link
+              <button
                 key={s.slug}
-                href={`/watch/series/${s.slug}`}
-                className="group relative flex h-[126px] w-[262px] shrink-0 items-center transition-transform duration-300 ease-out hover:scale-[1.04] active:scale-[0.98] sm:h-[152px] sm:w-[320px]"
+                type="button"
+                onClick={() => openInfoModal(s.slug)}
+                aria-label={`Open interactive preview for ${s.title}`}
+                className="group relative flex h-[132px] w-[268px] shrink-0 cursor-pointer items-center text-left transition-transform duration-300 ease-out hover:scale-[1.04] active:scale-[0.98] sm:h-[158px] sm:w-[326px]"
               >
                 {/* Exact Netflix Outlined Rank Numeral beside Landscape 16:9 YouTube Thumbnail */}
                 <svg
@@ -154,6 +158,18 @@ export function SeriesRankRail() {
                     className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/25 to-transparent" />
+                  <div className="absolute top-2 right-2 left-2 flex items-center justify-between gap-1.5">
+                    {vibe && (
+                      <span className="inline-flex max-w-[68%] items-center gap-1 truncate rounded-full bg-black/75 px-2 py-0.5 text-[9px] font-semibold text-neutral-100 backdrop-blur-sm">
+                        <Sparkles className="h-2.5 w-2.5 shrink-0 text-[#54b9c5]" />
+                        <span className="truncate">{vibe.moodPill}</span>
+                      </span>
+                    )}
+                    <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[9px] font-bold text-black opacity-90 shadow transition group-hover:scale-105 group-hover:opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
+                      <Play className="h-2.5 w-2.5 fill-black" />
+                      Preview
+                    </span>
+                  </div>
                   <div className="absolute inset-x-2.5 bottom-2">
                     <span className="inline-block rounded-xs bg-[#e50914] px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-white uppercase">
                       {s.category}
@@ -166,7 +182,7 @@ export function SeriesRankRail() {
                     </p>
                   </div>
                 </div>
-              </Link>
+              </button>
             );
           })}
         </div>

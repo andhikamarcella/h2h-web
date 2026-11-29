@@ -2,11 +2,14 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Play, Plus, Check, ArrowRight } from "lucide-react";
+import { Play, Plus, Check, ArrowRight, Sparkles } from "lucide-react";
+import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
+import { SERIES_VIBES } from "@/lib/watch/series-vibes";
 import { useWatch } from "./WatchContext";
 
 export function SeriesIndexClient() {
-  const { series, isInMyList, toggleMyList, getProgressForVideo } = useWatch();
+  const { series, isInMyList, toggleMyList, getProgressForVideo, openInfoModal } =
+    useWatch();
   const [activeCategory, setActiveCategory] = useState<string>("All");
 
   const categories = [
@@ -65,15 +68,18 @@ export function SeriesIndexClient() {
           const hasResume = Boolean(
             resumeEp && getProgressForVideo(resumeEp.videoId),
           );
+          const vibe = SERIES_VIBES[s.slug];
 
           return (
             <article
               key={s.slug}
-              className="group flex flex-col overflow-hidden rounded-md border border-white/10 bg-[#1a1a1a] transition hover:border-white/25 hover:bg-[#202020]"
+              className="group flex flex-col overflow-hidden rounded-md border border-white/10 bg-[#1a1a1a] transition duration-300 hover:-translate-y-0.5 hover:border-white/25 hover:bg-[#202020]"
             >
-              <Link
-                href={`/watch/series/${s.slug}`}
-                className="relative aspect-video w-full overflow-hidden bg-black"
+              <button
+                type="button"
+                onClick={() => openInfoModal(s.slug)}
+                aria-label={`Open live preview for ${s.title}`}
+                className="relative aspect-video w-full cursor-pointer overflow-hidden bg-black text-left"
               >
                 <img
                   src={`https://i.ytimg.com/vi/${s.heroVideoId}/maxresdefault.jpg`}
@@ -87,6 +93,16 @@ export function SeriesIndexClient() {
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#1a1a1a] via-black/25 to-transparent" />
+                {vibe && (
+                  <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-[10px] font-semibold text-neutral-100 backdrop-blur-sm">
+                    <Sparkles className="h-3 w-3 text-[#54b9c5]" />
+                    {vibe.moodPill}
+                  </span>
+                )}
+                <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-black shadow transition group-hover:scale-105">
+                  <Play className="h-2.5 w-2.5 fill-black" />
+                  Preview
+                </span>
                 <div className="absolute right-3 bottom-3 left-3 flex items-center justify-between text-xs font-medium">
                   <span className="rounded bg-black/75 px-2 py-0.5 text-neutral-200">
                     {s.category}
@@ -95,16 +111,17 @@ export function SeriesIndexClient() {
                     {s.episodes.length} Episodes
                   </span>
                 </div>
-              </Link>
+              </button>
 
               <div className="flex flex-1 flex-col justify-between p-5">
                 <div>
-                  <Link
-                    href={`/watch/series/${s.slug}`}
-                    className="block text-xl font-bold text-white hover:underline"
+                  <button
+                    type="button"
+                    onClick={() => openInfoModal(s.slug)}
+                    className="block cursor-pointer text-left text-xl font-bold text-white hover:underline"
                   >
                     {s.title}
-                  </Link>
+                  </button>
                   {s.nativeTitle && (
                     <p className="mt-0.5 text-xs font-medium text-neutral-400">
                       {s.nativeTitle}
@@ -115,11 +132,12 @@ export function SeriesIndexClient() {
                   </p>
                 </div>
 
-                <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                <div className="mt-5 flex flex-wrap items-center gap-2">
                   {resumeEp && (
                     <Link
                       href={`/watch/player/${resumeEp.videoId}`}
-                      className="inline-flex items-center gap-1.5 rounded bg-white px-4 py-2 text-xs font-semibold text-black transition hover:bg-neutral-200"
+                      onClick={() => triggerMobilePlayFullscreen()}
+                      className="inline-flex items-center gap-1.5 rounded bg-white px-4 py-2 text-xs font-semibold text-black transition hover:bg-neutral-200 active:scale-95"
                     >
                       <Play className="h-3.5 w-3.5 fill-black" />
                       {hasResume ? "Resume" : "Play"}
@@ -128,8 +146,17 @@ export function SeriesIndexClient() {
 
                   <button
                     type="button"
+                    onClick={() => openInfoModal(s.slug)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/25 bg-white/5 px-3 py-2 text-xs font-medium text-white transition hover:border-white hover:bg-white/15 active:scale-95"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-[#54b9c5]" />
+                    Preview
+                  </button>
+
+                  <button
+                    type="button"
                     onClick={() => toggleMyList("series", s.slug)}
-                    className="inline-flex items-center gap-1.5 rounded border border-white/25 px-3 py-2 text-xs font-medium text-neutral-200 transition hover:border-white hover:text-white"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/25 px-3 py-2 text-xs font-medium text-neutral-200 transition hover:border-white hover:text-white active:scale-95"
                   >
                     {saved ? (
                       <>

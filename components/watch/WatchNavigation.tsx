@@ -80,6 +80,11 @@ export function WatchNavigation() {
           <div className="flex items-center gap-2.5 sm:gap-3">
             <Link
               href="/watch"
+              onClick={() => {
+                if (typeof window !== "undefined") {
+                  window.sessionStorage.setItem("heartflix_intro_played", "1");
+                }
+              }}
               className="flex shrink-0 items-center transition hover:opacity-90"
               aria-label="Heartflix Home"
             >

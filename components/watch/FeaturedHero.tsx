@@ -249,7 +249,7 @@ export function FeaturedHero() {
       >
         <div
           ref={playerHostRef}
-          className="absolute top-1/2 left-1/2 h-[max(100%,calc(100vw*0.62))] w-[max(100%,calc(100vh*1.85))] -translate-x-1/2 -translate-y-1/2 scale-[1.12]"
+          className="absolute top-1/2 left-1/2 h-[max(100%,calc(100vw*0.5625))] w-[max(100%,calc(100vh*1.78))] -translate-x-1/2 -translate-y-1/2 scale-[1.02]"
         />
       </div>
 

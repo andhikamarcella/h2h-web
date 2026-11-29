@@ -14,22 +14,22 @@
 @keyframes heartflixPopIn {
   from {
     opacity: 0;
-    transform: scale(0.92);
+    transform: scale(0.92) translateY(8px);
   }
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: scale(1) translateY(0);
   }
 }
 
 .heartflix-pop-in {
-  animation: heartflixPopIn 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: heartflixPopIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes heartflixSheetUp {
   from {
     opacity: 0;
-    transform: translateY(28px);
+    transform: translateY(32px);
   }
   to {
     opacity: 1;
@@ -38,15 +38,135 @@
 }
 
 .heartflix-sheet-up {
-  animation: heartflixSheetUp 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: heartflixSheetUp 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Netflix App-Exact Entry Ribbon + Zoom Reveal */
+@keyframes hfIntroRibbonGrow {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.08) scaleX(0.7);
+  }
+  35% {
+    opacity: 1;
+    transform: scaleY(1) scaleX(1);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1) scaleX(1);
+  }
+}
+
+@keyframes hfIntroWordmarkReveal {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.28em;
+    transform: scale(0.84);
+    filter: blur(8px);
+  }
+  45% {
+    opacity: 1;
+    letter-spacing: 0.04em;
+    transform: scale(1);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    letter-spacing: 0.04em;
+    transform: scale(1.03);
+    filter: blur(0px);
+  }
+}
+
+@keyframes hfIntroWarpZoom {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(4.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(14);
+  }
+}
+
+@keyframes hfSpectrumStretch {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.2) translateY(0);
+  }
+  30% {
+    opacity: 0.95;
+    transform: scaleY(1.2) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(3.4) scaleX(2.6);
+  }
+}
+
+@keyframes hfIntroCurtainFade {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.hf-intro-ribbon {
+  animation: hfIntroRibbonGrow 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hf-intro-wordmark {
+  animation: hfIntroWordmarkReveal 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hf-intro-warp {
+  animation: hfIntroWarpZoom 680ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
+}
+
+.hf-intro-spectrum {
+  animation: hfSpectrumStretch 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hf-intro-curtain-exit {
+  animation: hfIntroCurtainFade 420ms ease-out forwards;
+}
+
+@keyframes hfFloatReaction {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.75);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-44px) scale(0.95);
+  }
+}
+
+.hf-float-reaction {
+  animation: hfFloatReaction 950ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* Portrait-to-landscape CSS cinema fallback for mobile browsers that ignore screen.orientation.lock */
 .heartflix-mobile-rotated {
   position: fixed;
+  inset: auto;
   top: 50%;
   left: 50%;
+  right: auto;
+  bottom: auto;
+  width: 100vh;
   width: 100dvh;
+  height: 100vw;
   height: 100dvw;
   transform: translate(-50%, -50%) rotate(90deg);
   transform-origin: center center;

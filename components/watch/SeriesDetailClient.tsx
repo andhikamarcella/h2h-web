@@ -201,6 +201,7 @@ export function SeriesDetailClient({ slug }: { slug: string }) {
             {primaryEpisode && (
               <Link
                 href={`/watch/player/${primaryEpisode.videoId}`}
+                onClick={() => triggerMobilePlayFullscreen()}
                 className="inline-flex items-center gap-2 rounded bg-white px-6 py-3 text-sm font-semibold text-black transition hover:bg-neutral-200"
               >
                 <Play className="h-4 w-4 fill-black" />
@@ -331,6 +332,7 @@ export function SeriesDetailClient({ slug }: { slug: string }) {
 
                 <Link
                   href={`/watch/player/${ep.videoId}`}
+                  onClick={() => triggerMobilePlayFullscreen()}
                   className="relative aspect-video w-full shrink-0 overflow-hidden rounded bg-black sm:w-56"
                 >
                   <img
