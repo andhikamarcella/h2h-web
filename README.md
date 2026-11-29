@@ -9,6 +9,7 @@ A Lemon Tang × Frutiger Aero × Y2K digital scrapbook platform dedicated to **H
 ## Features
 
 - **Cinematic Entrance & Homepage (`/`)**: Reduced-motion-respecting welcome intro with skip option, Lemon Tang era hero spotlight, 8-member collectible strip, multi-platform media deck, and bento highlights.
+- **H2H WATCH Streaming Experience (`/watch`, `/watch/series/[slug]`, `/watch/player/[videoId]`)**: Dedicated Netflix-inspired dark (`#141414`) streaming interface featuring all 6 official Hearts2Hearts series (*Hearts Chase*, *Two Three H2H*, *S2cret Diary*, *Crunchy Hearts*, *BH2ND*, and *Solo & Unit Member Vlogs*) via YouTube IFrame Player API, Continue Watching timestamps, My List persistence, muted hero/hover previews, and catalog search.
 - **Complete 8-Member Photobooks (`/members`, `/members/[slug]`)**: Dedicated interactive profiles and custom collectible digital photobook artwork for **Jiwoo, Carmen, Yuha, Stella, Juun, A-na, Ian, and Ye-on** with favorite persistence.
 - **Gemini AI Studio (`/ai`, `/api/chat`)**:
   - **H2H Knowledge Assistant** grounded in verified SM Entertainment & official Hearts2Hearts data with source links.
@@ -37,8 +38,10 @@ A Lemon Tang × Frutiger Aero × Y2K digital scrapbook platform dedicated to **H
    ```env
    GEMINI_API_KEY=your_gemini_api_key_here
    GEMINI_MODEL=gemini-4-hydrogen
+   # Optional: enriches /watch episode metadata & dates via YouTube Data API v3
+   YOUTUBE_API_KEY=
    ```
-   > Never prefix `GEMINI_API_KEY` with `NEXT_PUBLIC_`. It is read strictly on the server inside `app/api/chat/route.ts`.
+   > Never prefix `GEMINI_API_KEY` or `YOUTUBE_API_KEY` with `NEXT_PUBLIC_`. They are read strictly on the server inside `app/api/chat/route.ts` and `lib/watch/youtube-server.ts`.
 
 3. Run the development server:
    ```bash

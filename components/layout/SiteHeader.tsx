@@ -13,8 +13,11 @@ export function SiteHeader() {
   const { language, setLanguage, favoriteMembers, t } = useAppState();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  if (pathname.startsWith("/watch")) return null;
+
   const navLinks = [
     { href: "/", label: t.nav.home },
+    { href: "/watch", label: t.nav.watch },
     { href: "/members", label: t.nav.members },
     { href: "/music", label: t.nav.music },
     { href: "/gallery", label: t.nav.gallery },

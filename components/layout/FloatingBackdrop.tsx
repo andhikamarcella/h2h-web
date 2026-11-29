@@ -1,8 +1,12 @@
 "use client";
 
 import React from "react";
+import { usePathname } from "next/navigation";
 
 export function FloatingBackdrop() {
+  const pathname = usePathname();
+  if (pathname.startsWith("/watch")) return null;
+
   return (
     <div
       aria-hidden="true"

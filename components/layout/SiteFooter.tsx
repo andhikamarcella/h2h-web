@@ -2,13 +2,17 @@
 
 import React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ExternalLink, Sparkles } from "lucide-react";
 import { OFFICIAL_DESTINATIONS, OFFICIAL_RESOURCES } from "@/lib/data/socials";
 import { H2HLogo } from "@/components/brand/H2HLogo";
 import { useAppState } from "@/components/providers/AppStateProvider";
 
 export function SiteFooter() {
+  const pathname = usePathname();
   const { t } = useAppState();
+
+  if (pathname.startsWith("/watch")) return null;
 
   return (
     <footer className="mt-20 px-4 pb-10 sm:px-6">
@@ -36,6 +40,7 @@ export function SiteFooter() {
               {t.footer.explore}
             </h3>
             <ul className="mt-3 grid grid-cols-2 gap-2 text-sm font-medium text-slate-700">
+              <li><Link href="/watch" className="hover:text-sky-600">{t.nav.watch}</Link></li>
               <li><Link href="/members" className="hover:text-sky-600">{t.nav.members}</Link></li>
               <li><Link href="/music" className="hover:text-sky-600">{t.nav.music}</Link></li>
               <li><Link href="/gallery" className="hover:text-sky-600">{t.nav.gallery}</Link></li>
