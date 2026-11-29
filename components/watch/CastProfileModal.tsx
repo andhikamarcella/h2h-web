@@ -75,12 +75,14 @@ export function CastProfileModal() {
             src={member.fandomBackdropUrl}
             referrerPolicy="no-referrer"
             onError={(e) => {
-              if (e.currentTarget.src !== member.portraitUrl) {
+              if (e.currentTarget.src !== member.fandomPortraitUrl) {
+                e.currentTarget.src = member.fandomPortraitUrl;
+              } else if (e.currentTarget.src !== member.portraitUrl) {
                 e.currentTarget.src = member.portraitUrl;
               }
             }}
-            alt={`Hearts2Hearts ${member.name} gallery backdrop`}
-            className="h-full w-full object-cover object-top"
+            alt={`${member.fandomGalleryLabel} · ${member.name}`}
+            className="h-full w-full object-cover object-[50%_22%]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[#181818] via-[#181818]/50 to-black/30" />
         </div>

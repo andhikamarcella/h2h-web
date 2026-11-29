@@ -98,9 +98,9 @@ export function WatchNavigation() {
               <img
                 src="/images/h2h-crest-logo.png"
                 alt="Hearts2Hearts"
-                width={30}
-                height={30}
-                className="h-10 w-10 object-contain sm:h-12 sm:w-12"
+                width={52}
+                height={52}
+                className="-mx-1.5 -my-1.5 h-11 w-11 object-contain sm:h-13 sm:w-13"
               />
             </Link>
           </div>

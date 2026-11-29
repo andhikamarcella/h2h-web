@@ -64,15 +64,15 @@ function HeartflixFooter() {
     <footer className="border-t border-white/10 bg-[#141414] px-4 py-8 text-xs text-neutral-500 sm:px-8 lg:px-12">
       <div className="mx-auto flex max-w-[1520px] flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2.5">
-            <HeartflixLogo className="h-4 w-auto" />
-            <span className="h-4 w-[1.5px] bg-neutral-600" aria-hidden="true" />
+          <div className="flex items-center gap-3">
+            <HeartflixLogo className="h-5 w-auto sm:h-6" />
+            <span className="h-6 w-[1.5px] bg-neutral-600 sm:h-7" aria-hidden="true" />
             <img
               src="/images/h2h-crest-logo.png"
               alt="Hearts2Hearts"
-              width={24}
-              height={24}
-              className="h-6 w-6 object-contain"
+              width={52}
+              height={52}
+              className="-mx-1.5 -my-2 h-11 w-11 object-contain sm:h-13 sm:w-13"
             />
           </div>
           <p className="mt-2 max-w-xl text-[11px] text-neutral-400">
