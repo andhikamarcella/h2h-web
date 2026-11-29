@@ -221,10 +221,36 @@ export function NetflixPlayer({
     return () => window.clearTimeout(t);
   }, [hydrated, settings.captionLang, settings.preferredQuality]);
 
+  const applyFallbackYtCaption = useCallback(
+    (player: YTPlayerInstance, langCode: string, sz: "small" | "medium" | "large") => {
+      try {
+        player.loadModule?.("captions");
+        const rawTracks = player.getOption?.("captions", "tracklist");
+        let resolvedCode = langCode;
+        if (Array.isArray(rawTracks)) {
+          const tracks = rawTracks as YTCaptionTrack[];
+          if (langCode === "zh") {
+            const matchZh = tracks.find((t) =>
+              t.languageCode?.toLowerCase().startsWith("zh"),
+            );
+            if (matchZh?.languageCode) resolvedCode = matchZh.languageCode;
+          }
+        }
+        player.setOption?.("captions", "track", { languageCode: resolvedCode });
+        const fontSizeNum = sz === "small" ? -1 : sz === "large" ? 2 : 0;
+        player.setOption?.("captions", "fontSize", fontSizeNum);
+      } catch {
+        // Ignore fallback timing errors before captions module finishes mounting.
+      }
+    },
+    [],
+  );
+
   // Fetch real YouTube subtitles & available tracks from /api/watch/captions so captions render in Netflix Sans.
   useEffect(() => {
     if (!hydrated) return;
     let cancelled = false;
+    let fallbackRetryTimer: number | null = null;
     const targetLang = activeCaptionCode === "off" ? "tracks" : activeCaptionCode;
     const startTimer = window.setTimeout(() => {
       if (!cancelled && activeCaptionCode !== "off") {
@@ -281,16 +307,18 @@ export function NetflixPlayer({
           } else {
             hasCustomCuesRef.current = false;
             setCaptionCues([]);
-            // Fallback to YouTube iframe captions only if API fetch yielded zero cues
-            try {
-              if (player) {
-                player.loadModule?.("captions");
-                player.setOption?.("captions", "track", {
-                  languageCode: activeCaptionCode,
-                });
-              }
-            } catch {
-              setCaptionNotice("No subtitle track available for this language");
+            // Fallback to YouTube's in-iframe captions module (also re-applied in onApiChange after module load)
+            if (player) {
+              applyFallbackYtCaption(player, activeCaptionCode, captionSize);
+              fallbackRetryTimer = window.setTimeout(() => {
+                if (!cancelled && !hasCustomCuesRef.current && playerRef.current) {
+                  applyFallbackYtCaption(
+                    playerRef.current,
+                    activeCaptionRef.current,
+                    captionSize,
+                  );
+                }
+              }, 450);
             }
           }
           setCaptionsLoading(false);
@@ -300,25 +328,20 @@ export function NetflixPlayer({
         if (cancelled) return;
         setCaptionsLoading(false);
         if (activeCaptionCode === "off") return;
-        // Fallback to YT native captions on transient network error
-        try {
-          const player = playerRef.current;
-          if (player) {
-            player.loadModule?.("captions");
-            player.setOption?.("captions", "track", {
-              languageCode: activeCaptionCode,
-            });
-          }
-        } catch {
-          setCaptionNotice("Unable to load captions");
+        hasCustomCuesRef.current = false;
+        if (playerRef.current) {
+          applyFallbackYtCaption(playerRef.current, activeCaptionCode, captionSize);
         }
       });
 
     return () => {
       cancelled = true;
       window.clearTimeout(startTimer);
+      if (fallbackRetryTimer !== null) {
+        window.clearTimeout(fallbackRetryTimer);
+      }
     };
-  }, [episode.videoId, activeCaptionCode, hydrated]);
+  }, [episode.videoId, activeCaptionCode, captionSize, hydrated, applyFallbackYtCaption]);
 
   const scheduleAutoHide = useCallback(() => {
     setControlsVisible(true);
@@ -495,6 +518,19 @@ export function NetflixPlayer({
                 setActiveQuality("auto");
               } else if (evt.data) {
                 setActiveQuality(evt.data);
+              }
+            },
+            onApiChange: (evt) => {
+              syncCaptionAndQualityOptions(evt.target);
+              if (
+                activeCaptionRef.current !== "off" &&
+                !hasCustomCuesRef.current
+              ) {
+                applyFallbackYtCaption(
+                  evt.target,
+                  activeCaptionRef.current,
+                  captionSize,
+                );
               }
             },
             onStateChange: (evt) => {
@@ -1135,12 +1171,12 @@ export function NetflixPlayer({
           />
         )}
 
-        {/* Overscan wrapper strips YouTube edge chrome, bottom watermark & initial title flash */}
+        {/* Overscan wrapper strips YouTube edge chrome & hides initial title flash */}
         <div
           ref={playerMountRef}
           className={`pointer-events-none absolute inset-0 h-full w-full transition-all duration-500 ${
             hasStartedFrame ? "opacity-100" : "opacity-0"
-          } ${isPlaying ? "scale-[1.14]" : "scale-[1.07]"}`}
+          } ${isPlaying ? "scale-[1.09]" : "scale-[1.04]"}`}
         />
 
         {/* Tap / Click Viewport Surface:

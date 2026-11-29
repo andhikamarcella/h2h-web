@@ -46,6 +46,7 @@ export interface YTNamespace {
           data: number;
           target: YTPlayerInstance;
         }) => void;
+        onApiChange?: (event: { target: YTPlayerInstance }) => void;
         onAutoplayBlocked?: (event: { target: YTPlayerInstance }) => void;
         onPlaybackQualityChange?: (event: {
           data: string;
