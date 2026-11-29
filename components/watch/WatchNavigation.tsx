@@ -246,6 +246,28 @@ export function WatchNavigation() {
         </div>
       </div>
 
+      {/* Netflix-style compact quick filter pills on mobile browse */}
+      {!scrolled && !mobileMenuOpen && (
+        <div className="mx-auto flex max-w-[1520px] items-center gap-2 overflow-x-auto px-4 pb-2.5 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
+          {NAV_LINKS.filter((item) => item.href !== "/watch").map((item) => {
+            const active = isLinkActive(item.href, item.exact);
+            return (
+              <Link
+                key={`pill-${item.href}`}
+                href={item.href}
+                className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-medium whitespace-nowrap backdrop-blur-sm transition ${
+                  active
+                    ? "border-white bg-white text-black"
+                    : "border-white/30 bg-black/35 text-neutral-100 hover:border-white/60"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
+      )}
+
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <nav

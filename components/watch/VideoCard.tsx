@@ -115,9 +115,9 @@ export function VideoCard({
       ref={cardRef}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className="group relative w-[205px] shrink-0 sm:w-[235px] lg:w-[258px]"
+      className="group relative w-[205px] shrink-0 transition-transform duration-200 hover:z-20 sm:w-[235px] lg:w-[258px]"
     >
-      <div className="overflow-hidden rounded-[4px] bg-[#181818] ring-1 ring-white/10 transition duration-200 group-hover:ring-white/30">
+      <div className="overflow-hidden rounded-[4px] bg-[#181818] ring-1 ring-white/10 transition duration-200 group-hover:shadow-[0_12px_30px_rgba(0,0,0,0.8)] group-hover:ring-white/35">
         {/* 16:9 Compact Thumbnail */}
         <div className="relative aspect-video w-full overflow-hidden bg-black">
           {/* Desktop navigates directly to player; mobile/touch opens quick preview sheet on poster tap */}

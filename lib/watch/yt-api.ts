@@ -29,6 +29,12 @@ export interface YTPlayerInstance {
   unloadModule?: (moduleName: string) => void;
   setOption?: (moduleName: string, option: string, value: unknown) => void;
   getOption?: (moduleName: string, option: string) => unknown;
+  loadVideoById?: (
+    videoIdOrOptions:
+      | string
+      | { videoId: string; startSeconds?: number; endSeconds?: number },
+    startSeconds?: number,
+  ) => void;
   destroy: () => void;
 }
 
