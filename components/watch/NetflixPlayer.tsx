@@ -224,7 +224,10 @@ export function NetflixPlayer({
   const applyFallbackYtCaption = useCallback(
     (player: YTPlayerInstance, langCode: string, sz: "small" | "medium" | "large") => {
       try {
-        player.loadModule?.("captions");
+        const existingList = player.getOption?.("captions", "tracklist");
+        if (!Array.isArray(existingList) || existingList.length === 0) {
+          player.loadModule?.("captions");
+        }
         const rawTracks = player.getOption?.("captions", "tracklist");
         let resolvedCode = langCode;
         if (Array.isArray(rawTracks)) {
@@ -443,13 +446,15 @@ export function NetflixPlayer({
             rel: 0,
             playsinline: 1,
             iv_load_policy: 3,
-            cc_load_policy: 0,
             disablekb: 1,
             fs: 0,
             modestbranding: 1,
             enablejsapi: 1,
             origin,
             start: startAt > 0 ? Math.floor(startAt) : 0,
+            ...(settings.captionLang && settings.captionLang !== "off"
+              ? { cc_load_policy: 1, cc_lang_pref: settings.captionLang }
+              : {}),
           },
           events: {
             onReady: (evt) => {
@@ -552,10 +557,11 @@ export function NetflixPlayer({
                     evt.target.setOption?.("captions", "track", {});
                     evt.target.unloadModule?.("captions");
                   } else {
-                    evt.target.loadModule?.("captions");
-                    evt.target.setOption?.("captions", "track", {
-                      languageCode: activeCaptionRef.current,
-                    });
+                    applyFallbackYtCaption(
+                      evt.target,
+                      activeCaptionRef.current,
+                      captionSize,
+                    );
                   }
                 } catch {
                   // Ignore caption sync errors.
@@ -909,14 +915,21 @@ export function NetflixPlayer({
     if (languageCode === "off") {
       hasCustomCuesRef.current = false;
       setCaptionCues([]);
+      if (player) {
+        try {
+          player.setOption?.("captions", "track", {});
+          player.unloadModule?.("captions");
+        } catch {
+          // Ignore caption unload errors.
+        }
+      }
+      return;
     }
-    if (!player) return;
-    try {
-      // Keep YT's internal iframe CC unloaded while /api/watch/captions renders Netflix Sans overlay
-      player.setOption?.("captions", "track", {});
-      player.unloadModule?.("captions");
-    } catch {
-      // Ignore caption unload errors.
+
+    // Pre-warm YT fallback caption track only if API tracks aren't available yet;
+    // once /api/watch/captions returns custom Netflix Sans cues, YT internal captions stay unloaded.
+    if (player && apiCaptionTracks.length === 0) {
+      applyFallbackYtCaption(player, languageCode, captionSize);
     }
   };
 
