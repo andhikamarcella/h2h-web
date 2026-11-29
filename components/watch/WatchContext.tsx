@@ -46,6 +46,8 @@ export interface WatchSettings {
   autoplayNext: boolean;
   hoverPreview: boolean;
   heroPreview: boolean;
+  captionLang: string;
+  preferredQuality: string;
 }
 
 export interface InfoModalState {
@@ -95,6 +97,8 @@ const DEFAULT_SETTINGS: WatchSettings = {
   autoplayNext: true,
   hoverPreview: true,
   heroPreview: true,
+  captionLang: "off",
+  preferredQuality: "auto",
 };
 
 const WatchContext = createContext<WatchContextValue | null>(null);
@@ -199,6 +203,14 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
           typeof savedSettings.heroPreview === "boolean"
             ? savedSettings.heroPreview
             : DEFAULT_SETTINGS.heroPreview,
+        captionLang:
+          typeof savedSettings.captionLang === "string"
+            ? savedSettings.captionLang
+            : DEFAULT_SETTINGS.captionLang,
+        preferredQuality:
+          typeof savedSettings.preferredQuality === "string"
+            ? savedSettings.preferredQuality
+            : DEFAULT_SETTINGS.preferredQuality,
       });
       setHydrated(true);
     }, 0);

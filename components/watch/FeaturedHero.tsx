@@ -7,6 +7,8 @@ import {
   ensureYouTubeIframeAPI,
   type YTPlayerInstance,
 } from "@/lib/watch/yt-api";
+import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
+import { HeartflixLogo } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
 import {
   formatDurationVerbose,
@@ -29,7 +31,6 @@ export function FeaturedHero() {
     hydrated,
   } = useWatch();
 
-  // Primary featured title: Hearts Chase, or showcase latest continue watching checkpoint cleanly alongside it.
   const featuredSeries = series[0];
   const featuredEpisode =
     getEpisode(featuredSeries.heroVideoId) ?? featuredSeries.episodes[0];
@@ -62,7 +63,7 @@ export function FeaturedHero() {
     if (reduced.matches) return;
     const timer = window.setTimeout(() => {
       setPageSettled(true);
-    }, 1000);
+    }, 650);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -73,7 +74,7 @@ export function FeaturedHero() {
       ([entry]) => {
         setHeroVisible(entry.isIntersecting);
       },
-      { threshold: 0.25 },
+      { threshold: 0.2 },
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -104,7 +105,7 @@ export function FeaturedHero() {
         try {
           ytPlayerRef.current.destroy();
         } catch {
-          // Ignore destroy cleanup error.
+          // Ignore destroy error.
         }
         ytPlayerRef.current = null;
       }
@@ -142,6 +143,8 @@ export function FeaturedHero() {
             playlist: featuredEpisode.videoId,
             iv_load_policy: 3,
             disablekb: 1,
+            fs: 0,
+            start: 18,
             enablejsapi: 1,
             origin,
           },
@@ -179,7 +182,7 @@ export function FeaturedHero() {
         try {
           ytPlayerRef.current.destroy();
         } catch {
-          // Ignore destroy cleanup error.
+          // Ignore cleanup error.
         }
         ytPlayerRef.current = null;
       }
@@ -197,7 +200,7 @@ export function FeaturedHero() {
         player.pauseVideo();
       }
     } catch {
-      // Ignore YT timing state errors.
+      // Ignore timing state errors.
     }
   }, [shouldRunPreview]);
 
@@ -221,9 +224,9 @@ export function FeaturedHero() {
   return (
     <section
       ref={heroRef}
-      className="relative flex min-h-[74vh] w-full items-end overflow-hidden bg-black pt-24 pb-16 sm:min-h-[82vh] sm:pb-24 lg:min-h-[86vh] lg:pb-28"
+      className="relative flex min-h-[78vh] w-full items-end overflow-hidden bg-black pt-20 pb-20 sm:min-h-[86vh] sm:pb-28 lg:h-[90vh] lg:max-h-[920px] lg:pb-32"
     >
-      {/* Background Image Fallback */}
+      {/* Full-bleed poster backdrop fallback */}
       <img
         src={imgSrc}
         alt={featuredSeries.title}
@@ -235,84 +238,88 @@ export function FeaturedHero() {
         className="absolute inset-0 h-full w-full scale-[1.03] object-cover object-center"
       />
 
-      {/* Active Hero Video Preview Container */}
+      {/* True 16:9 edge-to-edge full-screen cover video preview (zero black bars) */}
       <div
-        ref={playerHostRef}
-        className={`pointer-events-none absolute inset-0 scale-[1.16] transition-opacity duration-700 ${
+        className={`pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-700 ${
           previewPlaying && shouldRunPreview ? "opacity-100" : "opacity-0"
         }`}
         aria-hidden="true"
-      />
+      >
+        <div
+          ref={playerHostRef}
+          className="absolute top-1/2 left-1/2 h-[max(100%,calc(100vw*0.62))] w-[max(100%,calc(100vh*1.85))] -translate-x-1/2 -translate-y-1/2 scale-[1.12]"
+        />
+      </div>
 
-      {/* Cinematic Netflix Vignette & Legibility Gradients */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#141414] via-[#141414]/65 to-transparent sm:via-[#141414]/50" />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#141414] via-[#141414]/35 to-black/40" />
+      {/* Netflix Left + Bottom Scrim Vignettes */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#141414]/95 via-[#141414]/45 to-transparent sm:via-[#141414]/35" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#141414] via-[#141414]/25 to-black/35" />
 
-      {/* Hero Content */}
-      <div className="relative z-20 mx-auto flex w-full max-w-[1480px] items-end justify-between gap-6 px-4 sm:px-8 lg:px-12">
-        <div className="max-w-xl">
-          <div className="flex items-center gap-2.5 text-xs font-bold tracking-[0.22em] text-neutral-200 uppercase">
-            <span className="inline-flex h-5 w-5 items-center justify-center rounded-xs bg-[#e50914] text-[11px] font-black text-white">
-              H
+      {/* Compact Netflix Hero Content */}
+      <div className="relative z-20 mx-auto flex w-full max-w-[1520px] items-end justify-between gap-4 px-4 sm:px-8 lg:px-12">
+        <div className="max-w-lg sm:max-w-xl">
+          <div className="flex items-center gap-2">
+            <HeartflixLogo className="h-3.5 w-auto sm:h-4" />
+            <span className="text-[11px] font-bold tracking-[0.28em] text-neutral-300 uppercase">
+              SERIES
             </span>
-            <span>HEARTFLIX SERIES</span>
           </div>
 
-          <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-white sm:text-6xl">
+          <h1 className="heartflix-display mt-1.5 text-5xl leading-[0.95] text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.65)] sm:text-7xl lg:text-[78px]">
             {featuredSeries.title}
           </h1>
 
-          {/* Real Netflix Metadata Strip */}
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-medium text-neutral-300">
-            <span className="text-neutral-200">{featuredSeries.releaseYear}</span>
-            <span className="rounded border border-white/30 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+          {/* Compact Metadata Line */}
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs font-medium text-neutral-200">
+            <span className="font-semibold text-white">
+              {featuredSeries.releaseYear}
+            </span>
+            <span className="rounded-xs border border-white/35 px-1.5 py-0.5 text-[10px] font-semibold text-white">
               {featuredSeries.maturityRating}
             </span>
             <span>{featuredSeries.episodes.length} Episodes</span>
-            <span className="text-neutral-500">·</span>
+            <span className="text-neutral-400">·</span>
             <span>{totalRuntime}</span>
-            <span className="rounded border border-white/25 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-200">
+            <span className="rounded-xs border border-white/25 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-200">
               {featuredSeries.qualityTag}
-            </span>
-            <span className="hidden text-neutral-400 sm:inline">
-              · {featuredSeries.genres.join(" · ")}
             </span>
           </div>
 
-          <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-neutral-300 sm:text-base">
+          <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-neutral-200 drop-shadow sm:line-clamp-3 sm:text-sm">
             {featuredSeries.description}
           </p>
 
-          {/* Resume Previous Session Callout if user has active Continue Watching history */}
           {resumeEpisode && latestResume && (
             <Link
               href={`/watch/player/${resumeEpisode.videoId}`}
-              className="mt-4 inline-flex items-center gap-2.5 rounded border border-white/20 bg-black/55 px-3.5 py-2 text-xs text-neutral-200 backdrop-blur-sm transition hover:border-white/50 hover:bg-black/75"
+              className="mt-3 inline-flex items-center gap-2 rounded-sm border border-white/20 bg-black/55 px-3 py-1.5 text-[11px] text-neutral-200 backdrop-blur-xs transition hover:border-white/50 hover:bg-black/75"
             >
               <Clock className="h-3.5 w-3.5 shrink-0 text-[#e50914]" />
               <span>
-                <strong className="font-semibold text-white">
-                  Pick up where you left off:
+                Resume{" "}
+                <strong className="text-white">
+                  {resumeEpisode.seriesTitle}
+                  {resumeEpisode.episodeNumber !== undefined
+                    ? ` EP.${resumeEpisode.episodeNumber}`
+                    : ""}
                 </strong>{" "}
-                {resumeEpisode.seriesTitle}
-                {resumeEpisode.episodeNumber !== undefined
-                  ? ` EP.${resumeEpisode.episodeNumber}`
-                  : ""}{" "}
                 at{" "}
-                <span className="font-semibold text-white tabular-nums">
+                <strong className="text-white tabular-nums">
                   {formatSecondsClock(latestResume.currentTime)}
-                </span>{" "}
+                </strong>{" "}
                 ({formatLastWatchedRelative(latestResume.updatedAt)})
               </span>
             </Link>
           )}
 
-          <div className="mt-5 flex flex-wrap items-center gap-3">
+          {/* Netflix Action Buttons */}
+          <div className="mt-4 flex flex-wrap items-center gap-2.5">
             <Link
               href={`/watch/player/${featuredEpisode.videoId}`}
-              className="inline-flex items-center gap-2 rounded bg-white px-6 py-2.5 text-sm font-semibold text-black transition hover:bg-neutral-200 sm:px-7 sm:py-3 sm:text-base"
+              onClick={triggerMobilePlayFullscreen}
+              className="inline-flex items-center gap-2 rounded-[4px] bg-white px-5 py-2 text-sm font-bold text-black transition hover:bg-white/80 sm:px-6 sm:py-2.5 sm:text-base"
             >
-              <Play className="h-5 w-5 fill-black" />
+              <Play className="h-4 w-4 fill-black sm:h-5 sm:w-5" />
               {seriesProgress ? "Resume" : "Play"}
             </Link>
 
@@ -321,40 +328,37 @@ export function FeaturedHero() {
               onClick={() =>
                 openInfoModal(featuredSeries.slug, featuredEpisode.videoId)
               }
-              className="inline-flex items-center gap-2 rounded bg-neutral-500/45 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-neutral-500/65 sm:px-6 sm:py-3 sm:text-base"
+              className="inline-flex items-center gap-2 rounded-[4px] bg-[#6d6d6e]/70 px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#6d6d6e]/50 sm:px-5 sm:py-2.5 sm:text-base"
             >
-              <Info className="h-5 w-5" />
+              <Info className="h-4 w-4 sm:h-5 sm:w-5" />
               More Info
             </button>
 
             <button
               type="button"
               onClick={() => toggleMyList("series", featuredSeries.slug)}
-              className="inline-flex items-center gap-2 rounded border border-white/30 bg-black/45 px-4 py-2.5 text-sm font-medium text-neutral-100 transition hover:border-white hover:bg-white/15 sm:py-3"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/45 bg-black/45 text-white transition hover:border-white hover:bg-white/15 sm:h-10 sm:w-10"
               aria-label={
                 inMyList ? "Remove series from My List" : "Add series to My List"
               }
+              title={inMyList ? "In My List" : "Add to My List"}
             >
               {inMyList ? (
-                <>
-                  <Check className="h-4 w-4" /> My List
-                </>
+                <Check className="h-4 w-4" />
               ) : (
-                <>
-                  <Plus className="h-4 w-4" /> My List
-                </>
+                <Plus className="h-4 w-4" />
               )}
             </button>
           </div>
         </div>
 
-        {/* Right Side Mute/Unmute Preview + Category Badge */}
-        <div className="hidden items-center gap-3 sm:flex">
+        {/* Right Side Netflix Mute/Unmute + Age Badge Strip */}
+        <div className="-mr-4 hidden items-center gap-3 sm:-mr-8 sm:flex lg:-mr-12">
           {previewPlaying && shouldRunPreview && (
             <button
               type="button"
               onClick={toggleHeroMute}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/40 bg-black/50 text-white backdrop-blur-sm transition hover:border-white hover:bg-white/15"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/50 bg-black/40 text-white backdrop-blur-xs transition hover:border-white hover:bg-white/15"
               aria-label={isMuted ? "Unmute hero preview" : "Mute hero preview"}
               title={isMuted ? "Unmute preview" : "Mute preview"}
             >
@@ -365,8 +369,8 @@ export function FeaturedHero() {
               )}
             </button>
           )}
-          <span className="border-l-2 border-white/70 bg-black/50 px-3 py-1 text-xs font-semibold tracking-wider text-neutral-200 uppercase">
-            {featuredSeries.maturityRating} · {featuredSeries.category}
+          <span className="border-l-[3px] border-neutral-200 bg-[#333333]/75 py-1.5 pr-8 pl-3 text-xs font-semibold tracking-wider text-neutral-100 uppercase">
+            {featuredSeries.maturityRating}
           </span>
         </div>
       </div>

@@ -48,7 +48,7 @@ export function ContentRail({
   const scrollByDirection = (dir: "left" | "right") => {
     const el = scrollerRef.current;
     if (!el) return;
-    const distance = Math.max(300, Math.round(el.clientWidth * 0.78));
+    const distance = Math.max(300, Math.round(el.clientWidth * 0.8));
     el.scrollBy({
       left: dir === "left" ? -distance : distance,
       behavior: "smooth",
@@ -59,14 +59,14 @@ export function ContentRail({
     exploreHref ?? (seriesSlug ? `/watch/series/${seriesSlug}` : undefined);
 
   return (
-    <section className="relative py-2">
-      {/* Rail Header */}
-      <div className="mx-auto mb-1 flex max-w-[1480px] items-baseline justify-between gap-4 px-4 sm:px-8 lg:px-12">
-        <div className="flex flex-wrap items-baseline gap-2.5">
+    <section className="relative">
+      {/* Compact Netflix Row Header */}
+      <div className="mx-auto flex max-w-[1520px] items-baseline justify-between gap-4 px-4 sm:px-8 lg:px-12">
+        <div className="flex flex-wrap items-baseline gap-2">
           {targetHref ? (
             <Link
               href={targetHref}
-              className="group/title inline-flex items-center gap-1.5 text-lg font-semibold tracking-tight text-white transition hover:text-neutral-200 sm:text-xl"
+              className="group/title inline-flex items-center gap-1.5 text-base font-semibold tracking-tight text-[#e5e5e5] transition hover:text-white sm:text-lg"
             >
               <span>{title}</span>
               <span className="inline-flex items-center text-xs font-medium text-[#54b9c5] opacity-0 transition-opacity duration-200 group-hover/title:opacity-100">
@@ -74,12 +74,12 @@ export function ContentRail({
               </span>
             </Link>
           ) : (
-            <h2 className="text-lg font-semibold tracking-tight text-white sm:text-xl">
+            <h2 className="text-base font-semibold tracking-tight text-[#e5e5e5] sm:text-lg">
               {title}
             </h2>
           )}
           {subtitle && (
-            <span className="text-xs font-normal text-neutral-400">
+            <span className="text-[11px] font-normal text-neutral-400">
               {subtitle}
             </span>
           )}
@@ -95,13 +95,13 @@ export function ContentRail({
         )}
       </div>
 
-      {/* Horizontal Rail + Prev/Next Controls */}
-      <div className="group/rail relative mx-auto max-w-[1480px]">
+      {/* Horizontal Rail + Prev/Next Edge Buttons */}
+      <div className="group/rail relative mx-auto max-w-[1520px]">
         <button
           type="button"
           onClick={() => scrollByDirection("left")}
           aria-label={`Scroll ${title} left`}
-          className={`absolute top-8 bottom-8 left-0 z-30 hidden w-11 items-center justify-center bg-gradient-to-r from-[#141414]/95 to-transparent text-white transition-opacity duration-200 md:flex ${
+          className={`absolute top-4 bottom-6 left-0 z-30 hidden w-10 items-center justify-center bg-[#141414]/75 text-white transition-opacity duration-200 hover:bg-[#141414]/90 md:flex ${
             canScrollLeft
               ? "opacity-0 group-hover/rail:opacity-100"
               : "pointer-events-none opacity-0"
@@ -113,7 +113,7 @@ export function ContentRail({
         <div
           ref={scrollerRef}
           onScroll={updateScrollButtons}
-          className="flex gap-3 overflow-x-auto px-4 pt-6 pb-8 [scrollbar-width:none] sm:px-8 lg:gap-3.5 lg:px-12 [&::-webkit-scrollbar]:hidden"
+          className="flex gap-2 overflow-x-auto px-4 pt-3 pb-7 [scrollbar-width:none] sm:px-8 lg:gap-2.5 lg:px-12 [&::-webkit-scrollbar]:hidden"
         >
           {items.map((item, idx) => {
             const edgePosition =
@@ -140,7 +140,7 @@ export function ContentRail({
           type="button"
           onClick={() => scrollByDirection("right")}
           aria-label={`Scroll ${title} right`}
-          className={`absolute top-8 right-0 bottom-8 z-30 hidden w-11 items-center justify-center bg-gradient-to-l from-[#141414]/95 to-transparent text-white transition-opacity duration-200 md:flex ${
+          className={`absolute top-4 right-0 bottom-6 z-30 hidden w-10 items-center justify-center bg-[#141414]/75 text-white transition-opacity duration-200 hover:bg-[#141414]/90 md:flex ${
             canScrollRight
               ? "opacity-0 group-hover/rail:opacity-100"
               : "pointer-events-none opacity-0"

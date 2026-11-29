@@ -100,7 +100,7 @@ export function WatchHomeClient() {
     <div className="min-h-screen bg-[#141414]">
       <FeaturedHero />
 
-      <div className="relative z-20 -mt-8 space-y-2 pb-16 sm:-mt-14 sm:space-y-4">
+      <div className="relative z-20 -mt-12 space-y-1 pb-12 sm:-mt-20 sm:space-y-2">
         {/* Continue Watching (persisted timestamp & last-watched tracking) */}
         {continueWatchingItems.length > 0 && (
           <ContentRail

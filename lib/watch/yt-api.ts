@@ -1,3 +1,10 @@
+export interface YTCaptionTrack {
+  languageCode: string;
+  languageName?: string;
+  displayName?: string;
+  kind?: string;
+}
+
 export interface YTPlayerInstance {
   playVideo: () => void;
   pauseVideo: () => void;
@@ -14,6 +21,10 @@ export interface YTPlayerInstance {
   setPlaybackRate: (suggestedRate: number) => void;
   getPlaybackRate: () => number;
   getAvailablePlaybackRates: () => number[];
+  getAvailableQualityLevels?: () => string[];
+  getPlaybackQuality?: () => string;
+  setPlaybackQuality?: (suggestedQuality: string) => void;
+  setPlaybackQualityRange?: (minQuality: string, maxQuality: string) => void;
   loadModule?: (moduleName: string) => void;
   unloadModule?: (moduleName: string) => void;
   setOption?: (moduleName: string, option: string, value: unknown) => void;
@@ -36,6 +47,10 @@ export interface YTNamespace {
           target: YTPlayerInstance;
         }) => void;
         onAutoplayBlocked?: (event: { target: YTPlayerInstance }) => void;
+        onPlaybackQualityChange?: (event: {
+          data: string;
+          target: YTPlayerInstance;
+        }) => void;
         onError?: (event: { data: number }) => void;
       };
     },
@@ -61,7 +76,9 @@ let apiPromise: Promise<YTNamespace> | null = null;
 
 export function ensureYouTubeIframeAPI(): Promise<YTNamespace> {
   if (typeof window === "undefined") {
-    return Promise.reject(new Error("YouTube API requires a browser environment"));
+    return Promise.reject(
+      new Error("YouTube API requires a browser environment"),
+    );
   }
 
   if (window.YT?.Player) {
@@ -105,7 +122,6 @@ export function ensureYouTubeIframeAPI(): Promise<YTNamespace> {
       document.head.appendChild(script);
     }
 
-    // Fallback poll in case script finished loading before callback attached.
     const pollId = window.setInterval(() => {
       if (window.YT?.Player) {
         window.clearInterval(pollId);

@@ -1,0 +1,21 @@
+.heartflix-shell {
+  font-family: var(--font-netflix-sans), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  background-color: #141414;
+  color: #ffffff;
+}
+
+.heartflix-display {
+  font-family: var(--font-netflix-display), var(--font-netflix-sans), Impact, sans-serif;
+  letter-spacing: 0.03em;
+}
+
+/* Portrait-to-landscape CSS cinema fallback for mobile browsers that ignore screen.orientation.lock */
+.heartflix-mobile-rotated {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 100dvh;
+  height: 100dvw;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center center;
+}

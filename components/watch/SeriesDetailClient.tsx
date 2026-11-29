@@ -13,6 +13,7 @@ import {
   Eye,
 } from "lucide-react";
 import { sortEpisodesNumerically } from "@/lib/watch/catalog";
+import { HeartflixLogo } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
 import {
   formatDurationVerbose,
@@ -107,11 +108,14 @@ export function SeriesDetailClient({ slug }: { slug: string }) {
             <ArrowLeft className="h-3.5 w-3.5" /> All Series
           </Link>
 
-          <p className="text-xs font-bold tracking-[0.22em] text-[#e50914] uppercase">
-            HEARTFLIX · {series.category}
-          </p>
+          <div className="flex items-center gap-2">
+            <HeartflixLogo className="h-3.5 w-auto" />
+            <span className="text-[11px] font-bold tracking-[0.22em] text-neutral-300 uppercase">
+              · {series.category}
+            </span>
+          </div>
 
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
+          <h1 className="heartflix-display mt-2 text-4xl text-white sm:text-6xl lg:text-7xl">
             {series.title}
           </h1>
 

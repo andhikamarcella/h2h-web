@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Play, Plus, Check, X, ArrowUpRight, Eye } from "lucide-react";
+import { HeartflixLogo } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
 import {
   formatDurationVerbose,
@@ -123,10 +124,13 @@ export function SeriesInfoModal() {
           </button>
 
           <div className="absolute right-6 bottom-6 left-6 sm:right-10 sm:bottom-8 sm:left-10">
-            <p className="text-xs font-bold tracking-[0.2em] text-[#e50914] uppercase">
-              HEARTFLIX · {series.category}
-            </p>
-            <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-white sm:text-4xl">
+            <div className="flex items-center gap-2">
+              <HeartflixLogo className="h-3.5 w-auto" />
+              <span className="text-[11px] font-bold tracking-[0.2em] text-neutral-300 uppercase">
+                · {series.category}
+              </span>
+            </div>
+            <h2 className="heartflix-display mt-1.5 text-3xl text-white sm:text-5xl">
               {series.title}
             </h2>
             {series.nativeTitle && (

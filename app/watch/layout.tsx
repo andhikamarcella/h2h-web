@@ -1,9 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Bebas_Neue, DM_Sans } from "next/font/google";
 import { WatchProvider } from "@/components/watch/WatchContext";
 import { WatchNavigation } from "@/components/watch/WatchNavigation";
 import { WatchSearchOverlay } from "@/components/watch/WatchSearchOverlay";
 import { SeriesInfoModal } from "@/components/watch/SeriesInfoModal";
+import { HeartflixLogo } from "@/components/watch/HeartflixLogo";
+import "./heartflix.css";
+
+const netflixSans = DM_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-netflix-sans",
+  display: "swap",
+});
+
+const netflixDisplay = Bebas_Neue({
+  subsets: ["latin"],
+  weight: ["400"],
+  variable: "--font-netflix-display",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Heartflix · H2H UNIVERSE — Official Hearts2Hearts Streaming",
@@ -18,11 +35,13 @@ export default function WatchLayout({
 }) {
   return (
     <WatchProvider>
-      <div className="min-h-screen bg-[#141414] text-neutral-100 antialiased selection:bg-[#e50914] selection:text-white">
+      <div
+        className={`${netflixSans.variable} ${netflixDisplay.variable} heartflix-shell min-h-screen bg-[#141414] text-neutral-100 antialiased selection:bg-[#e50914] selection:text-white`}
+      >
         <WatchNavigation />
         <WatchSearchOverlay />
         <SeriesInfoModal />
-        <div className="min-h-[calc(100vh-140px)]">{children}</div>
+        <div className="min-h-[calc(100vh-120px)]">{children}</div>
         <HeartflixFooter />
       </div>
     </WatchProvider>
@@ -31,21 +50,24 @@ export default function WatchLayout({
 
 function HeartflixFooter() {
   return (
-    <footer className="border-t border-white/10 bg-[#141414] px-4 py-10 text-xs text-neutral-500 sm:px-8 lg:px-12">
-      <div className="mx-auto flex max-w-[1480px] flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+    <footer className="border-t border-white/10 bg-[#141414] px-4 py-8 text-xs text-neutral-500 sm:px-8 lg:px-12">
+      <div className="mx-auto flex max-w-[1520px] flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="font-bold tracking-widest text-neutral-300 uppercase">
-            <span className="text-[#e50914]">HEARTFLIX</span> · H2H UNIVERSE
-          </p>
-          <p className="mt-1 text-neutral-500">
-            Streaming official Hearts2Hearts playlists and episodes via YouTube
-            Player API. Fan-curated archive; all video copyrights belong to SM
-            Entertainment &amp; Hearts2Hearts.
+          <div className="flex items-center gap-2.5">
+            <HeartflixLogo className="h-4 w-auto" />
+            <span className="text-[11px] font-semibold tracking-[0.18em] text-neutral-400 uppercase">
+              · H2H UNIVERSE
+            </span>
+          </div>
+          <p className="mt-2 max-w-xl text-[11px] text-neutral-500">
+            Streaming official Hearts2Hearts playlists and episodes. Fan-curated
+            archive; all video copyrights belong to SM Entertainment &amp;
+            Hearts2Hearts.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-4 text-neutral-400">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-neutral-400">
           <Link href="/watch" className="hover:text-white">
-            Heartflix Home
+            Home
           </Link>
           <Link href="/watch/series" className="hover:text-white">
             Series
