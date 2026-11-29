@@ -9,7 +9,9 @@ export function HeartflixLogo({
     <img
       src="/images/heartflix-logo.png"
       alt="HEARTFLIX"
-      className={`select-none object-contain ${className}`}
+      width={120}
+      height={27}
+      className={`inline-block shrink-0 select-none object-contain ${className}`}
       draggable={false}
     />
   );

@@ -258,9 +258,10 @@ export function FeaturedHero() {
       {/* Compact Netflix Hero Content */}
       <div className="relative z-20 mx-auto flex w-full max-w-[1520px] items-end justify-between gap-4 px-4 sm:px-8 lg:px-12">
         <div className="max-w-lg sm:max-w-xl">
-          <div className="flex items-center gap-2">
-            <HeartflixLogo className="h-3.5 w-auto sm:h-4" />
-            <span className="text-[11px] font-bold tracking-[0.28em] text-neutral-300 uppercase">
+          <div className="flex items-center gap-2.5">
+            <HeartflixLogo className="h-[18px] w-auto drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] sm:h-[22px]" />
+            <span className="h-3.5 w-[1.5px] bg-white/40" aria-hidden="true" />
+            <span className="text-[11px] font-bold tracking-[0.3em] text-neutral-200 uppercase drop-shadow">
               SERIES
             </span>
           </div>

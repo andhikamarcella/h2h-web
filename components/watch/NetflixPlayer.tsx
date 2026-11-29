@@ -71,6 +71,7 @@ const QUALITY_LABELS: Record<string, string> = {
   large: "480p SD",
   medium: "360p",
   small: "240p",
+  tiny: "144p",
 };
 
 const FALLBACK_QUALITY_OPTIONS = [

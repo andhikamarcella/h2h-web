@@ -55,6 +55,18 @@ export interface InfoModalState {
   episodeVideoId?: string;
 }
 
+export interface HoverPreviewState {
+  episode: WatchEpisode;
+  rect: {
+    top: number;
+    left: number;
+    width: number;
+    height: number;
+  };
+  progress?: ContinueWatchingEntry;
+  watchedAt?: number;
+}
+
 interface WatchContextValue {
   series: WatchSeries[];
   episodes: WatchEpisode[];
@@ -85,6 +97,11 @@ interface WatchContextValue {
   updateSettings: (partial: Partial<WatchSettings>) => void;
   activePreviewId: string | null;
   setActivePreviewId: (id: string | null) => void;
+  hoverPreview: HoverPreviewState | null;
+  setHoverPreview: (state: HoverPreviewState | null) => void;
+  mobileSheetEpisode: WatchEpisode | null;
+  openMobileSheet: (episode: WatchEpisode) => void;
+  closeMobileSheet: () => void;
   infoModal: InfoModalState | null;
   openInfoModal: (seriesSlug: SeriesSlug, episodeVideoId?: string) => void;
   closeInfoModal: () => void;
@@ -132,6 +149,11 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
   const [myList, setMyList] = useState<MyListEntry[]>([]);
   const [settings, setSettings] = useState<WatchSettings>(DEFAULT_SETTINGS);
   const [activePreviewId, setActivePreviewId] = useState<string | null>(null);
+  const [hoverPreview, setHoverPreview] = useState<HoverPreviewState | null>(
+    null,
+  );
+  const [mobileSheetEpisode, setMobileSheetEpisode] =
+    useState<WatchEpisode | null>(null);
   const [infoModal, setInfoModal] = useState<InfoModalState | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
@@ -441,8 +463,17 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const openMobileSheet = useCallback((episode: WatchEpisode) => {
+    setMobileSheetEpisode(episode);
+  }, []);
+
+  const closeMobileSheet = useCallback(() => {
+    setMobileSheetEpisode(null);
+  }, []);
+
   const openInfoModal = useCallback(
     (seriesSlug: SeriesSlug, episodeVideoId?: string) => {
+      setHoverPreview(null);
       setInfoModal({ seriesSlug, episodeVideoId });
     },
     [],
@@ -475,6 +506,11 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       updateSettings,
       activePreviewId,
       setActivePreviewId,
+      hoverPreview,
+      setHoverPreview,
+      mobileSheetEpisode,
+      openMobileSheet,
+      closeMobileSheet,
       infoModal,
       openInfoModal,
       closeInfoModal,
@@ -503,6 +539,10 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       settings,
       updateSettings,
       activePreviewId,
+      hoverPreview,
+      mobileSheetEpisode,
+      openMobileSheet,
+      closeMobileSheet,
       infoModal,
       openInfoModal,
       closeInfoModal,

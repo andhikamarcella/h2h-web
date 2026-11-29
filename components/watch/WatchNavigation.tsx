@@ -76,24 +76,27 @@ export function WatchNavigation() {
       }`}
     >
       <div className="mx-auto flex h-14 max-w-[1520px] items-center justify-between gap-4 px-4 sm:h-[68px] sm:px-8 lg:px-12">
-        {/* Left: User's HEARTFLIX Logo + Navigation */}
+        {/* Left: HEARTFLIX Logo | Gray Hearts2Hearts Logo side-by-side + Navigation */}
         <div className="flex items-center gap-5 lg:gap-8">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <Link
               href="/watch"
               className="flex shrink-0 items-center transition hover:opacity-90"
               aria-label="Heartflix Home"
             >
-              <HeartflixLogo className="h-5 w-auto sm:h-6" />
+              <HeartflixLogo className="h-[18px] w-auto sm:h-[22px]" />
             </Link>
-            <span className="h-3.5 w-px bg-white/20" aria-hidden="true" />
+            <span
+              className="h-4 w-[1.5px] bg-[#737373]/70 sm:h-5"
+              aria-hidden="true"
+            />
             <Link
               href="/"
-              className="group hidden items-center gap-1.5 text-[11px] font-medium tracking-[0.12em] text-neutral-300 transition hover:text-white lg:inline-flex"
+              className="flex shrink-0 items-center transition hover:opacity-100"
               title="Back to H2H UNIVERSE"
+              aria-label="Hearts2Hearts Universe Home"
             >
-              <H2HLogo className="h-3.5 w-auto brightness-0 invert opacity-85 transition group-hover:opacity-100" />
-              <span>H2H UNIVERSE</span>
+              <H2HLogo className="h-5 w-auto brightness-0 invert opacity-55 transition hover:opacity-85 sm:h-6" />
             </Link>
           </div>
 

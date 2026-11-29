@@ -23,7 +23,6 @@ interface VideoCardProps {
 
 export function VideoCard({
   episode,
-  edgePosition = "middle",
   progress,
   watchedAt,
   onRemoveProgress,
@@ -36,19 +35,18 @@ export function VideoCard({
     isWatched,
     toggleWatched,
     openInfoModal,
-    settings,
-    activePreviewId,
+    openMobileSheet,
+    setHoverPreview,
     setActivePreviewId,
   } = useWatch();
 
-  const [imgSrc, setImgSrc] = useState(episode.thumbnail);
-  const [isHovered, setIsHovered] = useState(false);
+  const cardRef = useRef<HTMLElement | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
+  const [imgSrc, setImgSrc] = useState(episode.thumbnail);
 
   const parentSeries = getSeries(episode.seriesSlug);
   const inMyList = isInMyList("episode", episode.videoId);
   const watched = isWatched(episode.videoId);
-  const isPreviewActive = activePreviewId === episode.videoId && isHovered;
 
   useEffect(() => {
     return () => {
@@ -59,31 +57,41 @@ export function VideoCard({
   }, []);
 
   const handleMouseEnter = () => {
-    setIsHovered(true);
-    if (!settings.hoverPreview) return;
     if (
-      typeof window !== "undefined" &&
-      (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-        !window.matchMedia("(hover: hover)").matches)
+      typeof window === "undefined" ||
+      !window.matchMedia("(hover: hover)").matches ||
+      window.innerWidth < 1024
     ) {
       return;
     }
+
     if (hoverTimerRef.current !== null) {
       window.clearTimeout(hoverTimerRef.current);
     }
+
     hoverTimerRef.current = window.setTimeout(() => {
+      const el = cardRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
       setActivePreviewId(episode.videoId);
-    }, 650);
+      setHoverPreview({
+        episode,
+        rect: {
+          top: r.top,
+          left: r.left,
+          width: r.width,
+          height: r.height,
+        },
+        progress,
+        watchedAt,
+      });
+    }, 340);
   };
 
   const handleMouseLeave = () => {
-    setIsHovered(false);
     if (hoverTimerRef.current !== null) {
       window.clearTimeout(hoverTimerRef.current);
       hoverTimerRef.current = null;
-    }
-    if (activePreviewId === episode.videoId) {
-      setActivePreviewId(null);
     }
   };
 
@@ -102,35 +110,33 @@ export function VideoCard({
     ? formatRemainingTime(progress.currentTime, progress.durationSeconds)
     : "";
 
-  const transformOrigin =
-    edgePosition === "first"
-      ? "lg:origin-left"
-      : edgePosition === "last"
-        ? "lg:origin-right"
-        : "lg:origin-center";
-
   return (
     <article
+      ref={cardRef}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className={`group relative w-[205px] shrink-0 sm:w-[235px] lg:w-[258px] ${
-        isHovered ? "z-30" : "z-10"
-      }`}
+      className="group relative w-[205px] shrink-0 sm:w-[235px] lg:w-[258px]"
     >
-      <div
-        className={`overflow-hidden rounded-[4px] bg-[#181818] transition-all duration-300 ease-out ${transformOrigin} ${
-          isHovered
-            ? "lg:-translate-y-4 lg:scale-[1.24] lg:shadow-[0_18px_42px_rgba(0,0,0,0.92)] lg:ring-1 lg:ring-white/20"
-            : ""
-        }`}
-      >
-        {/* 16:9 Compact Thumbnail / Preview Surface */}
+      <div className="overflow-hidden rounded-[4px] bg-[#181818] ring-1 ring-white/10 transition duration-200 group-hover:ring-white/30">
+        {/* 16:9 Compact Thumbnail */}
         <div className="relative aspect-video w-full overflow-hidden bg-black">
+          {/* Desktop navigates directly to player; mobile/touch opens quick preview sheet on poster tap */}
           <Link
             href={`/watch/player/${episode.videoId}`}
-            onClick={triggerMobilePlayFullscreen}
+            onClick={(e) => {
+              if (
+                typeof window !== "undefined" &&
+                (window.innerWidth < 1024 ||
+                  window.matchMedia("(pointer: coarse)").matches)
+              ) {
+                e.preventDefault();
+                openMobileSheet(episode);
+                return;
+              }
+              triggerMobilePlayFullscreen();
+            }}
             className="block h-full w-full"
-            aria-label={`Play ${episode.title}`}
+            aria-label={`Preview or play ${episode.title}`}
           >
             <img
               src={imgSrc}
@@ -141,27 +147,9 @@ export function VideoCard({
                   setImgSrc(episode.thumbnailFallback);
                 }
               }}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
             />
           </Link>
-
-          {/* Muted YouTube preview on desktop hover */}
-          {isPreviewActive && (
-            <div className="pointer-events-none absolute inset-0 hidden bg-black lg:block">
-              <iframe
-                src={`https://www.youtube.com/embed/${episode.videoId}?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&iv_load_policy=3&disablekb=1&fs=0`}
-                title={`${episode.title} preview`}
-                allow="autoplay; encrypted-media"
-                className="h-full w-full scale-[1.08] border-0"
-                tabIndex={-1}
-              />
-              <Link
-                href={`/watch/player/${episode.videoId}`}
-                className="pointer-events-auto absolute inset-0"
-                aria-label={`Open player for ${episode.title}`}
-              />
-            </div>
-          )}
 
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
 
@@ -172,8 +160,8 @@ export function VideoCard({
             </span>
           )}
 
-          {/* Compact overlaid title & EP label when not hovering on desktop */}
-          <div className="pointer-events-none absolute right-2 bottom-2 left-2 flex items-end justify-between gap-2 lg:group-hover:opacity-0">
+          {/* Compact overlaid title & EP label */}
+          <div className="pointer-events-none absolute right-2 bottom-2 left-2 flex items-end justify-between gap-2">
             <div className="min-w-0">
               <p className="truncate text-[10px] font-semibold text-neutral-300">
                 {episode.episodeNumber !== undefined
@@ -220,8 +208,8 @@ export function VideoCard({
           )}
         </div>
 
-        {/* Netflix Hover Drawer (compact visible on mobile, reveal-on-hover on desktop) */}
-        <div className="px-2.5 py-2 lg:hidden lg:group-hover:block lg:p-3">
+        {/* Compact Mobile Controls Row (touch devices don't hover; desktop gets floating HoverPreviewPortal) */}
+        <div className="px-2.5 py-2 lg:hidden">
           <div className="flex items-center justify-between gap-1">
             <div className="flex items-center gap-1.5">
               <Link
@@ -278,21 +266,13 @@ export function VideoCard({
             </button>
           </div>
 
-          <Link
-            href={`/watch/player/${episode.videoId}`}
-            className="mt-2 hidden line-clamp-2 text-[11px] font-semibold leading-snug text-neutral-100 hover:underline lg:block"
-          >
-            {episode.title}
-          </Link>
-
           <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px] text-neutral-400">
             <span className="rounded-xs border border-white/25 px-1 text-[9px] font-semibold text-neutral-200">
               {parentSeries?.qualityTag ?? "HD"}
             </span>
-            <span>{episode.duration}</span>
             {showSeriesLabel && (
               <span className="truncate font-medium text-neutral-300">
-                · {episode.seriesTitle}
+                {episode.seriesTitle}
               </span>
             )}
             {progress && (

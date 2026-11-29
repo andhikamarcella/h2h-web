@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bebas_Neue, DM_Sans } from "next/font/google";
+import { Bebas_Neue, Inter } from "next/font/google";
+import { H2HLogo } from "@/components/brand/H2HLogo";
 import { WatchProvider } from "@/components/watch/WatchContext";
 import { WatchNavigation } from "@/components/watch/WatchNavigation";
 import { WatchSearchOverlay } from "@/components/watch/WatchSearchOverlay";
 import { SeriesInfoModal } from "@/components/watch/SeriesInfoModal";
+import { HoverPreviewPortal } from "@/components/watch/HoverPreviewPortal";
+import { MobilePreviewSheet } from "@/components/watch/MobilePreviewSheet";
 import { HeartflixLogo } from "@/components/watch/HeartflixLogo";
 import "./heartflix.css";
 
-const netflixSans = DM_Sans({
+const netflixSans = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-netflix-sans",
@@ -40,6 +43,8 @@ export default function WatchLayout({
       >
         <WatchNavigation />
         <WatchSearchOverlay />
+        <HoverPreviewPortal />
+        <MobilePreviewSheet />
         <SeriesInfoModal />
         <div className="min-h-[calc(100vh-120px)]">{children}</div>
         <HeartflixFooter />
@@ -55,9 +60,8 @@ function HeartflixFooter() {
         <div>
           <div className="flex items-center gap-2.5">
             <HeartflixLogo className="h-4 w-auto" />
-            <span className="text-[11px] font-semibold tracking-[0.18em] text-neutral-400 uppercase">
-              · H2H UNIVERSE
-            </span>
+            <span className="h-3.5 w-[1.5px] bg-neutral-600" aria-hidden="true" />
+            <H2HLogo className="h-4 w-auto brightness-0 invert opacity-50" />
           </div>
           <p className="mt-2 max-w-xl text-[11px] text-neutral-500">
             Streaming official Hearts2Hearts playlists and episodes. Fan-curated
