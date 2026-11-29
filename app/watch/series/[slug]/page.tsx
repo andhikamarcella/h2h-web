@@ -15,10 +15,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const series = getSeriesBySlug(slug);
   if (!series) {
-    return { title: "Series Not Found · WATCH" };
+    return { title: "Series Not Found · Heartflix" };
   }
   return {
-    title: `${series.title} · WATCH — H2H UNIVERSE`,
+    title: `${series.title} · Heartflix — H2H UNIVERSE`,
     description: series.description,
   };
 }

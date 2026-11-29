@@ -6,9 +6,9 @@ import { WatchSearchOverlay } from "@/components/watch/WatchSearchOverlay";
 import { SeriesInfoModal } from "@/components/watch/SeriesInfoModal";
 
 export const metadata: Metadata = {
-  title: "WATCH · H2H UNIVERSE — Official Hearts2Hearts Streaming",
+  title: "Heartflix · H2H UNIVERSE — Official Hearts2Hearts Streaming",
   description:
-    "Watch Hearts Chase, Two Three H2H, S2cret Diary, Crunchy Hearts, BH2ND, and official Hearts2Hearts member vlogs in a curated dark streaming experience.",
+    "Stream Hearts Chase, Two Three H2H, S2cret Diary, Crunchy Hearts, BH2ND, and Hearts2Hearts member vlogs on Heartflix.",
 };
 
 export default function WatchLayout({
@@ -23,19 +23,19 @@ export default function WatchLayout({
         <WatchSearchOverlay />
         <SeriesInfoModal />
         <div className="min-h-[calc(100vh-140px)]">{children}</div>
-        <WatchFooter />
+        <HeartflixFooter />
       </div>
     </WatchProvider>
   );
 }
 
-function WatchFooter() {
+function HeartflixFooter() {
   return (
     <footer className="border-t border-white/10 bg-[#141414] px-4 py-10 text-xs text-neutral-500 sm:px-8 lg:px-12">
       <div className="mx-auto flex max-w-[1480px] flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="font-semibold tracking-widest text-neutral-300 uppercase">
-            H2H UNIVERSE · WATCH
+          <p className="font-bold tracking-widest text-neutral-300 uppercase">
+            <span className="text-[#e50914]">HEARTFLIX</span> · H2H UNIVERSE
           </p>
           <p className="mt-1 text-neutral-500">
             Streaming official Hearts2Hearts playlists and episodes via YouTube
@@ -45,7 +45,7 @@ function WatchFooter() {
         </div>
         <div className="flex flex-wrap items-center gap-4 text-neutral-400">
           <Link href="/watch" className="hover:text-white">
-            Watch Home
+            Heartflix Home
           </Link>
           <Link href="/watch/series" className="hover:text-white">
             Series

@@ -62,7 +62,7 @@ export function WatchSearchOverlay() {
       className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md transition-opacity duration-200"
       role="dialog"
       aria-modal="true"
-      aria-label="Search Watch catalog"
+      aria-label="Search Heartflix catalog"
     >
       <div className="mx-auto flex h-full max-w-6xl flex-col px-4 pt-6 pb-8 sm:px-8">
         <form

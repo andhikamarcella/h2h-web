@@ -35,6 +35,7 @@ export interface YTNamespace {
           data: number;
           target: YTPlayerInstance;
         }) => void;
+        onAutoplayBlocked?: (event: { target: YTPlayerInstance }) => void;
         onError?: (event: { data: number }) => void;
       };
     },

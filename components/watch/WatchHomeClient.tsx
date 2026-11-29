@@ -8,6 +8,7 @@ import {
 } from "@/lib/watch/catalog";
 import { FeaturedHero } from "./FeaturedHero";
 import { ContentRail, type RailItem } from "./ContentRail";
+import { SeriesRankRail } from "./SeriesRankRail";
 import { useWatch } from "./WatchContext";
 
 export function WatchHomeClient() {
@@ -17,6 +18,8 @@ export function WatchHomeClient() {
     getSeries,
     continueWatching,
     removeFromContinueWatching,
+    watchHistory,
+    removeFromWatchHistory,
     getProgressForVideo,
     myList,
     hydrated,
@@ -33,6 +36,22 @@ export function WatchHomeClient() {
     }
     return list;
   }, [hydrated, continueWatching, getEpisode]);
+
+  const watchAgainItems = useMemo<RailItem[]>(() => {
+    if (!hydrated) return [];
+    const items: RailItem[] = [];
+    for (const entry of watchHistory) {
+      const ep = getEpisode(entry.videoId);
+      if (ep) {
+        items.push({
+          episode: ep,
+          watchedAt: entry.completedAt,
+          progress: getProgressForVideo(ep.videoId),
+        });
+      }
+    }
+    return items;
+  }, [hydrated, watchHistory, getEpisode, getProgressForVideo]);
 
   const recentlyAddedItems = useMemo<RailItem[]>(() => {
     const items: RailItem[] = [];
@@ -82,13 +101,25 @@ export function WatchHomeClient() {
       <FeaturedHero />
 
       <div className="relative z-20 -mt-8 space-y-2 pb-16 sm:-mt-14 sm:space-y-4">
-        {/* Conditional Continue Watching Row (shown only when real history exists) */}
+        {/* Continue Watching (persisted timestamp & last-watched tracking) */}
         {continueWatchingItems.length > 0 && (
           <ContentRail
             title="Continue Watching"
             subtitle="Resume right where you left off"
             items={continueWatchingItems}
+            exploreHref="/watch/my-list"
             onRemoveProgress={removeFromContinueWatching}
+          />
+        )}
+
+        {/* Watch It Again (completed or marked-watched history) */}
+        {watchAgainItems.length > 0 && (
+          <ContentRail
+            title="Watch It Again"
+            subtitle="Episodes you finished or marked watched"
+            items={watchAgainItems}
+            exploreHref="/watch/my-list"
+            onRemoveProgress={removeFromWatchHistory}
           />
         )}
 
@@ -114,6 +145,9 @@ export function WatchHomeClient() {
           );
         })}
 
+        {/* Netflix-style Ranked Lineup for the 6 Official Series */}
+        <SeriesRankRail />
+
         {/* Recently Added */}
         <ContentRail
           title="Recently Added"
@@ -134,7 +168,7 @@ export function WatchHomeClient() {
         {myListItems.length > 0 && (
           <ContentRail
             title="My List"
-            subtitle={`${myListItems.length} saved`}
+            subtitle={`${myListItems.length} saved in your Heartflix watchlist`}
             items={myListItems}
             exploreHref="/watch/my-list"
           />

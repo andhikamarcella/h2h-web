@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
@@ -14,11 +15,11 @@ export async function generateMetadata({
   const { videoId } = await params;
   const episode = getEpisodeByVideoId(videoId);
   if (!episode) {
-    return { title: "Episode Not Found · WATCH" };
+    return { title: "Episode Not Found · Heartflix" };
   }
   return {
-    title: `${episode.title} · WATCH — H2H UNIVERSE`,
-    description: `Watch ${episode.title} (${episode.seriesTitle}) on H2H UNIVERSE WATCH.`,
+    title: `${episode.title} · Heartflix — H2H UNIVERSE`,
+    description: `Watch ${episode.title} (${episode.seriesTitle}) on Heartflix.`,
   };
 }
 
@@ -36,11 +37,19 @@ export default async function WatchPlayerPage({
   const { prev, next, series } = getAdjacentEpisodes(episode.videoId);
 
   return (
-    <NetflixPlayer
-      episode={episode}
-      series={series}
-      prevEpisode={prev}
-      nextEpisode={next}
-    />
+    <Suspense
+      fallback={
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black text-sm text-neutral-400">
+          Loading Heartflix player...
+        </div>
+      }
+    >
+      <NetflixPlayer
+        episode={episode}
+        series={series}
+        prevEpisode={prev}
+        nextEpisode={next}
+      />
+    </Suspense>
   );
 }

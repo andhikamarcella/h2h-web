@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import { WatchSearchClient } from "@/components/watch/WatchSearchClient";
 
 export const metadata: Metadata = {
-  title: "Search · WATCH — H2H UNIVERSE",
-  description: "Search Hearts2Hearts Watch series and episodes.",
+  title: "Search · Heartflix — H2H UNIVERSE",
+  description: "Search Heartflix series, episodes, and Hearts2Hearts vlogs.",
 };
 
 export default function WatchSearchPage() {

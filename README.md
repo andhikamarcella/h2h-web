@@ -9,7 +9,7 @@ A Lemon Tang × Frutiger Aero × Y2K digital scrapbook platform dedicated to **H
 ## Features
 
 - **Cinematic Entrance & Homepage (`/`)**: Reduced-motion-respecting welcome intro with skip option, Lemon Tang era hero spotlight, 8-member collectible strip, multi-platform media deck, and bento highlights.
-- **H2H WATCH Streaming Experience (`/watch`, `/watch/series/[slug]`, `/watch/player/[videoId]`)**: Dedicated Netflix-inspired dark (`#141414`) streaming interface featuring all 6 official Hearts2Hearts series (*Hearts Chase*, *Two Three H2H*, *S2cret Diary*, *Crunchy Hearts*, *BH2ND*, and *Solo & Unit Member Vlogs*) via YouTube IFrame Player API, Continue Watching timestamps, My List persistence, muted hero/hover previews, and catalog search.
+- **Heartflix Streaming Experience (`/watch`, `/watch/series/[slug]`, `/watch/player/[videoId]`)**: Dedicated Netflix-inspired dark (`#141414`) streaming interface featuring all 6 official Hearts2Hearts series (*Hearts Chase*, *Two Three H2H*, *S2cret Diary*, *Crunchy Hearts*, *BH2ND*, and *Solo & Unit Member Vlogs*) via YouTube IFrame Player API, Continue Watching timestamps, Watch It Again completion history, My List watchlist persistence, muted hero/hover previews, and catalog search.
 - **Complete 8-Member Photobooks (`/members`, `/members/[slug]`)**: Dedicated interactive profiles and custom collectible digital photobook artwork for **Jiwoo, Carmen, Yuha, Stella, Juun, A-na, Ian, and Ye-on** with favorite persistence.
 - **Gemini AI Studio (`/ai`, `/api/chat`)**:
   - **H2H Knowledge Assistant** grounded in verified SM Entertainment & official Hearts2Hearts data with source links.

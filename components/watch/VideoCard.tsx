@@ -2,15 +2,21 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Play, Plus, Check, Info, X } from "lucide-react";
+import { Play, Plus, Check, Info, X, Eye } from "lucide-react";
 import type { WatchEpisode } from "@/lib/watch/catalog";
 import { useWatch, type ContinueWatchingEntry } from "./WatchContext";
-import { formatReleaseDate, formatRemainingTime } from "./watch-helpers";
+import {
+  formatLastWatchedRelative,
+  formatReleaseDate,
+  formatRemainingTime,
+  formatSecondsClock,
+} from "./watch-helpers";
 
 interface VideoCardProps {
   episode: WatchEpisode;
   edgePosition?: "first" | "last" | "middle";
   progress?: ContinueWatchingEntry;
+  watchedAt?: number;
   onRemoveProgress?: (videoId: string) => void;
   showSeriesLabel?: boolean;
 }
@@ -19,12 +25,16 @@ export function VideoCard({
   episode,
   edgePosition = "middle",
   progress,
+  watchedAt,
   onRemoveProgress,
   showSeriesLabel = true,
 }: VideoCardProps) {
   const {
+    getSeries,
     isInMyList,
     toggleMyList,
+    isWatched,
+    toggleWatched,
     openInfoModal,
     settings,
     activePreviewId,
@@ -35,7 +45,9 @@ export function VideoCard({
   const [isHovered, setIsHovered] = useState(false);
   const hoverTimerRef = useRef<number | null>(null);
 
+  const parentSeries = getSeries(episode.seriesSlug);
   const inMyList = isInMyList("episode", episode.videoId);
+  const watched = isWatched(episode.videoId);
   const isPreviewActive = activePreviewId === episode.videoId && isHovered;
 
   useEffect(() => {
@@ -102,14 +114,14 @@ export function VideoCard({
     <article
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className={`group relative w-[240px] shrink-0 transition-all duration-300 ease-out sm:w-[270px] lg:w-[295px] ${
+      className={`group relative w-[245px] shrink-0 transition-all duration-300 ease-out sm:w-[275px] lg:w-[298px] ${
         isHovered ? "z-30" : "z-10"
       }`}
     >
       <div
         className={`overflow-hidden rounded-[4px] bg-[#181818] transition-all duration-300 ease-out ${transformOrigin} ${
           isHovered
-            ? "lg:-translate-y-2 lg:scale-[1.18] lg:shadow-[0_18px_40px_rgba(0,0,0,0.85)] lg:ring-1 lg:ring-white/15"
+            ? "lg:-translate-y-2 lg:scale-[1.18] lg:shadow-[0_18px_40px_rgba(0,0,0,0.85)] lg:ring-1 lg:ring-white/20"
             : ""
         }`}
       >
@@ -137,7 +149,7 @@ export function VideoCard({
           {isPreviewActive && (
             <div className="pointer-events-none absolute inset-0 hidden bg-black lg:block">
               <iframe
-                src={`https://www.youtube.com/embed/${episode.videoId}?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1`}
+                src={`https://www.youtube.com/embed/${episode.videoId}?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&iv_load_policy=3&disablekb=1`}
                 title={`${episode.title} preview`}
                 allow="autoplay; encrypted-media"
                 className="h-full w-full scale-[1.06] border-0"
@@ -146,15 +158,22 @@ export function VideoCard({
               <Link
                 href={`/watch/player/${episode.videoId}`}
                 className="pointer-events-auto absolute inset-0"
-                aria-label={`Open full player for ${episode.title}`}
+                aria-label={`Open player for ${episode.title}`}
               />
             </div>
           )}
 
-          {/* Subtle gradient for bottom labels */}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/15" />
+          {/* Subtle gradient overlay */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20" />
 
-          {/* Episode badge + Duration */}
+          {/* Top-Left Watched Badge */}
+          {watched && !onRemoveProgress && (
+            <span className="pointer-events-none absolute top-2 left-2 rounded-sm bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-emerald-300 uppercase">
+              Watched
+            </span>
+          )}
+
+          {/* Bottom Episode Badge & Duration */}
           <div className="pointer-events-none absolute right-2 bottom-2 left-2 flex items-center justify-between gap-2 text-[11px] font-medium">
             {episode.episodeNumber !== undefined ? (
               <span className="rounded-sm bg-black/75 px-1.5 py-0.5 text-neutral-100">
@@ -172,7 +191,7 @@ export function VideoCard({
             </span>
           </div>
 
-          {/* Remove from Continue Watching button */}
+          {/* Remove button (Continue Watching / History) */}
           {onRemoveProgress && (
             <button
               type="button"
@@ -182,8 +201,8 @@ export function VideoCard({
                 onRemoveProgress(episode.videoId);
               }}
               className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/75 text-neutral-200 opacity-100 transition hover:bg-white hover:text-black lg:opacity-0 lg:group-hover:opacity-100"
-              title="Remove from Continue Watching"
-              aria-label={`Remove ${episode.title} from Continue Watching`}
+              title="Remove from row"
+              aria-label={`Remove ${episode.title}`}
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -200,14 +219,14 @@ export function VideoCard({
           )}
         </div>
 
-        {/* Metadata & Controls Drawer */}
+        {/* Metadata & Netflix Action Controls Drawer */}
         <div className="p-3">
           <div className="flex items-center justify-between gap-1.5">
             <div className="flex items-center gap-1.5">
               <Link
                 href={`/watch/player/${episode.videoId}`}
                 className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-black transition hover:bg-neutral-200"
-                title="Play episode"
+                title={progress ? "Resume episode" : "Play episode"}
                 aria-label={`Play ${episode.title}`}
               >
                 <Play className="ml-0.5 h-3.5 w-3.5 fill-black" />
@@ -231,13 +250,28 @@ export function VideoCard({
                   <Plus className="h-3.5 w-3.5" />
                 )}
               </button>
+              <button
+                type="button"
+                onClick={() => toggleWatched(episode.videoId)}
+                className={`flex h-8 w-8 items-center justify-center rounded-full border transition ${
+                  watched
+                    ? "border-emerald-400/70 bg-emerald-500/20 text-emerald-300"
+                    : "border-white/35 text-neutral-300 hover:border-white hover:text-white"
+                }`}
+                title={watched ? "Watched (click to clear)" : "Mark as Watched"}
+                aria-label={
+                  watched ? "Unmark watched" : "Mark as watched"
+                }
+              >
+                <Eye className="h-3.5 w-3.5" />
+              </button>
             </div>
 
             <button
               type="button"
               onClick={() => openInfoModal(episode.seriesSlug, episode.videoId)}
               className="flex h-8 w-8 items-center justify-center rounded-full border border-white/35 text-neutral-200 transition hover:border-white hover:text-white"
-              title="More Info"
+              title="Series & Episode Details"
               aria-label={`More info about ${episode.title}`}
             >
               <Info className="h-3.5 w-3.5" />
@@ -246,20 +280,48 @@ export function VideoCard({
 
           <Link
             href={`/watch/player/${episode.videoId}`}
-            className="mt-2.5 block line-clamp-2 text-xs font-medium leading-snug text-neutral-100 hover:underline sm:text-[13px]"
+            className="mt-2.5 block line-clamp-2 text-xs font-semibold leading-snug text-neutral-100 hover:underline sm:text-[13px]"
           >
             {episode.title}
           </Link>
 
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-neutral-400">
-            {showSeriesLabel && <span>{episode.seriesTitle}</span>}
-            {remainingLabel && (
-              <span className="font-medium text-neutral-200">
-                {remainingLabel}
+          {/* Netflix Metadata Strip */}
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] text-neutral-400">
+            <span className="rounded border border-white/25 px-1 py-px text-[9px] font-semibold text-neutral-200">
+              {parentSeries?.qualityTag ?? "HD"}
+            </span>
+            <span className="rounded border border-white/20 px-1 py-px text-[9px] text-neutral-300">
+              {parentSeries?.maturityRating ?? "ALL"}
+            </span>
+            {showSeriesLabel && (
+              <span className="font-medium text-neutral-300">
+                {episode.seriesTitle}
               </span>
             )}
-            {!remainingLabel && releaseLabel && <span>{releaseLabel}</span>}
+            {progress && (
+              <span className="font-medium text-neutral-200">
+                · {formatSecondsClock(progress.currentTime)} ({remainingLabel},{" "}
+                {formatLastWatchedRelative(progress.updatedAt)})
+              </span>
+            )}
+            {!progress && watchedAt && (
+              <span className="font-medium text-emerald-300">
+                · Watched {formatLastWatchedRelative(watchedAt)}
+              </span>
+            )}
+            {!progress && !watchedAt && releaseLabel && (
+              <span>· {releaseLabel}</span>
+            )}
           </div>
+
+          {/* Series Genres / Members Tags */}
+          {(parentSeries || (episode.members && episode.members.length > 0)) && (
+            <p className="mt-1 truncate text-[10px] text-neutral-500">
+              {episode.members && episode.members.length > 0
+                ? episode.members.join(" · ")
+                : parentSeries?.genres.slice(0, 3).join(" · ")}
+            </p>
+          )}
         </div>
       </div>
     </article>

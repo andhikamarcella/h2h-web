@@ -118,7 +118,7 @@ export interface UIStrings {
 const EN: UIStrings = {
   nav: {
     home: "Home",
-    watch: "Watch",
+    watch: "Heartflix",
     members: "Members",
     music: "Music",
     gallery: "Gallery",
@@ -233,7 +233,7 @@ const EN: UIStrings = {
 const ID: UIStrings = {
   nav: {
     home: "Beranda",
-    watch: "Watch",
+    watch: "Heartflix",
     members: "Member",
     music: "Musik",
     gallery: "Galeri",
@@ -349,7 +349,7 @@ const KO: UIStrings = {
   ...EN,
   nav: {
     home: "홈",
-    watch: "Watch",
+    watch: "Heartflix",
     members: "멤버",
     music: "음악",
     gallery: "갤러리",
@@ -435,7 +435,7 @@ const JA: UIStrings = {
   ...EN,
   nav: {
     home: "ホーム",
-    watch: "Watch",
+    watch: "Heartflix",
     members: "メンバー",
     music: "音楽",
     gallery: "ギャラリー",
@@ -521,7 +521,7 @@ const ZH: UIStrings = {
   ...EN,
   nav: {
     home: "首页",
-    watch: "Watch",
+    watch: "Heartflix",
     members: "成员",
     music: "音乐",
     gallery: "图库",
@@ -570,7 +570,7 @@ const ES: UIStrings = {
   ...EN,
   nav: {
     home: "Inicio",
-    watch: "Watch",
+    watch: "Heartflix",
     members: "Miembros",
     music: "Música",
     gallery: "Galería",
@@ -604,7 +604,7 @@ const FR: UIStrings = {
   ...EN,
   nav: {
     home: "Accueil",
-    watch: "Watch",
+    watch: "Heartflix",
     members: "Membres",
     music: "Musique",
     gallery: "Galerie",

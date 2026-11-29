@@ -28,6 +28,12 @@ export interface WatchSeries {
   title: string;
   nativeTitle?: string;
   category: "Variety" | "Reality & Travel" | "Docu-Behind" | "Member Vlogs";
+  releaseYear: string;
+  maturityRating: string;
+  qualityTag: "HD";
+  genres: string[];
+  audioSubtitleInfo: string;
+  cast: string[];
   tagline: string;
   description: string;
   playlistIds: { label: string; id: string }[];
@@ -40,7 +46,7 @@ export const OFFICIAL_YOUTUBE_CHANNEL_ID = "UC7Q3HUnJA3nvjZR2JeMn2Cw";
 export const OFFICIAL_YOUTUBE_PLAYLISTS_URL =
   "https://www.youtube.com/channel/UC7Q3HUnJA3nvjZR2JeMn2Cw/playlists";
 
-function parseDurationToSeconds(duration: string): number {
+export function parseDurationToSeconds(duration: string): number {
   const parts = duration.split(":").map((p) => Number(p));
   if (parts.some((n) => Number.isNaN(n))) return 0;
   if (parts.length === 2) return parts[0] * 60 + parts[1];
@@ -313,12 +319,29 @@ const VLOGS_RAW: RawVideoSeed[] = [
   { videoId: "r8dz803XitI", title: "휴일 셋로그! 오늘 쉬는 날이거든요~🏨 | 가족들과 영상 통화 ・ 캐리어 아이템 소개 ・ 말랑이 ASMR ・ 밤새 수다 | 하투하의 휴일 셋로그🎥", duration: "29:31", collection: "Channel Vlogs" },
 ];
 
+const ALL_EIGHT_MEMBERS = [
+  "JIWOO",
+  "CARMEN",
+  "YUHA",
+  "STELLA",
+  "JUUN",
+  "A-NA",
+  "IAN",
+  "YE-ON",
+];
+
 export const WATCH_SERIES: WatchSeries[] = [
   {
     slug: "hearts-chase",
     title: "Hearts Chase",
     nativeTitle: "하츠체이스",
     category: "Variety",
+    releaseYear: "2025",
+    maturityRating: "ALL",
+    qualityTag: "HD",
+    genres: ["Korean Variety", "Ensemble Games", "Debut Era"],
+    audioSubtitleInfo: "Korean · Official Subtitles",
+    cast: ALL_EIGHT_MEMBERS,
     tagline: "Flagship 8-member variety series — games, survival missions, and chaotic teamwork.",
     description:
       "Hearts2Hearts' signature 20-episode variety show spanning museum critiques, music quizzes, Everland picnics, MBTI swaps, haunted missions, dessert battles, and RUNNING DEAD survival.",
@@ -332,6 +355,12 @@ export const WATCH_SERIES: WatchSeries[] = [
     title: "Two Three H2H",
     nativeTitle: "둘셋하투하",
     category: "Variety",
+    releaseYear: "2025–2026",
+    maturityRating: "ALL",
+    qualityTag: "HD",
+    genres: ["Korean Variety", "Superpower Race", "Retreats"],
+    audioSubtitleInfo: "Korean · Official Subtitles",
+    cast: ALL_EIGHT_MEMBERS,
     tagline: "Revamped variety adventures — all-night trips, superpower races, and campus games.",
     description:
       "Beginning from the EP.0 planning meeting, Two Three H2H follows all eight members through 1-night-2-day trips, ICONIC POWER RACE name-tag battles, mythology games, and school specials.",
@@ -345,6 +374,12 @@ export const WATCH_SERIES: WatchSeries[] = [
     title: "S2cret Diary",
     nativeTitle: "시크릿 다이어리",
     category: "Reality & Travel",
+    releaseYear: "2025–2026",
+    maturityRating: "ALL",
+    qualityTag: "HD",
+    genres: ["Travel Reality", "Friendship Diary", "Global Tours"],
+    audioSubtitleInfo: "Korean · Official Subtitles",
+    cast: ALL_EIGHT_MEMBERS,
     tagline: "Intimate travel diaries across Jeju, Tokyo, Macau, and Hong Kong.",
     description:
       "A cozy travel and friendship diary series capturing Hearts2Hearts' first Jeju Island getaway, BFF ring crafting, Tokyo adventures, Macau egg-tart stops, and Hong Kong night views.",
@@ -358,6 +393,12 @@ export const WATCH_SERIES: WatchSeries[] = [
     title: "Crunchy Hearts",
     nativeTitle: "크런치 하츠",
     category: "Variety",
+    releaseYear: "2025–2026",
+    maturityRating: "ALL",
+    qualityTag: "HD",
+    genres: ["Unit Chemistry", "MV Commentary", "ASMR & Food"],
+    audioSubtitleInfo: "Korean · Official Subtitles",
+    cast: ALL_EIGHT_MEMBERS,
     tagline: "Unit pairings, MV commentaries, ASMR, cafe tours, and spontaneous challenges.",
     description:
       "Bite-sized unit episodes featuring official MV commentaries for 'The Chase', 'STYLE', and 'FOCUS', Carmen's sunny tour, bakery/matcha tastings, Han River ramen, and bowling battles.",
@@ -371,6 +412,12 @@ export const WATCH_SERIES: WatchSeries[] = [
     title: "BH2ND — Daily & Production",
     nativeTitle: "비하인드",
     category: "Docu-Behind",
+    releaseYear: "2025–2026",
+    maturityRating: "ALL",
+    qualityTag: "HD",
+    genres: ["Docu-Series", "Backstage", "Recording Studio"],
+    audioSubtitleInfo: "Korean · Official Subtitles",
+    cast: ALL_EIGHT_MEMBERS,
     tagline: "Complete behind-the-scenes archive across music shows, tours, recordings, and MV sets.",
     description:
       "Over 100 official behind-the-scenes episodes split across two official channel collections: Daily BH2ND (global tours, award shows, fanmeetings) and Production BH2ND (MV shoots, studio recordings, dance practices).",
@@ -387,6 +434,12 @@ export const WATCH_SERIES: WatchSeries[] = [
     title: "Solo & Unit Member Vlogs",
     nativeTitle: "브이로그",
     category: "Member Vlogs",
+    releaseYear: "2025–2026",
+    maturityRating: "ALL",
+    qualityTag: "HD",
+    genres: ["Personal Vlogs", "Holiday Trips", "Daily Life"],
+    audioSubtitleInfo: "Korean · Indonesian · English",
+    cast: ALL_EIGHT_MEMBERS,
     tagline: "Personal holiday trips, family hometown visits, and everyday member camcorders.",
     description:
       "Follow individual and unit vlogs from Jeju, Chuncheon, Osaka, Bali, and Guam—including Ye-on's Bangga Bangga, Juun & Carmen's Satu Hari Juun, Ian's family trip, Stella in Osaka, and Jiwoo in Guam.",

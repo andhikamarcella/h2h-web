@@ -50,7 +50,6 @@ export function WatchNavigation() {
     return () => document.removeEventListener("mousedown", onClickOutside);
   }, [prefsOpen]);
 
-  // Player route renders its own full-viewport chrome.
   if (isPlayerRoute) {
     return null;
   }
@@ -76,30 +75,30 @@ export function WatchNavigation() {
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1480px] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
-        {/* Left: Brand Identity */}
+        {/* Left: Heartflix + H2H UNIVERSE Brand Identity */}
         <div className="flex items-center gap-4 lg:gap-8">
           <div className="flex items-center gap-3">
             <Link
-              href="/"
-              className="group flex items-center gap-2 text-xs font-semibold tracking-[0.16em] text-neutral-300 transition hover:text-white"
-              title="Back to H2H UNIVERSE"
+              href="/watch"
+              className="flex items-center gap-1.5 text-base font-black tracking-[0.14em] text-[#e50914] transition hover:text-[#ff2a34] sm:text-lg"
             >
-              <H2HLogo className="h-5 w-auto brightness-0 invert opacity-90 transition group-hover:opacity-100" />
-              <span className="hidden sm:inline">H2H UNIVERSE</span>
+              HEARTFLIX
             </Link>
             <span className="h-4 w-px bg-white/20" aria-hidden="true" />
             <Link
-              href="/watch"
-              className="text-sm font-black tracking-[0.22em] text-[#e50914] transition hover:text-[#ff2a34] sm:text-base"
+              href="/"
+              className="group flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.14em] text-neutral-300 transition hover:text-white"
+              title="Back to H2H UNIVERSE"
             >
-              WATCH
+              <H2HLogo className="h-4 w-auto brightness-0 invert opacity-85 transition group-hover:opacity-100" />
+              <span className="hidden sm:inline">H2H UNIVERSE</span>
             </Link>
           </div>
 
           {/* Center-Left Desktop Navigation */}
           <nav
             className="hidden items-center gap-5 md:flex lg:gap-6"
-            aria-label="Watch navigation"
+            aria-label="Heartflix navigation"
           >
             {NAV_LINKS.map((item) => {
               const active = isLinkActive(item.href, item.exact);
@@ -131,7 +130,7 @@ export function WatchNavigation() {
             type="button"
             onClick={() => setSearchOpen(true)}
             className="inline-flex h-9 items-center gap-2 rounded-sm px-2.5 text-sm text-neutral-200 transition hover:bg-white/10 hover:text-white"
-            aria-label="Search Watch"
+            aria-label="Search Heartflix"
           >
             <Search className="h-4 w-4" />
             <span className="hidden text-xs font-medium lg:inline">Search</span>
@@ -219,7 +218,9 @@ export function WatchNavigation() {
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-neutral-200 transition hover:bg-white/10 hover:text-white md:hidden"
-            aria-label={mobileMenuOpen ? "Close Watch menu" : "Open Watch menu"}
+            aria-label={
+              mobileMenuOpen ? "Close Heartflix menu" : "Open Heartflix menu"
+            }
             aria-expanded={mobileMenuOpen}
           >
             {mobileMenuOpen ? (
@@ -235,7 +236,7 @@ export function WatchNavigation() {
       {mobileMenuOpen && (
         <nav
           className="border-t border-white/10 bg-[#141414] px-4 py-3 md:hidden"
-          aria-label="Mobile Watch navigation"
+          aria-label="Mobile Heartflix navigation"
         >
           <div className="flex flex-col space-y-1">
             {NAV_LINKS.map((item) => {

@@ -10,6 +10,7 @@ import { VideoCard } from "./VideoCard";
 export interface RailItem {
   episode: WatchEpisode;
   progress?: ContinueWatchingEntry;
+  watchedAt?: number;
 }
 
 interface ContentRailProps {
@@ -126,6 +127,7 @@ export function ContentRail({
                 key={item.episode.videoId}
                 episode={item.episode}
                 progress={item.progress}
+                watchedAt={item.watchedAt}
                 edgePosition={edgePosition}
                 onRemoveProgress={onRemoveProgress}
                 showSeriesLabel={showSeriesLabel}

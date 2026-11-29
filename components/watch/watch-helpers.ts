@@ -26,6 +26,49 @@ export function formatRemainingTime(
   return `${mins}m left`;
 }
 
+export function formatDurationVerbose(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hrs = Math.floor(safe / 3600);
+  const mins = Math.round((safe % 3600) / 60);
+  if (hrs > 0) {
+    return mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
+  }
+  return `${Math.max(1, mins)}m`;
+}
+
+export function getSeriesTotalSeconds(episodes: WatchEpisode[]): number {
+  return episodes.reduce((acc, ep) => acc + (ep.durationSeconds || 0), 0);
+}
+
+export function formatLastWatchedRelative(timestamp: number): string {
+  const now = new Date();
+  const target = new Date(timestamp);
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+  ).getTime();
+  const startOfTarget = new Date(
+    target.getFullYear(),
+    target.getMonth(),
+    target.getDate(),
+  ).getTime();
+  const dayDiff = Math.round((startOfToday - startOfTarget) / 86400000);
+
+  if (dayDiff <= 0) {
+    const minsAgo = Math.floor((Date.now() - timestamp) / 60000);
+    if (minsAgo < 2) return "Just now";
+    if (minsAgo < 60) return `${minsAgo}m ago`;
+    return "Today";
+  }
+  if (dayDiff === 1) return "Yesterday";
+  if (dayDiff < 7) return `${dayDiff} days ago`;
+  return target.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+}
+
 export function formatReleaseDate(iso?: string): string | null {
   if (!iso) return null;
   const parsed = new Date(iso);
@@ -53,7 +96,14 @@ export function searchWatchCatalog(
     terms.every((term) => haystack.includes(term));
 
   const matchedSeries = allSeries.filter((s) => {
-    const blob = [s.title, s.nativeTitle ?? "", s.category, s.tagline, s.description]
+    const blob = [
+      s.title,
+      s.nativeTitle ?? "",
+      s.category,
+      s.tagline,
+      s.description,
+      ...s.genres,
+    ]
       .join(" ")
       .toLowerCase();
     return matchesText(blob);
@@ -65,7 +115,9 @@ export function searchWatchCatalog(
       ep.seriesTitle,
       ep.collection ?? "",
       ep.description ?? "",
-      ep.episodeNumber !== undefined ? `ep ${ep.episodeNumber} ep.${ep.episodeNumber}` : "",
+      ep.episodeNumber !== undefined
+        ? `ep ${ep.episodeNumber} ep.${ep.episodeNumber}`
+        : "",
       ...(ep.members ?? []),
     ]
       .join(" ")

@@ -2,9 +2,16 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Play, Plus, Check, X, ArrowUpRight } from "lucide-react";
+import { Play, Plus, Check, X, ArrowUpRight, Eye } from "lucide-react";
 import { useWatch } from "./WatchContext";
-import { formatReleaseDate, formatRemainingTime } from "./watch-helpers";
+import {
+  formatDurationVerbose,
+  formatLastWatchedRelative,
+  formatReleaseDate,
+  formatRemainingTime,
+  formatSecondsClock,
+  getSeriesTotalSeconds,
+} from "./watch-helpers";
 
 export function SeriesInfoModal() {
   const {
@@ -14,6 +21,8 @@ export function SeriesInfoModal() {
     getEpisode,
     isInMyList,
     toggleMyList,
+    isWatched,
+    toggleWatched,
     getProgressForVideo,
   } = useWatch();
   const [selectedCollection, setSelectedCollection] = useState<string>("all");
@@ -61,12 +70,16 @@ export function SeriesInfoModal() {
 
   const heroEp = highlightedEpisode ?? series.episodes[0];
   const savedSeries = isInMyList("series", series.slug);
+  const totalSeriesRuntime = formatDurationVerbose(
+    getSeriesTotalSeconds(series.episodes),
+  );
 
-  // Pick the most recent in-progress episode in this series for Resume button if applicable.
   const resumeCandidate = series.episodes
     .map((ep) => ({ ep, progress: getProgressForVideo(ep.videoId) }))
     .filter((entry) => entry.progress !== undefined)
-    .sort((a, b) => (b.progress?.updatedAt ?? 0) - (a.progress?.updatedAt ?? 0))[0];
+    .sort(
+      (a, b) => (b.progress?.updatedAt ?? 0) - (a.progress?.updatedAt ?? 0),
+    )[0];
 
   const primaryPlayEpisode =
     highlightedEpisode ?? resumeCandidate?.ep ?? series.episodes[0];
@@ -110,8 +123,8 @@ export function SeriesInfoModal() {
           </button>
 
           <div className="absolute right-6 bottom-6 left-6 sm:right-10 sm:bottom-8 sm:left-10">
-            <p className="text-xs font-semibold tracking-[0.2em] text-neutral-300 uppercase">
-              {series.category}
+            <p className="text-xs font-bold tracking-[0.2em] text-[#e50914] uppercase">
+              HEARTFLIX · {series.category}
             </p>
             <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-white sm:text-4xl">
               {series.title}
@@ -165,17 +178,50 @@ export function SeriesInfoModal() {
           </div>
         </div>
 
-        {/* Metadata */}
-        <div className="px-6 pt-2 pb-6 sm:px-10">
-          <div className="flex flex-wrap items-center gap-3 text-xs font-medium text-neutral-300">
-            <span className="rounded border border-white/20 px-2 py-0.5 text-white">
-              {series.episodes.length} Episodes
-            </span>
-            <span>{series.tagline}</span>
+        {/* Netflix Two-Column Metadata Grid */}
+        <div className="px-6 pt-3 pb-6 sm:px-10">
+          <div className="grid gap-6 md:grid-cols-3">
+            <div className="space-y-3 md:col-span-2">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-neutral-300">
+                <span className="font-semibold text-white">
+                  {series.releaseYear}
+                </span>
+                <span className="rounded border border-white/25 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                  {series.maturityRating}
+                </span>
+                <span>{series.episodes.length} Episodes</span>
+                <span>·</span>
+                <span>{totalSeriesRuntime}</span>
+                <span className="rounded border border-white/25 px-1.5 py-0.5 text-[10px] text-neutral-200">
+                  {series.qualityTag}
+                </span>
+              </div>
+              <p className="text-sm leading-relaxed text-neutral-200">
+                {highlightedEpisode?.description || series.description}
+              </p>
+            </div>
+
+            <div className="space-y-2 text-xs text-neutral-400">
+              <p>
+                <span className="text-neutral-500">Cast: </span>
+                <span className="text-neutral-200">
+                  {series.cast.join(", ")}
+                </span>
+              </p>
+              <p>
+                <span className="text-neutral-500">Genres: </span>
+                <span className="text-neutral-200">
+                  {series.genres.join(", ")}
+                </span>
+              </p>
+              <p>
+                <span className="text-neutral-500">Audio &amp; Subtitles: </span>
+                <span className="text-neutral-200">
+                  {series.audioSubtitleInfo}
+                </span>
+              </p>
+            </div>
           </div>
-          <p className="mt-3 text-sm leading-relaxed text-neutral-300">
-            {series.description}
-          </p>
 
           {/* Episode List Header */}
           <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
@@ -215,6 +261,7 @@ export function SeriesInfoModal() {
           <div className="mt-3 max-h-[380px] divide-y divide-white/10 overflow-y-auto pr-1">
             {visibleEpisodes.map((ep, idx) => {
               const epProgress = getProgressForVideo(ep.videoId);
+              const done = isWatched(ep.videoId);
               const progressPct =
                 epProgress && epProgress.durationSeconds > 0
                   ? Math.min(
@@ -281,14 +328,25 @@ export function SeriesInfoModal() {
                       {ep.collection && <span>{ep.collection}</span>}
                       {dateLabel && <span>· {dateLabel}</span>}
                       {epProgress && (
-                        <span className="text-neutral-200">
-                          ·{" "}
-                          {formatRemainingTime(
-                            epProgress.currentTime,
-                            epProgress.durationSeconds,
-                          )}
+                        <span className="font-medium text-neutral-200">
+                          · Paused at {formatSecondsClock(epProgress.currentTime)}{" "}
+                          ({formatRemainingTime(epProgress.currentTime, epProgress.durationSeconds)},{" "}
+                          {formatLastWatchedRelative(epProgress.updatedAt)})
                         </span>
                       )}
+                      {!epProgress && done && (
+                        <span className="font-medium text-emerald-300">
+                          · Watched
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => toggleWatched(ep.videoId)}
+                        className="ml-auto inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-neutral-400 hover:bg-white/10 hover:text-white"
+                      >
+                        <Eye className="h-3 w-3" />
+                        {done ? "Watched" : "Mark watched"}
+                      </button>
                     </div>
                   </div>
                 </div>

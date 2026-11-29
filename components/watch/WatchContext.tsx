@@ -11,12 +11,14 @@ import React, {
 import {
   ALL_WATCH_EPISODES,
   WATCH_SERIES,
+  parseDurationToSeconds,
   type SeriesSlug,
   type WatchEpisode,
   type WatchSeries,
 } from "@/lib/watch/catalog";
 
 const PROGRESS_STORAGE_KEY = "h2h-watch-progress-v1";
+const WATCH_HISTORY_STORAGE_KEY = "h2h-heartflix-history-v1";
 const MY_LIST_STORAGE_KEY = "h2h-watch-mylist-v1";
 const SETTINGS_STORAGE_KEY = "h2h-watch-settings-v1";
 
@@ -25,6 +27,13 @@ export interface ContinueWatchingEntry {
   currentTime: number;
   durationSeconds: number;
   updatedAt: number;
+}
+
+export interface WatchHistoryEntry {
+  videoId: string;
+  completedAt: number;
+  watchCount: number;
+  durationSeconds: number;
 }
 
 export interface MyListEntry {
@@ -62,6 +71,11 @@ interface WatchContextValue {
     durationSeconds: number,
   ) => void;
   removeFromContinueWatching: (videoId: string) => void;
+  watchHistory: WatchHistoryEntry[];
+  isWatched: (videoId: string) => boolean;
+  markAsWatched: (videoId: string, durationSeconds?: number) => void;
+  toggleWatched: (videoId: string) => void;
+  removeFromWatchHistory: (videoId: string) => void;
   myList: MyListEntry[];
   isInMyList: (type: "series" | "episode", id: string) => boolean;
   toggleMyList: (type: "series" | "episode", id: string) => void;
@@ -101,7 +115,7 @@ function safeWriteJson(key: string, value: unknown): void {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // Ignore quota or storage restriction errors silently.
+    // Ignore storage quota errors silently.
   }
 }
 
@@ -110,6 +124,7 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
   const [continueWatching, setContinueWatching] = useState<
     ContinueWatchingEntry[]
   >([]);
+  const [watchHistory, setWatchHistory] = useState<WatchHistoryEntry[]>([]);
   const [myList, setMyList] = useState<MyListEntry[]>([]);
   const [settings, setSettings] = useState<WatchSettings>(DEFAULT_SETTINGS);
   const [activePreviewId, setActivePreviewId] = useState<string | null>(null);
@@ -117,11 +132,14 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
-  // Hydrate persisted watch state after mount to keep SSR and client aligned.
   useEffect(() => {
     const timer = window.setTimeout(() => {
       const savedProgress = safeReadJson<ContinueWatchingEntry[]>(
         PROGRESS_STORAGE_KEY,
+        [],
+      );
+      const savedHistory = safeReadJson<WatchHistoryEntry[]>(
+        WATCH_HISTORY_STORAGE_KEY,
         [],
       );
       const savedMyList = safeReadJson<MyListEntry[]>(MY_LIST_STORAGE_KEY, []);
@@ -138,9 +156,22 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
                   item &&
                   typeof item.videoId === "string" &&
                   typeof item.currentTime === "number" &&
-                  item.currentTime >= 0,
+                  item.currentTime >= 1,
               )
               .sort((a, b) => b.updatedAt - a.updatedAt)
+          : [],
+      );
+
+      setWatchHistory(
+        Array.isArray(savedHistory)
+          ? savedHistory
+              .filter(
+                (item) =>
+                  item &&
+                  typeof item.videoId === "string" &&
+                  typeof item.completedAt === "number",
+              )
+              .sort((a, b) => b.completedAt - a.completedAt)
           : [],
       );
 
@@ -175,19 +206,40 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(timer);
   }, []);
 
-  // Optionally enrich catalog with live YouTube RSS / Data API v3 metadata.
+  // Merge live YouTube RSS / Data API v3 metadata from /api/watch/catalog.
   useEffect(() => {
     let cancelled = false;
     async function loadCatalog() {
       try {
         const res = await fetch("/api/watch/catalog");
         if (!res.ok) return;
-        const data = (await res.json()) as { series?: WatchSeries[] };
-        if (!cancelled && Array.isArray(data.series) && data.series.length > 0) {
-          setSeries(data.series);
+        const data = (await res.json()) as {
+          episodesById?: Record<string, Partial<WatchEpisode>>;
+        };
+        const byId = data.episodesById;
+        if (!cancelled && byId && typeof byId === "object") {
+          setSeries(
+            WATCH_SERIES.map((s) => ({
+              ...s,
+              episodes: s.episodes.map((ep) => {
+                const extra = byId[ep.videoId];
+                if (!extra) return ep;
+                const nextDuration = extra.duration ?? ep.duration;
+                return {
+                  ...ep,
+                  publishedAt: extra.publishedAt ?? ep.publishedAt,
+                  description: extra.description ?? ep.description,
+                  duration: nextDuration,
+                  durationSeconds: extra.duration
+                    ? parseDurationToSeconds(nextDuration) || ep.durationSeconds
+                    : ep.durationSeconds,
+                };
+              }),
+            })),
+          );
         }
       } catch {
-        // Static verified catalog remains active on network failure.
+        // Static manifest remains active on offline/error.
       }
     }
     void loadCatalog();
@@ -251,6 +303,58 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     [continueWatching],
   );
 
+  const markAsWatched = useCallback(
+    (videoId: string, durationSeconds?: number) => {
+      const ep = episodeMap.get(videoId);
+      if (!ep) return;
+      const safeDuration =
+        durationSeconds && durationSeconds > 0
+          ? durationSeconds
+          : ep.durationSeconds;
+
+      setWatchHistory((prev) => {
+        const existing = prev.find((item) => item.videoId === videoId);
+        const entry: WatchHistoryEntry = {
+          videoId,
+          completedAt: Date.now(),
+          watchCount: (existing?.watchCount ?? 0) + 1,
+          durationSeconds: Math.floor(safeDuration),
+        };
+        const next = [
+          entry,
+          ...prev.filter((item) => item.videoId !== videoId),
+        ].slice(0, 60);
+        safeWriteJson(WATCH_HISTORY_STORAGE_KEY, next);
+        return next;
+      });
+    },
+    [episodeMap],
+  );
+
+  const isWatched = useCallback(
+    (videoId: string) => watchHistory.some((item) => item.videoId === videoId),
+    [watchHistory],
+  );
+
+  const removeFromWatchHistory = useCallback((videoId: string) => {
+    setWatchHistory((prev) => {
+      const next = prev.filter((item) => item.videoId !== videoId);
+      safeWriteJson(WATCH_HISTORY_STORAGE_KEY, next);
+      return next;
+    });
+  }, []);
+
+  const toggleWatched = useCallback(
+    (videoId: string) => {
+      if (isWatched(videoId)) {
+        removeFromWatchHistory(videoId);
+      } else {
+        markAsWatched(videoId);
+      }
+    },
+    [isWatched, removeFromWatchHistory, markAsWatched],
+  );
+
   const updateProgress = useCallback(
     (videoId: string, currentTime: number, durationSeconds: number) => {
       if (!episodeMap.has(videoId)) return;
@@ -259,14 +363,18 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
           ? durationSeconds
           : (episodeMap.get(videoId)?.durationSeconds ?? 0);
 
-      setContinueWatching((prev) => {
-        const ratio = safeDuration > 0 ? currentTime / safeDuration : 0;
-        let nextList: ContinueWatchingEntry[];
+      const ratio = safeDuration > 0 ? currentTime / safeDuration : 0;
+      const isCompleted = ratio >= 0.94 && currentTime > 12;
 
-        if (ratio >= 0.96 && currentTime > 15) {
-          // Completed episode: clear from Continue Watching.
+      if (isCompleted) {
+        markAsWatched(videoId, safeDuration);
+      }
+
+      setContinueWatching((prev) => {
+        let nextList: ContinueWatchingEntry[];
+        if (isCompleted) {
           nextList = prev.filter((item) => item.videoId !== videoId);
-        } else if (currentTime < 3) {
+        } else if (currentTime < 1) {
           return prev;
         } else {
           const entry: ContinueWatchingEntry = {
@@ -278,14 +386,14 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
           nextList = [
             entry,
             ...prev.filter((item) => item.videoId !== videoId),
-          ].slice(0, 24);
+          ].slice(0, 30);
         }
 
         safeWriteJson(PROGRESS_STORAGE_KEY, nextList);
         return nextList;
       });
     },
-    [episodeMap],
+    [episodeMap, markAsWatched],
   );
 
   const removeFromContinueWatching = useCallback((videoId: string) => {
@@ -343,6 +451,11 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       getProgressForVideo,
       updateProgress,
       removeFromContinueWatching,
+      watchHistory,
+      isWatched,
+      markAsWatched,
+      toggleWatched,
+      removeFromWatchHistory,
       myList,
       isInMyList,
       toggleMyList,
@@ -367,6 +480,11 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       getProgressForVideo,
       updateProgress,
       removeFromContinueWatching,
+      watchHistory,
+      isWatched,
+      markAsWatched,
+      toggleWatched,
+      removeFromWatchHistory,
       myList,
       isInMyList,
       toggleMyList,
