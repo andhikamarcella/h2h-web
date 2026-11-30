@@ -11,6 +11,7 @@ import { HoverPreviewPortal } from "@/components/watch/HoverPreviewPortal";
 import { MobilePreviewSheet } from "@/components/watch/MobilePreviewSheet";
 import { HeartflixIntro } from "@/components/watch/HeartflixIntro";
 import { NetflixBottomBar } from "@/components/watch/NetflixBottomBar";
+import { HeartflixProfilePickerWrapper } from "@/components/watch/HeartflixProfilePickerWrapper";
 import "./heartflix.css";
 
 const netflixSans = localFont({
@@ -70,6 +71,7 @@ export default function WatchLayout({
           className={`${netflixSans.variable} ${netflixDisplay.variable} heartflix-shell min-h-screen bg-[#141414] text-neutral-100 antialiased selection:bg-[#e50914] selection:text-white`}
         >
           <HeartflixIntro />
+          <HeartflixProfilePickerWrapper />
           <WatchNavigation />
           <WatchSearchOverlay />
           <HoverPreviewPortal />

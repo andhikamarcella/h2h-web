@@ -122,6 +122,8 @@ interface WatchContextValue {
   closeCastModal: () => void;
   searchOpen: boolean;
   setSearchOpen: (open: boolean) => void;
+  showProfilePicker: boolean;
+  setShowProfilePicker: (open: boolean) => void;
   hydrated: boolean;
 }
 
@@ -180,6 +182,7 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     null,
   );
   const [searchOpen, setSearchOpen] = useState(false);
+  const [showProfilePicker, setShowProfilePicker] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -637,6 +640,8 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       closeCastModal,
       searchOpen,
       setSearchOpen,
+      showProfilePicker,
+      setShowProfilePicker,
       hydrated,
     }),
     [
@@ -678,6 +683,7 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       openCastModal,
       closeCastModal,
       searchOpen,
+      showProfilePicker,
       hydrated,
     ],
   );

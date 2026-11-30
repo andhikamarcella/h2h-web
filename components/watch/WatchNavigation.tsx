@@ -40,7 +40,7 @@ const PROFILE_STORAGE_KEY = "heartflix_active_profile_v1";
 
 export function WatchNavigation() {
   const pathname = usePathname();
-  const { setSearchOpen, settings, updateSettings, myList } = useWatch();
+  const { setSearchOpen, setShowProfilePicker, settings, updateSettings, myList } = useWatch();
   const { canInstall, triggerInstall } = usePwa();
   const [scrolled, setScrolled] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -351,6 +351,16 @@ export function WatchNavigation() {
                 )}
 
                 <div className="mt-2.5 border-t border-white/10 pt-2 text-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      setShowProfilePicker(true);
+                    }}
+                    className="mb-2 w-full text-[11px] text-neutral-300 transition hover:text-white"
+                  >
+                    Switch Profile
+                  </button>
                   <Link
                     href="/"
                     onClick={() => setProfileMenuOpen(false)}
