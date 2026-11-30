@@ -17,6 +17,7 @@ import {
   ensureYouTubeIframeAPI,
   type YTPlayerInstance,
 } from "@/lib/watch/yt-api";
+import { pickRandomPreviewStart } from "@/lib/watch/hero-trailers";
 import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
 import { getWatchCastMember } from "@/lib/watch/cast";
 import { useWatch } from "./WatchContext";
@@ -60,13 +61,20 @@ export function MobilePreviewSheet() {
   }, [mobileSheetEpisode, closeMobileSheet]);
 
   const sheetVideoId = mobileSheetEpisode?.videoId;
+  const sheetDuration = mobileSheetEpisode?.durationSeconds ?? 0;
   const savedProgress = sheetVideoId
     ? getProgressForVideo(sheetVideoId)
     : undefined;
-  const startAt =
-    savedProgress && savedProgress.currentTime > 5
-      ? Math.floor(savedProgress.currentTime)
-      : 10;
+  const savedSheetTime = savedProgress?.currentTime;
+  const [startAt, setStartAt] = useState(14);
+
+  useEffect(() => {
+    if (!sheetVideoId) return;
+    const t = window.setTimeout(() => {
+      setStartAt(pickRandomPreviewStart(sheetDuration, savedSheetTime));
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [sheetVideoId, sheetDuration, savedSheetTime]);
 
   // Mount muted YouTube preview inside sheet while masking initial YT title/HUD flash.
   useEffect(() => {

@@ -12,6 +12,7 @@ export function MembersExplorer() {
   const { favoriteMembers, toggleFavoriteMember, t } = useAppState();
   const [filter, setFilter] = useState<"All" | "Vocalists" | "Dancers" | "Favorites">("All");
   const [popupMember, setPopupMember] = useState<MemberProfile | null>(null);
+  const [popupMode, setPopupMode] = useState<"portrait" | "backdrop">("portrait");
 
   useEffect(() => {
     if (!popupMember) return;
@@ -82,9 +83,26 @@ export function MembersExplorer() {
               <div
                 key={member.id}
                 style={{ animationDelay: `${idx * 55}ms` }}
-                className="glass-card animate-fade-up group flex flex-col justify-between rounded-[2rem] p-4 transition duration-300 hover:-translate-y-1.5 active:scale-[0.99]"
+                className="glass-card animate-fade-up group relative flex flex-col justify-between overflow-hidden rounded-[2rem] p-4 transition duration-300 hover:-translate-y-1.5 active:scale-[0.99]"
               >
-                <div>
+                {/* Unique member subtle ambient concept backdrop */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-32 opacity-20 transition-opacity duration-500 group-hover:opacity-35"
+                >
+                  <Image
+                    src={member.backdropUrl}
+                    alt=""
+                    fill
+                    unoptimized
+                    referrerPolicy="no-referrer"
+                    sizes="(max-width: 768px) 90vw, 25vw"
+                    className="object-cover object-top"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-b from-transparent to-white" />
+                </div>
+
+                <div className="relative z-10">
                   <div className="relative">
                     <Link href={`/members/${member.slug}`}>
                       <MemberPortraitArtwork member={member} />
@@ -92,7 +110,10 @@ export function MembersExplorer() {
 
                     <button
                       type="button"
-                      onClick={() => setPopupMember(member)}
+                      onClick={() => {
+                        setPopupMode("portrait");
+                        setPopupMember(member);
+                      }}
                       aria-label={`Full photo of ${member.name}`}
                       title={t.members.viewFullPhoto}
                       className="glass-pill absolute top-11 left-3 z-20 flex h-8 items-center gap-1 rounded-full px-2.5 text-[10px] font-bold text-[#162442] transition hover:scale-105 hover:bg-white cursor-pointer"
@@ -186,6 +207,17 @@ export function MembersExplorer() {
               </div>
 
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPopupMode((m) =>
+                      m === "portrait" ? "backdrop" : "portrait",
+                    )
+                  }
+                  className="glass-pill rounded-full px-3 py-1.5 text-[11px] font-bold text-[#162442] cursor-pointer"
+                >
+                  {popupMode === "portrait" ? "Backdrop" : "Portrait"}
+                </button>
                 <Link
                   href={`/members/${popupMember.slug}`}
                   className="glossy-btn rounded-full px-3.5 py-1.5 text-xs font-bold"
@@ -208,10 +240,15 @@ export function MembersExplorer() {
               style={{ borderColor: popupMember.accentHex }}
             >
               <Image
-                src={popupMember.portraitUrl}
-                alt={`${popupMember.name} official portrait`}
+                src={
+                  popupMode === "backdrop"
+                    ? popupMember.backdropUrl
+                    : popupMember.portraitUrl
+                }
+                alt={`${popupMember.name} official ${popupMode}`}
                 fill
                 unoptimized
+                referrerPolicy="no-referrer"
                 sizes="90vw"
                 className="object-contain"
               />

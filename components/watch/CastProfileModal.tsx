@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Play, X } from "lucide-react";
 import { getWatchCastMember } from "@/lib/watch/cast";
@@ -10,10 +10,16 @@ import { HeartflixLogo } from "./HeartflixLogo";
 
 export function CastProfileModal() {
   const { activeCastMemberId, closeCastModal, episodes } = useWatch();
+  const [backdropIdx, setBackdropIdx] = useState(0);
 
   const member = activeCastMemberId
     ? getWatchCastMember(activeCastMemberId)
     : undefined;
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setBackdropIdx(0), 0);
+    return () => window.clearTimeout(t);
+  }, [activeCastMemberId]);
 
   useEffect(() => {
     if (!member) return;
@@ -69,22 +75,50 @@ export function CastProfileModal() {
           <X className="h-5 w-5" />
         </button>
 
-        {/* Backdrop Photo from Hearts2Hearts/Gallery */}
-        <div className="relative h-56 w-full overflow-hidden bg-black sm:h-72">
-          <img
-            src={member.fandomBackdropUrl}
-            referrerPolicy="no-referrer"
-            onError={(e) => {
-              if (e.currentTarget.src !== member.fandomPortraitUrl) {
-                e.currentTarget.src = member.fandomPortraitUrl;
-              } else if (e.currentTarget.src !== member.portraitUrl) {
-                e.currentTarget.src = member.portraitUrl;
-              }
-            }}
-            alt={`${member.fandomGalleryLabel} · ${member.name}`}
-            className="h-full w-full object-cover object-[50%_22%]"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#181818] via-[#181818]/50 to-black/30" />
+        {/* Unique Member Solo Concept Backdrop Photo + Era Switcher */}
+        <div className="relative h-60 w-full overflow-hidden bg-black sm:h-80">
+          {(() => {
+            const activeBg = member.eraBackdrops[backdropIdx] ?? {
+              label: member.fandomGalleryLabel,
+              url: member.fandomBackdropUrl,
+            };
+            return (
+              <img
+                key={activeBg.url}
+                src={activeBg.url}
+                referrerPolicy="no-referrer"
+                onError={(e) => {
+                  if (e.currentTarget.src !== member.fandomPortraitUrl) {
+                    e.currentTarget.src = member.fandomPortraitUrl;
+                  } else if (e.currentTarget.src !== member.officialPortraitUrl) {
+                    e.currentTarget.src = member.officialPortraitUrl;
+                  }
+                }}
+                alt={`${activeBg.label} · ${member.name}`}
+                className="h-full w-full object-cover object-[50%_20%] transition-all duration-500"
+              />
+            );
+          })()}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#181818] via-[#181818]/45 to-black/30" />
+
+          {member.eraBackdrops.length > 1 && (
+            <div className="absolute top-3 left-3 z-30 flex flex-wrap gap-1.5 sm:top-4 sm:left-4">
+              {member.eraBackdrops.map((opt, idx) => (
+                <button
+                  key={opt.url}
+                  type="button"
+                  onClick={() => setBackdropIdx(idx)}
+                  className={`rounded-xs px-2 py-1 text-[10px] font-semibold tracking-wide backdrop-blur-sm transition cursor-pointer ${
+                    idx === backdropIdx
+                      ? "bg-[#e50914] text-white shadow"
+                      : "bg-black/65 text-neutral-200 hover:bg-black/90"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Overlapping Member Portrait + Netflix Bold Cast Identity */}

@@ -10,17 +10,22 @@ import React, {
 } from "react";
 import {
   ALL_WATCH_EPISODES,
+  INITIAL_WATCH_SHORTS,
+  RECENTLY_ADDED_VIDEO_IDS,
   WATCH_SERIES,
   parseDurationToSeconds,
+  sortEpisodesNumerically,
   type SeriesSlug,
   type WatchEpisode,
   type WatchSeries,
+  type WatchShort,
 } from "@/lib/watch/catalog";
 
 const PROGRESS_STORAGE_KEY = "h2h-watch-progress-v1";
 const WATCH_HISTORY_STORAGE_KEY = "h2h-heartflix-history-v1";
 const MY_LIST_STORAGE_KEY = "h2h-watch-mylist-v1";
 const SETTINGS_STORAGE_KEY = "h2h-watch-settings-v1";
+const LIKED_SHORTS_STORAGE_KEY = "h2h-watch-liked-shorts-v1";
 
 export interface ContinueWatchingEntry {
   videoId: string;
@@ -70,6 +75,13 @@ export interface HoverPreviewState {
 interface WatchContextValue {
   series: WatchSeries[];
   episodes: WatchEpisode[];
+  shorts: WatchShort[];
+  recentlyAddedIds: string[];
+  catalogSyncedAt: string | null;
+  refreshCatalog: (force?: boolean) => Promise<void>;
+  likedShorts: string[];
+  isShortLiked: (videoId: string) => boolean;
+  toggleShortLike: (videoId: string) => void;
   getSeries: (slug: string) => WatchSeries | undefined;
   getEpisode: (videoId: string) => WatchEpisode | undefined;
   getAdjacent: (videoId: string) => {
@@ -145,6 +157,12 @@ function safeWriteJson(key: string, value: unknown): void {
 
 export function WatchProvider({ children }: { children: React.ReactNode }) {
   const [series, setSeries] = useState<WatchSeries[]>(WATCH_SERIES);
+  const [shorts, setShorts] = useState<WatchShort[]>(INITIAL_WATCH_SHORTS);
+  const [recentlyAddedIds, setRecentlyAddedIds] = useState<string[]>(
+    RECENTLY_ADDED_VIDEO_IDS,
+  );
+  const [catalogSyncedAt, setCatalogSyncedAt] = useState<string | null>(null);
+  const [likedShorts, setLikedShorts] = useState<string[]>([]);
   const [continueWatching, setContinueWatching] = useState<
     ContinueWatchingEntry[]
   >([]);
@@ -175,10 +193,19 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
         [],
       );
       const savedMyList = safeReadJson<MyListEntry[]>(MY_LIST_STORAGE_KEY, []);
+      const savedLikedShorts = safeReadJson<string[]>(
+        LIKED_SHORTS_STORAGE_KEY,
+        [],
+      );
       const savedSettings = safeReadJson<Partial<WatchSettings>>(
         SETTINGS_STORAGE_KEY,
         {},
       );
+      if (Array.isArray(savedLikedShorts)) {
+        setLikedShorts(
+          savedLikedShorts.filter((id) => typeof id === "string"),
+        );
+      }
 
       setContinueWatching(
         Array.isArray(savedProgress)
@@ -246,47 +273,99 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(timer);
   }, []);
 
-  // Merge live YouTube RSS / Data API v3 metadata from /api/watch/catalog.
-  useEffect(() => {
-    let cancelled = false;
-    async function loadCatalog() {
-      try {
-        const res = await fetch("/api/watch/catalog");
-        if (!res.ok) return;
-        const data = (await res.json()) as {
-          episodesById?: Record<string, Partial<WatchEpisode>>;
-        };
-        const byId = data.episodesById;
-        if (!cancelled && byId && typeof byId === "object") {
-          setSeries(
-            WATCH_SERIES.map((s) => ({
-              ...s,
-              episodes: s.episodes.map((ep) => {
-                const extra = byId[ep.videoId];
-                if (!extra) return ep;
-                const nextDuration = extra.duration ?? ep.duration;
-                return {
-                  ...ep,
-                  publishedAt: extra.publishedAt ?? ep.publishedAt,
-                  description: extra.description ?? ep.description,
-                  duration: nextDuration,
-                  durationSeconds: extra.duration
-                    ? parseDurationToSeconds(nextDuration) || ep.durationSeconds
-                    : ep.durationSeconds,
-                };
-              }),
-            })),
+  const refreshCatalog = useCallback(async (force = false) => {
+    try {
+      const res = await fetch(
+        `/api/watch/catalog${force ? "?refresh=1" : ""}`,
+        force ? { cache: "no-store" } : undefined,
+      );
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        fetchedAt?: string;
+        episodesById?: Record<string, Partial<WatchEpisode>>;
+        newEpisodes?: WatchEpisode[];
+        recentlyAddedIds?: string[];
+        shorts?: WatchShort[];
+      };
+
+      const byId = data.episodesById ?? {};
+      const discovered = Array.isArray(data.newEpisodes) ? data.newEpisodes : [];
+
+      setSeries(
+        WATCH_SERIES.map((s) => {
+          const enrichedBase = s.episodes.map((ep) => {
+            const extra = byId[ep.videoId];
+            if (!extra) return ep;
+            const nextDuration = extra.duration ?? ep.duration;
+            return {
+              ...ep,
+              publishedAt: extra.publishedAt ?? ep.publishedAt,
+              description: extra.description ?? ep.description,
+              duration: nextDuration,
+              durationSeconds: extra.duration
+                ? parseDurationToSeconds(nextDuration) || ep.durationSeconds
+                : ep.durationSeconds,
+            };
+          });
+
+          const existingIds = new Set(enrichedBase.map((e) => e.videoId));
+          const extraForSeries = discovered.filter(
+            (ep) => ep.seriesSlug === s.slug && !existingIds.has(ep.videoId),
           );
-        }
-      } catch {
-        // Static manifest remains active on offline/error.
+
+          if (extraForSeries.length === 0) {
+            return { ...s, episodes: enrichedBase };
+          }
+
+          const isNumbered =
+            s.slug === "hearts-chase" ||
+            s.slug === "two-three-h2h" ||
+            s.slug === "s2cret-diary" ||
+            s.slug === "crunchy-hearts";
+
+          const merged = isNumbered
+            ? sortEpisodesNumerically([...enrichedBase, ...extraForSeries], "asc")
+            : [...extraForSeries, ...enrichedBase];
+
+          const latestId =
+            isNumbered
+              ? merged[merged.length - 1]?.videoId
+              : extraForSeries[0]?.videoId;
+
+          return {
+            ...s,
+            heroVideoId: latestId ?? s.heroVideoId,
+            episodes: merged,
+          };
+        }),
+      );
+
+      if (
+        Array.isArray(data.recentlyAddedIds) &&
+        data.recentlyAddedIds.length > 0
+      ) {
+        setRecentlyAddedIds(data.recentlyAddedIds);
       }
+
+      if (Array.isArray(data.shorts) && data.shorts.length > 0) {
+        setShorts(data.shorts);
+      }
+
+      if (data.fetchedAt) {
+        setCatalogSyncedAt(data.fetchedAt);
+      }
+    } catch {
+      // Static manifest remains active on offline/error.
     }
-    void loadCatalog();
-    return () => {
-      cancelled = true;
-    };
   }, []);
+
+  // Merge live YouTube RSS / Shorts / Data API v3 catalog on mount.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void refreshCatalog(false);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [refreshCatalog]);
 
   const episodes = useMemo(() => {
     if (series === WATCH_SERIES) return ALL_WATCH_EPISODES;
@@ -461,6 +540,21 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const isShortLiked = useCallback(
+    (videoId: string) => likedShorts.includes(videoId),
+    [likedShorts],
+  );
+
+  const toggleShortLike = useCallback((videoId: string) => {
+    setLikedShorts((prev) => {
+      const next = prev.includes(videoId)
+        ? prev.filter((id) => id !== videoId)
+        : [videoId, ...prev];
+      safeWriteJson(LIKED_SHORTS_STORAGE_KEY, next);
+      return next;
+    });
+  }, []);
+
   const updateSettings = useCallback((partial: Partial<WatchSettings>) => {
     setSettings((prev) => {
       const next = { ...prev, ...partial };
@@ -504,6 +598,13 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     () => ({
       series,
       episodes,
+      shorts,
+      recentlyAddedIds,
+      catalogSyncedAt,
+      refreshCatalog,
+      likedShorts,
+      isShortLiked,
+      toggleShortLike,
       getSeries,
       getEpisode,
       getAdjacent,
@@ -541,6 +642,13 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     [
       series,
       episodes,
+      shorts,
+      recentlyAddedIds,
+      catalogSyncedAt,
+      refreshCatalog,
+      likedShorts,
+      isShortLiked,
+      toggleShortLike,
       getSeries,
       getEpisode,
       getAdjacent,

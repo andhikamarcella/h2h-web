@@ -1,18 +1,43 @@
 "use client";
 
-import React, { useState } from "react";
-import { ExternalLink, Maximize2, Minimize2, Play, Tv } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { ExternalLink, Flame, Maximize2, Minimize2, Play, Tv } from "lucide-react";
 import { DISCOGRAPHY } from "@/lib/data/discography";
 import { OFFICIAL_DESTINATIONS } from "@/lib/data/socials";
+import type { LiveUpdateItem } from "@/app/api/updates/route";
 
-type MediaPlatform = "youtube" | "tiktok" | "instagram" | "weverse";
+type MediaPlatform = "youtube" | "shorts" | "tiktok" | "instagram" | "weverse";
 
 export function FramedMediaPlayer() {
   const [platform, setPlatform] = useState<MediaPlatform>("youtube");
   const [selectedVideoIdx, setSelectedVideoIdx] = useState(1); // Lemon Tang default
   const [fullscreen, setFullscreen] = useState(false);
+  const [liveShorts, setLiveShorts] = useState<LiveUpdateItem[]>([]);
+  const [activeShortIdx, setActiveShortIdx] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    async function loadLiveShorts() {
+      try {
+        const res = await fetch("/api/updates");
+        if (!res.ok) return;
+        const json = (await res.json()) as { liveShorts?: LiveUpdateItem[] };
+        if (active && Array.isArray(json.liveShorts)) {
+          setLiveShorts(json.liveShorts);
+        }
+      } catch {
+        // Fallback gracefully if offline.
+      }
+    }
+    void loadLiveShorts();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const selectedAlbum = DISCOGRAPHY[selectedVideoIdx] ?? DISCOGRAPHY[0];
+  const activeShort = liveShorts[activeShortIdx];
 
   const logoById = Object.fromEntries(
     OFFICIAL_DESTINATIONS.map((d) => [d.id, d.logoUrl])
@@ -20,6 +45,7 @@ export function FramedMediaPlayer() {
 
   const platformTabs: { id: MediaPlatform; label: string; color: string; logo: string }[] = [
     { id: "youtube", label: "YouTube MV", color: "from-rose-400 to-red-500", logo: logoById.youtube },
+    { id: "shorts", label: "Live Shorts", color: "from-pink-500 to-rose-500", logo: logoById.youtube },
     { id: "tiktok", label: "TikTok", color: "from-cyan-400 to-pink-500", logo: logoById.tiktok },
     { id: "instagram", label: "Instagram", color: "from-pink-400 to-amber-300", logo: logoById.instagram },
     { id: "weverse", label: "Weverse", color: "from-emerald-400 to-teal-500", logo: logoById.weverse },
@@ -42,7 +68,7 @@ export function FramedMediaPlayer() {
               H2H AERO MEDIA DECK
             </p>
             <p className="font-mono text-[10px] font-semibold text-sky-600">
-              LEMON TANG EDITION · MULTI-PLATFORM VIEWER
+              LIVE YOUTUBE SHORTS · MULTI-PLATFORM VIEWER
             </p>
           </div>
         </div>
@@ -123,6 +149,100 @@ export function FramedMediaPlayer() {
                 Open on YouTube <ExternalLink className="h-3 w-3" />
               </a>
             </div>
+          </div>
+        )}
+
+        {platform === "shorts" && (
+          <div className="p-4 sm:p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Flame className="h-4 w-4 text-rose-500" />
+                <p className="font-display text-base font-bold text-[#162442]">
+                  Latest @hearts2hearts.official Shorts
+                </p>
+              </div>
+              <Link
+                href={activeShort?.videoId ? `/watch/shorts?v=${activeShort.videoId}` : "/watch/shorts"}
+                className="glossy-pink-btn inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold"
+              >
+                <Play className="h-3 w-3 fill-white" />
+                Open Heartflix Shorts
+              </Link>
+            </div>
+
+            {activeShort?.videoId ? (
+              <div className="grid items-center gap-5 md:grid-cols-12">
+                <div className="mx-auto w-full max-w-[260px] md:col-span-5">
+                  <div className="aspect-[9/16] w-full overflow-hidden rounded-2xl border-2 border-white bg-black shadow-lg">
+                    <iframe
+                      key={activeShort.videoId}
+                      src={`https://www.youtube-nocookie.com/embed/${activeShort.videoId}?rel=0&playsinline=1`}
+                      title={activeShort.title}
+                      className="h-full w-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-3 md:col-span-7">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-full bg-rose-100 px-3 py-0.5 text-[11px] font-extrabold text-rose-700">
+                      LIVE SHORT · {activeShort.publishedAt.slice(0, 10)}
+                    </span>
+                    {activeShort.viewCountText && (
+                      <span className="font-mono text-xs font-bold text-slate-600">
+                        {activeShort.viewCountText}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-[#162442]">
+                    {activeShort.title}
+                  </h3>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {liveShorts.slice(0, 6).map((sh, i) => (
+                      <button
+                        key={sh.id}
+                        type="button"
+                        onClick={() => setActiveShortIdx(i)}
+                        className={`flex flex-col rounded-2xl border p-2 text-left transition cursor-pointer ${
+                          i === activeShortIdx
+                            ? "border-rose-400 bg-rose-50/90 shadow-sm"
+                            : "border-white bg-white/80 hover:bg-white"
+                        }`}
+                      >
+                        <span className="text-[10px] font-extrabold text-rose-600">
+                          {sh.publishedAt.slice(0, 10)}
+                        </span>
+                        <span className="mt-0.5 line-clamp-2 text-xs font-bold text-[#162442]">
+                          {sh.title.replace(/#\S+/g, "").trim() || sh.title}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Link
+                      href={`/watch/shorts?v=${activeShort.videoId}`}
+                      className="glossy-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold"
+                    >
+                      Stream Fullscreen in Heartflix Shorts
+                    </Link>
+                    <a
+                      href={activeShort.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="glass-pill inline-flex items-center gap-1 rounded-full px-4 py-2 text-xs font-bold text-sky-700"
+                    >
+                      Open on YouTube <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="py-12 text-center text-sm text-slate-600">
+                Loading live YouTube Shorts...
+              </p>
+            )}
           </div>
         )}
 

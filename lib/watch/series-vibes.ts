@@ -76,9 +76,9 @@ export const SERIES_VIBES: Record<SeriesSlug, SeriesVibeMeta> = {
       {
         label: "Classroom Snack Raid",
         emoji: "🏫",
-        videoId: "Dl23K3PGiI4",
-        startSeconds: 35,
-        quips: "Hiding snacks behind textbooks like pros.",
+        videoId: "pw83vg3mW-4",
+        startSeconds: 42,
+        quips: "Fruit mochi chaos & Red Light Green Light classroom mayhem.",
       },
     ],
   },
@@ -190,6 +190,32 @@ export const SERIES_VIBES: Record<SeriesSlug, SeriesVibeMeta> = {
         videoId: "7bkcfXCRLrY",
         startSeconds: 22,
         quips: "POV: You're tagging along on vacation.",
+      },
+    ],
+  },
+  "stages-specials": {
+    moodPill: "Stage Presence Max",
+    funnyHook:
+      "Eight sharp silhouettes nailing award-show dance breaks and cinematic music videos—then laughing between takes.",
+    cuteReactions: [
+      { emoji: "🔥", label: "Iconic" },
+      { emoji: "💃", label: "Crisp!" },
+      { emoji: "🍋", label: "Refreshing" },
+    ],
+    funMoments: [
+      {
+        label: "2026 MAMA Dance Break",
+        emoji: "🏆",
+        videoId: "XKo65ZqapTU",
+        startSeconds: 58,
+        quips: "Synced footwork before sweeping the MAMA stage.",
+      },
+      {
+        label: "XOXO, GOS2IP GIRL",
+        emoji: "💌",
+        videoId: "EwZosfbK5Ec",
+        startSeconds: 48,
+        quips: "Pure chaos masked as teen-drama perfection.",
       },
     ],
   },

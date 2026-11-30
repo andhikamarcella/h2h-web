@@ -11,6 +11,7 @@ const NAV_LINKS = [
   { href: "/watch", label: "Home", exact: true },
   { href: "/watch/series", label: "Series", exact: false },
   { href: "/watch/episodes", label: "Episodes", exact: true },
+  { href: "/watch/shorts", label: "Shorts", exact: false },
   {
     href: "/watch/series/solo-unit-vlogs",
     label: "Vlogs",
@@ -27,7 +28,9 @@ export function WatchNavigation() {
   const [prefsOpen, setPrefsOpen] = useState(false);
   const prefsRef = useRef<HTMLDivElement | null>(null);
 
-  const isPlayerRoute = pathname.startsWith("/watch/player/");
+  const isFullscreenRoute =
+    pathname.startsWith("/watch/player/") ||
+    pathname.startsWith("/watch/shorts");
 
   useEffect(() => {
     const onScroll = () => {
@@ -50,7 +53,7 @@ export function WatchNavigation() {
     return () => document.removeEventListener("mousedown", onClickOutside);
   }, [prefsOpen]);
 
-  if (isPlayerRoute) {
+  if (isFullscreenRoute) {
     return null;
   }
 

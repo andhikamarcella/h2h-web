@@ -4,7 +4,8 @@ export type SeriesSlug =
   | "s2cret-diary"
   | "crunchy-hearts"
   | "bh2nd"
-  | "solo-unit-vlogs";
+  | "solo-unit-vlogs"
+  | "stages-specials";
 
 export interface WatchEpisode {
   videoId: string;
@@ -23,11 +24,27 @@ export interface WatchEpisode {
   youtubeUrl: string;
 }
 
+export interface WatchShort {
+  videoId: string;
+  title: string;
+  publishedAt?: string;
+  viewCountText?: string;
+  members: string[];
+  thumbnailPortrait: string;
+  thumbnailFallback: string;
+  youtubeUrl: string;
+}
+
 export interface WatchSeries {
   slug: SeriesSlug;
   title: string;
   nativeTitle?: string;
-  category: "Variety" | "Reality & Travel" | "Docu-Behind" | "Member Vlogs";
+  category:
+    | "Variety"
+    | "Reality & Travel"
+    | "Docu-Behind"
+    | "Member Vlogs"
+    | "Stages & Specials";
   releaseYear: string;
   maturityRating: string;
   qualityTag: "HD";
@@ -54,23 +71,23 @@ export function parseDurationToSeconds(duration: string): number {
   return 0;
 }
 
-function extractEpisodeNumber(title: string): number | undefined {
+export function extractEpisodeNumber(title: string): number | undefined {
   const match = title.match(/(?:EP\.?\s*|#)(\d+)/i);
   if (!match?.[1]) return undefined;
   const num = Number(match[1]);
   return Number.isNaN(num) ? undefined : num;
 }
 
-function detectMembers(title: string): string[] {
+export function detectMembers(title: string): string[] {
   const map: [string, RegExp][] = [
     ["JIWOO", /jiwoo|지우/i],
     ["CARMEN", /carmen|카르멘|르멘/i],
     ["YUHA", /yuha|유하/i],
     ["STELLA", /stella|스텔라|텔라/i],
     ["JUUN", /juun|주은|준/i],
-    ["A-NA", /a-?na|에이나/i],
+    ["A-NA", /a[-_ ]?na|에이나/i],
     ["IAN", /\bian\b|이안/i],
-    ["YE-ON", /ye-?on|예온/i],
+    ["YE-ON", /ye[-_ ]?on|예온/i],
   ];
   return map.filter(([, re]) => re.test(title)).map(([name]) => name);
 }
@@ -158,6 +175,7 @@ const TWO_THREE_H2H_RAW: RawVideoSeed[] = [
   { videoId: "s6V262NBfhg", title: "오디세이를 이을 새로운 신화🏛️ 누가 가장 아름다운 신이지?! ˗ˏˋ 숭프로디테 등장ˎˊ˗ 하리스로마신화🏹 | 둘셋하투하 EP.6", duration: "35:54", episodeNumber: 6 },
   { videoId: "CjQkg-CQGKY", title: "나 이러면 다 먹어 진짜!!! 절제력 0 배신력 100 배고픈 신들의 처절한 의리 게임🍴하리스로마신화🏹 | 둘셋하투하 EP.7", duration: "25:29", episodeNumber: 7 },
   { videoId: "Dl23K3PGiI4", title: "이안이 혓바닥이 왜…그래?👅 충격! 수업 중 몰래 두쫀 먹는 학생들이 있다? 나를 맞혀봐부터 선생님 몰래 간식 먹기까지! 🏫수능 특집🏫 대환장 배꼽빠지高 | 둘셋하투하 EP.8", duration: "45:36", episodeNumber: 8, publishedAt: "2026-11-23T11:00:07Z" },
+  { videoId: "pw83vg3mW-4", title: "떡이 왜 이렇게 커? 🗣️야 너나 잘해!!! 우당탕탕 교실 대소동! 릴레이 과일 찹쌀떡 & 무궁화꽃이 피었습니다 🏫수능 특집🏫 대환장 배꼽빠지高 | 둘셋하투하 EP.9", duration: "32:46", episodeNumber: 9, publishedAt: "2026-11-30T11:00:00Z" },
 ];
 
 const S2CRET_DIARY_RAW: RawVideoSeed[] = [
@@ -200,6 +218,7 @@ const BH2ND_DAILY_RAW: RawVideoSeed[] = [
   { videoId: "NIVIoNmurJs", title: "저를 딸로 받아주신다고요?(σ̴̶̷ ̫σ̴̶̷ )✧ | Hearts2Hearts 하츠투하츠 ‘ICONIC HEART’ Promotion Event in Japan BH2ND #4", duration: "23:05", collection: "Daily BH2ND" },
   { videoId: "OSs7tSLzIRY", title: "우리 연기 안 되겠는데…? (´•ω•`; ) | Hearts2Hearts 하츠투하츠 ‘ICONIC HEART’ Promotion Event in Japan BH2ND #3", duration: "23:13", collection: "Daily BH2ND" },
   { videoId: "644Cy2a1apA", title: "나에게 이런 동생이? 부럽죠?! ദ്ദി ˉ͈̀꒳ˉ͈́ ) | Hearts2Hearts 하츠투하츠 'ICONIC HEART' Music Show BH2ND", duration: "20:28", collection: "Daily BH2ND" },
+  { videoId: "kimbXiJZSzc", title: "2027 Hearts2Hearts SEASON’S GREETINGS BEHIND", duration: "19:03", collection: "Daily BH2ND", publishedAt: "2026-10-16T11:00:00Z" },
   { videoId: "YkSmzyw2V7w", title: "안녕하세요 2학년 3반 김다현이라고 합니다아~ l 2026 KM Chart Awards & K-WORLD DREAM AWARDS BH2ND", duration: "19:29", collection: "Daily BH2ND" },
   { videoId: "oHo5QbqTEgI", title: "이안의 챗GPT와 통화를 시켜드리도록 하겠습니다ᯓ★ | Hearts2Hearts 하츠투하츠 2026 TMElive International Music Awards BH2ND", duration: "20:15", collection: "Daily BH2ND" },
   { videoId: "Lh2_HZSj8vs", title: "시구식 무대를 하러 도쿄돔에 왔습니다!(ᵔᗜᵔ)✧* | Hearts2Hearts 하츠투하츠 ‘ICONIC HEART’ Promotion Event in Japan BH2ND #2", duration: "32:37", collection: "Daily BH2ND" },
@@ -319,6 +338,26 @@ const VLOGS_RAW: RawVideoSeed[] = [
   { videoId: "r8dz803XitI", title: "휴일 셋로그! 오늘 쉬는 날이거든요~🏨 | 가족들과 영상 통화 ・ 캐리어 아이템 소개 ・ 말랑이 ASMR ・ 밤새 수다 | 하투하의 휴일 셋로그🎥", duration: "29:31", collection: "Channel Vlogs" },
 ];
 
+const STAGES_SPECIALS_RAW: RawVideoSeed[] = [
+  { videoId: "EwZosfbK5Ec", title: "XOXO, GOS2IP GIRL", duration: "38:51", collection: "Specials & Presents", publishedAt: "2026-11-05T11:00:00Z" },
+  { videoId: "XKo65ZqapTU", title: "Hearts2Hearts 하츠투하츠 'Intro + ICONIC HEART + Dance Break (2026 MAMA Ver.)' Performance Practice", duration: "3:06", collection: "Performances & Choreography", publishedAt: "2026-11-20T11:00:00Z" },
+  { videoId: "9KPXhIiRn2U", title: "[#2026MAMA] Hearts2Hearts - ICONIC HEART (Korean Ver.) + RUDE! (MAMA Ver.) | Mnet 261120 방송", duration: "6:28", collection: "Performances & Choreography", publishedAt: "2026-11-20T15:00:00Z" },
+  { videoId: "7HgHpGrUJB8", title: "Hearts2Hearts 하츠투하츠 'Intro + 15-LOVE + Dance Break (2026 MMA Ver.)' Performance Practice", duration: "4:00", collection: "Performances & Choreography", publishedAt: "2026-11-14T11:00:00Z" },
+  { videoId: "DK_dr_n2rM4", title: "Hearts2Hearts 하츠투하츠 'ICONIC HEART (Korean Ver.)' MV", duration: "3:24", collection: "Music Video", publishedAt: "2026-10-18T09:00:00Z" },
+  { videoId: "lu9GinsuyUQ", title: "Hearts2Hearts 하츠투하츠 'Next Chapter' MV", duration: "2:59", collection: "Music Video", publishedAt: "2026-10-16T09:00:00Z" },
+  { videoId: "gNUMxMuxH20", title: "Hearts2Hearts 하츠투하츠 'Moonride' MV", duration: "3:14", collection: "Music Video", publishedAt: "2026-09-09T09:00:00Z" },
+  { videoId: "-qQvf7517Hw", title: "Hearts2Hearts 하츠투하츠 '15-LOVE' Dance Practice", duration: "2:46", collection: "Performances & Choreography", publishedAt: "2026-08-30T11:00:00Z" },
+  { videoId: "An0vA4ZLqkk", title: "Hearts2Hearts 하츠투하츠 'ICONIC HEART' Dance Practice", duration: "3:26", collection: "Performances & Choreography", publishedAt: "2026-08-13T11:00:00Z" },
+  { videoId: "chl0R8C4NJ8", title: "Hearts2Hearts 하츠투하츠 'ICONIC HEART' MV", duration: "3:53", collection: "Music Video", publishedAt: "2026-08-11T09:00:00Z" },
+  { videoId: "Mp6phSXWv-U", title: "Hearts2Hearts 하츠투하츠 'Lemon Tang' Dance Practice", duration: "2:56", collection: "Performances & Choreography", publishedAt: "2026-06-23T11:00:00Z" },
+  { videoId: "1VqxWNwgf5Q", title: "Hearts2Hearts 하츠투하츠 'Lemon Tang' MV", duration: "3:21", collection: "Music Video", publishedAt: "2026-06-22T09:00:00Z" },
+  { videoId: "RXQCY_zxz-E", title: "Hearts2Hearts 하츠투하츠 'RUDE!' Dance Practice", duration: "3:32", collection: "Performances & Choreography", publishedAt: "2026-02-24T11:00:00Z" },
+  { videoId: "F7sGJVUrkjQ", title: "Hearts2Hearts 하츠투하츠 'RUDE!' MV", duration: "3:36", collection: "Music Video", publishedAt: "2026-02-20T09:00:00Z" },
+  { videoId: "Ur7aK4FvK-U", title: "Hearts2Hearts 하츠투하츠 'FOCUS' MV", duration: "3:09", collection: "Music Video", publishedAt: "2025-10-20T09:00:00Z" },
+  { videoId: "ufwB9Uja_wM", title: "Hearts2Hearts 하츠투하츠 'Pretty Please' MV", duration: "3:43", collection: "Music Video", publishedAt: "2025-09-24T09:00:00Z" },
+  { videoId: "n7kFRxFIPrI", title: "Hearts2Hearts 하츠투하츠 'STYLE' MV", duration: "3:44", collection: "Music Video", publishedAt: "2025-06-18T09:00:00Z" },
+];
+
 const ALL_EIGHT_MEMBERS = [
   "JIWOO",
   "CARMEN",
@@ -365,7 +404,7 @@ export const WATCH_SERIES: WatchSeries[] = [
     description:
       "Beginning from the EP.0 planning meeting, Two Three H2H follows all eight members through 1-night-2-day trips, ICONIC POWER RACE name-tag battles, mythology games, and school specials.",
     playlistIds: [{ label: "둘셋하투하", id: "PLHhitGId-8_96Mutvd_sIurOZ9ueBrL-3" }],
-    heroVideoId: "Dl23K3PGiI4",
+    heroVideoId: "pw83vg3mW-4",
     accentColor: "#E50914",
     episodes: sortEpisodesNumerically(buildEpisodes("two-three-h2h", "Two Three H2H (둘셋하투하)", TWO_THREE_H2H_RAW), "asc"),
   },
@@ -451,34 +490,181 @@ export const WATCH_SERIES: WatchSeries[] = [
     accentColor: "#E50914",
     episodes: buildEpisodes("solo-unit-vlogs", "Solo & Unit Member Vlogs", VLOGS_RAW),
   },
+  {
+    slug: "stages-specials",
+    title: "Stages, MVs & Specials",
+    nativeTitle: "퍼포먼스 & 스페셜",
+    category: "Stages & Specials",
+    releaseYear: "2025–2026",
+    maturityRating: "ALL",
+    qualityTag: "HD",
+    genres: ["Music Videos", "Dance Practices", "Award Show Stages"],
+    audioSubtitleInfo: "Korean · Japanese · Official Audio",
+    cast: ALL_EIGHT_MEMBERS,
+    tagline: "Official music videos, MAMA & MMA dance practices, and Hearts2Hearts special films.",
+    description:
+      "From 'Next Chapter', 'ICONIC HEART', and 'Lemon Tang' music videos to 2026 MAMA & MMA award-stage choreography practices and special variety films like XOXO, GOS2IP GIRL.",
+    playlistIds: [
+      { label: "Performances & Choreography", id: "PLHhitGId-8__Axy6uacn8BCbYjaXANXvS" },
+      { label: "Music Video", id: "PLHhitGId-8_-sCicpHzfnttPCOEId8IY_" },
+    ],
+    heroVideoId: "XKo65ZqapTU",
+    accentColor: "#E50914",
+    episodes: buildEpisodes("stages-specials", "Stages, MVs & Specials", STAGES_SPECIALS_RAW),
+  },
 ];
 
 export const ALL_WATCH_EPISODES: WatchEpisode[] = WATCH_SERIES.flatMap((s) => s.episodes);
 
+export const INITIAL_WATCH_SHORTS: WatchShort[] = [
+  {
+    videoId: "Go_sDOGHseI",
+    title: "1 더하기 1은? #Hearts2Hearts #하츠투하츠 #H2H #A_NA #IAN",
+    publishedAt: "2026-11-30T10:00:00Z",
+    viewCountText: "49K views",
+    members: ["A-NA", "IAN"],
+    thumbnailPortrait: "https://i.ytimg.com/vi/Go_sDOGHseI/oar2.jpg",
+    thumbnailFallback: "https://i.ytimg.com/vi/Go_sDOGHseI/hq720.jpg",
+    youtubeUrl: "https://www.youtube.com/shorts/Go_sDOGHseI",
+  },
+  {
+    videoId: "fBXu9uERsHY",
+    title: "뿌리지마앙 #Hearts2Hearts #하츠투하츠 #CARMEN #JIWOO #YUHA",
+    publishedAt: "2026-11-29T10:00:00Z",
+    viewCountText: "280K views",
+    members: ["JIWOO", "CARMEN", "YUHA"],
+    thumbnailPortrait: "https://i.ytimg.com/vi/fBXu9uERsHY/oar2.jpg",
+    thumbnailFallback: "https://i.ytimg.com/vi/fBXu9uERsHY/hq720.jpg",
+    youtubeUrl: "https://www.youtube.com/shorts/fBXu9uERsHY",
+  },
+  {
+    videoId: "dpbw2HRgO4M",
+    title: "미안이제곶감라고하면단감?지금이게몇시야홍시야연시야괜찮으세요손? #YUHA #YE_ON",
+    publishedAt: "2026-11-28T10:00:00Z",
+    viewCountText: "725K views",
+    members: ["YUHA", "YE-ON"],
+    thumbnailPortrait: "https://i.ytimg.com/vi/dpbw2HRgO4M/oar2.jpg",
+    thumbnailFallback: "https://i.ytimg.com/vi/dpbw2HRgO4M/hq720.jpg",
+    youtubeUrl: "https://www.youtube.com/shorts/dpbw2HRgO4M",
+  },
+  {
+    videoId: "MKD3h-sTkQg",
+    title: "맞지 #Hearts2Hearts #하츠투하츠 #H2H #IAN #이안",
+    publishedAt: "2026-11-27T10:00:00Z",
+    viewCountText: "279K views",
+    members: ["IAN"],
+    thumbnailPortrait: "https://i.ytimg.com/vi/MKD3h-sTkQg/oar2.jpg",
+    thumbnailFallback: "https://i.ytimg.com/vi/MKD3h-sTkQg/hq720.jpg",
+    youtubeUrl: "https://www.youtube.com/shorts/MKD3h-sTkQg",
+  },
+  {
+    videoId: "RIZMBX8F07A",
+    title: "너랑ㅎㅎ #Hearts2Hearts #하츠투하츠 #H2H #JIWOO #JUUN",
+    publishedAt: "2026-11-26T10:00:00Z",
+    viewCountText: "482K views",
+    members: ["JIWOO", "JUUN"],
+    thumbnailPortrait: "https://i.ytimg.com/vi/RIZMBX8F07A/oar2.jpg",
+    thumbnailFallback: "https://i.ytimg.com/vi/RIZMBX8F07A/hq720.jpg",
+    youtubeUrl: "https://www.youtube.com/shorts/RIZMBX8F07A",
+  },
+  {
+    videoId: "LggaG2xwBAY",
+    title: "아진짜 #Hearts2Hearts #하츠투하츠 #H2H #A_NA #에이나",
+    publishedAt: "2026-11-26T08:00:00Z",
+    viewCountText: "303K views",
+    members: ["A-NA"],
+    thumbnailPortrait: "https://i.ytimg.com/vi/LggaG2xwBAY/oar2.jpg",
+    thumbnailFallback: "https://i.ytimg.com/vi/LggaG2xwBAY/hq720.jpg",
+    youtubeUrl: "https://www.youtube.com/shorts/LggaG2xwBAY",
+  },
+  {
+    videoId: "kRowbbEGLQM",
+    title: "흥 #Hearts2Hearts #하츠투하츠 #JUUN #A_NA #IAN",
+    publishedAt: "2026-11-25T10:00:00Z",
+    viewCountText: "5.1M views",
+    members: ["JUUN", "A-NA", "IAN"],
+    thumbnailPortrait: "https://i.ytimg.com/vi/kRowbbEGLQM/oar2.jpg",
+    thumbnailFallback: "https://i.ytimg.com/vi/kRowbbEGLQM/hq720.jpg",
+    youtubeUrl: "https://www.youtube.com/shorts/kRowbbEGLQM",
+  },
+  {
+    videoId: "hzCQHMoTkMA",
+    title: "주먹 맛 좀 볼래 #Hearts2Hearts #CARMEN #YUHA #YE_ON",
+    publishedAt: "2026-11-25T08:00:00Z",
+    viewCountText: "510K views",
+    members: ["CARMEN", "YUHA", "YE-ON"],
+    thumbnailPortrait: "https://i.ytimg.com/vi/hzCQHMoTkMA/oar2.jpg",
+    thumbnailFallback: "https://i.ytimg.com/vi/hzCQHMoTkMA/hq720.jpg",
+    youtubeUrl: "https://www.youtube.com/shorts/hzCQHMoTkMA",
+  },
+  {
+    videoId: "IIRN08ad7TM",
+    title: "チューしよ~♥︎ #Hearts2Hearts #H2H #JIWOO #STELLA",
+    publishedAt: "2026-11-24T10:00:00Z",
+    viewCountText: "360K views",
+    members: ["JIWOO", "STELLA"],
+    thumbnailPortrait: "https://i.ytimg.com/vi/IIRN08ad7TM/oar2.jpg",
+    thumbnailFallback: "https://i.ytimg.com/vi/IIRN08ad7TM/hq720.jpg",
+    youtubeUrl: "https://www.youtube.com/shorts/IIRN08ad7TM",
+  },
+  {
+    videoId: "L9CDkoGpVdw",
+    title: "어떻게 그래? #Hearts2Hearts #하츠투하츠 #H2H #A_NA #에이나",
+    publishedAt: "2026-11-24T08:00:00Z",
+    viewCountText: "465K views",
+    members: ["A-NA"],
+    thumbnailPortrait: "https://i.ytimg.com/vi/L9CDkoGpVdw/oar2.jpg",
+    thumbnailFallback: "https://i.ytimg.com/vi/L9CDkoGpVdw/hq720.jpg",
+    youtubeUrl: "https://www.youtube.com/shorts/L9CDkoGpVdw",
+  },
+  {
+    videoId: "aBbpRLuM3uc",
+    title: "기억하고 싶어 #Hearts2Hearts #하츠투하츠 #H2H",
+    publishedAt: "2026-11-23T10:00:00Z",
+    viewCountText: "175K views",
+    members: [],
+    thumbnailPortrait: "https://i.ytimg.com/vi/aBbpRLuM3uc/oar2.jpg",
+    thumbnailFallback: "https://i.ytimg.com/vi/aBbpRLuM3uc/hq720.jpg",
+    youtubeUrl: "https://www.youtube.com/shorts/aBbpRLuM3uc",
+  },
+  {
+    videoId: "R0GHUJWxZEg",
+    title: "쌤몰래 dab #Hearts2Hearts #하츠투하츠 #H2H",
+    publishedAt: "2026-11-23T08:00:00Z",
+    viewCountText: "618K views",
+    members: [],
+    thumbnailPortrait: "https://i.ytimg.com/vi/R0GHUJWxZEg/oar2.jpg",
+    thumbnailFallback: "https://i.ytimg.com/vi/R0GHUJWxZEg/hq720.jpg",
+    youtubeUrl: "https://www.youtube.com/shorts/R0GHUJWxZEg",
+  },
+];
+
 export const RECENTLY_ADDED_VIDEO_IDS = [
+  "pw83vg3mW-4",
   "uyHkwnkTVwU",
   "7bkcfXCRLrY",
   "Dl23K3PGiI4",
-  "NIVIoNmurJs",
-  "yRwImzwPuuA",
-  "kmg3SEosPAs",
-  "yKsGhsb97u4",
-  "Kj89aHCOcCg",
   "QkglQRtsXCE",
-  "vSjsCvEAb0M",
+  "XKo65ZqapTU",
+  "yRwImzwPuuA",
+  "NIVIoNmurJs",
+  "7HgHpGrUJB8",
+  "OSs7tSLzIRY",
+  "EwZosfbK5Ec",
+  "yKsGhsb97u4",
 ];
 
 export const FEATURED_SPOTLIGHT_VIDEO_IDS = [
+  "pw83vg3mW-4",
+  "uyHkwnkTVwU",
+  "7bkcfXCRLrY",
+  "EwZosfbK5Ec",
+  "XKo65ZqapTU",
   "Ay7nG31ayEM",
-  "Kj89aHCOcCg",
   "E9aYK1-8m04",
-  "Dl23K3PGiI4",
   "R6Wz7CSLxTc",
-  "kmg3SEosPAs",
   "iHNHdNlSWxA",
-  "F-qx8VX25Wk",
   "E4eggaqtjr8",
-  "O130JxSAJcE",
 ];
 
 export function getSeriesBySlug(slug: string): WatchSeries | undefined {

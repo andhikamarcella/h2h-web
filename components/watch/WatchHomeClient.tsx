@@ -3,22 +3,24 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   FEATURED_SPOTLIGHT_VIDEO_IDS,
-  RECENTLY_ADDED_VIDEO_IDS,
   type WatchEpisode,
 } from "@/lib/watch/catalog";
 import { FeaturedHero } from "./FeaturedHero";
 import { ContentRail, type RailItem } from "./ContentRail";
 import { SeriesRankRail } from "./SeriesRankRail";
+import { ShortsRail } from "./ShortsRail";
 import { CastRail } from "./CastRail";
 import { useWatch } from "./WatchContext";
 
-/** Episode 1 & flagship series openers across all 6 collections */
+/** Episode 1 & flagship series openers across all collections */
 const EPISODE_ONE_STARTER_IDS = [
+  "pw83vg3mW-4", // Two Three H2H EP.9 (Newest)
   "E9aYK1-8m04", // Two Three H2H EP.1
   "R6Wz7CSLxTc", // S2cret Diary EP.1
   "iHNHdNlSWxA", // Crunchy Hearts EP.1
   "F-qx8VX25Wk", // BH2ND Debut Showcase
   "E4eggaqtjr8", // Solo Vlog Starter (Bali)
+  "XKo65ZqapTU", // 2026 MAMA Performance Practice
   "Ay7nG31ayEM", // Hearts Chase EP.1
   "O130JxSAJcE", // Solo Vlog (Jiwoo Guam)
   "uyHkwnkTVwU", // BH2ND Jakarta
@@ -36,6 +38,9 @@ function shuffleStrings(input: string[]): string[] {
 export function WatchHomeClient() {
   const {
     series,
+    episodes,
+    recentlyAddedIds,
+    catalogSyncedAt,
     getEpisode,
     getSeries,
     continueWatching,
@@ -47,12 +52,13 @@ export function WatchHomeClient() {
     hydrated,
   } = useWatch();
 
-  // Client-shuffled EP.1 picks & rotated series rail order (SSR-safe default)
+  // Client-shuffled starter + random live picks & rotated series rail order (SSR-safe)
   const [starterOrderIds, setStarterOrderIds] = useState<string[]>(
     EPISODE_ONE_STARTER_IDS,
   );
   const [seriesSlugsOrder, setSeriesSlugsOrder] = useState<string[]>(() => [
     "two-three-h2h",
+    "stages-specials",
     "s2cret-diary",
     "crunchy-hearts",
     "bh2nd",
@@ -62,13 +68,16 @@ export function WatchHomeClient() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setStarterOrderIds(shuffleStrings(EPISODE_ONE_STARTER_IDS));
-      setSeriesSlugsOrder(
-        shuffleStrings(series.map((s) => s.slug)),
+      // Mix EP.1 starters with newest live uploads and 2 completely random catalog episodes
+      const randomPool = shuffleStrings(episodes.map((e) => e.videoId)).slice(0, 3);
+      const combinedPool = Array.from(
+        new Set([...recentlyAddedIds.slice(0, 3), ...EPISODE_ONE_STARTER_IDS, ...randomPool]),
       );
+      setStarterOrderIds(shuffleStrings(combinedPool).slice(0, 12));
+      setSeriesSlugsOrder(shuffleStrings(series.map((s) => s.slug)));
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [series]);
+  }, [series, episodes, recentlyAddedIds, catalogSyncedAt]);
 
   const orderedSeries = useMemo(() => {
     const map = new Map(series.map((s) => [s.slug, s]));
@@ -119,14 +128,16 @@ export function WatchHomeClient() {
 
   const recentlyAddedItems = useMemo<RailItem[]>(() => {
     const items: RailItem[] = [];
-    for (const id of RECENTLY_ADDED_VIDEO_IDS) {
+    const seen = new Set<string>();
+    for (const id of recentlyAddedIds) {
       const ep = getEpisode(id);
-      if (ep) {
+      if (ep && !seen.has(ep.videoId)) {
+        seen.add(ep.videoId);
         items.push({ episode: ep, progress: getProgressForVideo(ep.videoId) });
       }
     }
     return items;
-  }, [getEpisode, getProgressForVideo]);
+  }, [recentlyAddedIds, getEpisode, getProgressForVideo]);
 
   const featuredEpisodeItems = useMemo<RailItem[]>(() => {
     const items: RailItem[] = [];
@@ -176,8 +187,18 @@ export function WatchHomeClient() {
         )}
 
         <ContentRail
-          title="Start Watching · Episode 1 Picks"
-          subtitle="Jump straight into any Hearts2Hearts series"
+          title="Recently Added · Live Uploads"
+          subtitle="Latest Hearts2Hearts releases synced directly from YouTube"
+          items={recentlyAddedItems}
+          exploreHref="/watch/episodes"
+        />
+
+        {/* Netflix Fast-Laughs / Portrait Shorts Strip */}
+        <ShortsRail />
+
+        <ContentRail
+          title="Start Watching · Episode 1 & Random Picks"
+          subtitle="Fresh mix of series openers and randomized picks every visit"
           items={starterItems}
           exploreHref="/watch/series"
         />
@@ -218,13 +239,6 @@ export function WatchHomeClient() {
 
         {/* Starring Hearts2Hearts Interactive Cast Lineup */}
         <CastRail />
-
-        <ContentRail
-          title="Recently Added"
-          subtitle="Latest uploads across official playlists"
-          items={recentlyAddedItems}
-          exploreHref="/watch/episodes"
-        />
 
         <ContentRail
           title="Popular Hearts2Hearts Episodes"

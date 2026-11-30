@@ -27,7 +27,15 @@ export function MemberDetailClient({ member }: { member: MemberProfile }) {
   const { favoriteMembers, toggleFavoriteMember, t } = useAppState();
   const isFav = favoriteMembers.includes(member.id);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxMode, setLightboxMode] = useState<"portrait" | "backdrop">("portrait");
+  const [activeBackdropIdx, setActiveBackdropIdx] = useState(0);
   const [zoom, setZoom] = useState(1);
+
+  const activeBackdrop =
+    member.eraBackdrops[activeBackdropIdx] ?? {
+      label: member.backdropLabel,
+      url: member.backdropUrl,
+    };
 
   useEffect(() => {
     if (!lightboxOpen) return;
@@ -62,14 +70,63 @@ export function MemberDetailClient({ member }: { member: MemberProfile }) {
         </button>
       </div>
 
-      {/* Main Photobook Hero */}
-      <div className="glass-card animate-fade-up relative overflow-hidden rounded-[2rem] p-5 sm:rounded-[2.5rem] sm:p-10">
-        <div className="grid items-center gap-7 lg:grid-cols-12 lg:gap-10">
-          {/* Clickable Photobook Portrait -> Opens Fullscreen Popup */}
-          <div className="mx-auto w-full max-w-[270px] sm:max-w-[330px] lg:col-span-5 lg:max-w-sm">
+      {/* Main Photobook Hero with Unique Member Concept Backdrop Banner */}
+      <div className="glass-card animate-fade-up relative overflow-hidden rounded-[2rem] shadow-xl sm:rounded-[2.5rem]">
+        {/* Unique Wide Concept Backdrop Banner per Member */}
+        <div className="relative h-56 w-full overflow-hidden bg-slate-900 sm:h-72 lg:h-80">
+          <Image
+            key={activeBackdrop.url}
+            src={activeBackdrop.url}
+            alt={`${member.name} · ${activeBackdrop.label}`}
+            fill
+            unoptimized
+            referrerPolicy="no-referrer"
+            sizes="(max-width: 1280px) 100vw, 1200px"
+            className="object-cover object-[50%_22%] transition-all duration-500"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-white via-white/30 to-slate-950/35" />
+
+          {/* Interactive Era Backdrop Switcher Pills + View Backdrop Lightbox */}
+          <div className="absolute right-4 bottom-4 left-4 z-20 flex flex-wrap items-center justify-between gap-2 sm:right-8 sm:left-8">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {member.eraBackdrops.map((opt, idx) => (
+                <button
+                  key={opt.url}
+                  type="button"
+                  onClick={() => setActiveBackdropIdx(idx)}
+                  className={`rounded-full px-3 py-1 text-[11px] font-bold transition cursor-pointer backdrop-blur-md ${
+                    idx === activeBackdropIdx
+                      ? "bg-[#162442] text-white shadow-sm ring-1 ring-white"
+                      : "bg-white/80 text-[#162442] hover:bg-white"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
             <button
               type="button"
               onClick={() => {
+                setLightboxMode("backdrop");
+                setZoom(1);
+                setLightboxOpen(true);
+              }}
+              className="glass-pill inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold text-[#162442] transition hover:bg-white cursor-pointer"
+            >
+              <Maximize2 className="h-3 w-3 text-sky-500" />
+              Backdrop HD
+            </button>
+          </div>
+        </div>
+
+        <div className="relative z-10 grid items-center gap-7 p-5 pt-2 sm:p-10 sm:pt-4 lg:grid-cols-12 lg:gap-10">
+          {/* Clickable Photobook Portrait -> Opens Fullscreen Popup */}
+          <div className="mx-auto -mt-12 w-full max-w-[270px] sm:-mt-16 sm:max-w-[330px] lg:col-span-5 lg:max-w-sm">
+            <button
+              type="button"
+              onClick={() => {
+                setLightboxMode("portrait");
                 setZoom(1);
                 setLightboxOpen(true);
               }}
@@ -297,12 +354,25 @@ export function MemberDetailClient({ member }: { member: MemberProfile }) {
                     {member.name} ({member.koreanName})
                   </h3>
                   <p className="text-xs font-semibold text-slate-500">
-                    Official Profile Portrait · hearts2heartsofficial.jp
+                    {lightboxMode === "backdrop"
+                      ? `${activeBackdrop.label} · Kpop Wiki Gallery`
+                      : "Official Concept Portrait · Hearts2Hearts"}
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxMode((m) =>
+                      m === "portrait" ? "backdrop" : "portrait",
+                    )
+                  }
+                  className="glass-pill rounded-full px-3 py-1.5 text-[11px] font-bold text-[#162442] cursor-pointer"
+                >
+                  {lightboxMode === "portrait" ? "View Backdrop" : "View Portrait"}
+                </button>
                 <button
                   type="button"
                   onClick={() => setZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
@@ -340,10 +410,11 @@ export function MemberDetailClient({ member }: { member: MemberProfile }) {
                 style={{ transform: `scale(${zoom})`, transformOrigin: "center" }}
               >
                 <Image
-                  src={member.portraitUrl}
-                  alt={`${member.name} official full portrait`}
+                  src={lightboxMode === "backdrop" ? activeBackdrop.url : member.portraitUrl}
+                  alt={`${member.name} official full photo`}
                   fill
                   unoptimized
+                  referrerPolicy="no-referrer"
                   sizes="90vw"
                   className="object-contain"
                 />

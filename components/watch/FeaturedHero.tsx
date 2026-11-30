@@ -13,9 +13,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Film,
+  Shuffle,
 } from "lucide-react";
 import {
-  buildShuffledHeroReels,
+  buildDynamicHeroReels,
   HERO_SERIES_REELS,
   pickStarterVideoId,
   type HeroSeriesReel,
@@ -36,10 +37,38 @@ import {
 } from "./watch-helpers";
 
 const LAST_HERO_SLUG_KEY = "heartflix_last_hero_slug";
+const RECENT_HERO_CUTS_KEY = "heartflix_recent_hero_cuts";
+
+function readRecentCutIds(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.sessionStorage.getItem(RECENT_HERO_CUTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function recordPlayedCutId(videoId: string): void {
+  if (typeof window === "undefined" || !videoId) return;
+  try {
+    const prev = readRecentCutIds().filter((id) => id !== videoId);
+    const next = [videoId, ...prev].slice(0, 24);
+    window.sessionStorage.setItem(RECENT_HERO_CUTS_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage write errors.
+  }
+}
 
 export function FeaturedHero() {
   const {
     series,
+    recentlyAddedIds,
+    catalogSyncedAt,
     getSeries,
     getEpisode,
     isInMyList,
@@ -52,7 +81,7 @@ export function FeaturedHero() {
     hydrated,
   } = useWatch();
 
-  // SSR deterministic default (not Hearts Chase!), immediately shuffled on client mount
+  // SSR deterministic default, immediately rebuilt into fresh random live reels on mount & catalog sync
   const [heroOrder, setHeroOrder] = useState<HeroSeriesReel[]>(HERO_SERIES_REELS);
   const [heroIndex, setHeroIndex] = useState(0);
   const [starterBySlug, setStarterBySlug] = useState<Record<string, string>>({});
@@ -92,7 +121,39 @@ export function FeaturedHero() {
       ? activeCutEpisode.thumbnailFallback
       : activeCutEpisode.thumbnail;
 
-  // Randomize landing series & EP.1-heavy starter picks after client mount
+  // Build fresh non-repeating randomized reels from live series & newest episodes
+  const rebuildFreshReels = useCallback(
+    (excludeSlug?: string | null) => {
+      const recentCuts = readRecentCutIds();
+      const dynamic = buildDynamicHeroReels(
+        series,
+        excludeSlug,
+        recentCuts,
+        recentlyAddedIds,
+      );
+      const picks: Record<string, string> = {};
+      for (const reel of dynamic) {
+        picks[reel.seriesSlug] = pickStarterVideoId(reel);
+      }
+      setHeroOrder(dynamic);
+      setStarterBySlug(picks);
+      setHeroIndex(0);
+      setCutIndex(0);
+      if (dynamic[0]) {
+        try {
+          window.sessionStorage.setItem(
+            LAST_HERO_SLUG_KEY,
+            dynamic[0].seriesSlug,
+          );
+        } catch {
+          // Ignore storage write errors.
+        }
+      }
+    },
+    [series, recentlyAddedIds],
+  );
+
+  // Randomize on mount & re-seed when live YouTube catalog syncs newer episodes
   useEffect(() => {
     const timer = window.setTimeout(() => {
       let lastSlug: string | null = null;
@@ -101,23 +162,17 @@ export function FeaturedHero() {
       } catch {
         // Ignore storage read errors.
       }
-      const shuffled = buildShuffledHeroReels(lastSlug);
-      const picks: Record<string, string> = {};
-      for (const reel of shuffled) {
-        picks[reel.seriesSlug] = pickStarterVideoId(reel);
-      }
-      setHeroOrder(shuffled);
-      setStarterBySlug(picks);
-      setHeroIndex(0);
-      setCutIndex(0);
-      try {
-        window.sessionStorage.setItem(LAST_HERO_SLUG_KEY, shuffled[0].seriesSlug);
-      } catch {
-        // Ignore storage write errors.
-      }
+      rebuildFreshReels(lastSlug);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [catalogSyncedAt, rebuildFreshReels]);
+
+  // Record every shown cut so subsequent loops never keep repeating the same fixed clips
+  useEffect(() => {
+    if (activeCut?.videoId) {
+      recordPlayedCutId(activeCut.videoId);
+    }
+  }, [activeCut?.videoId]);
 
   const latestResume =
     hydrated && continueWatching.length > 0 ? continueWatching[0] : undefined;
@@ -131,7 +186,6 @@ export function FeaturedHero() {
     getSeriesTotalSeconds(featuredSeries.episodes),
   );
 
-  // Brief settle wait so Heartflix entry splash finishes cleanly before billboard trailer starts
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (reduced.matches) return;
@@ -178,15 +232,13 @@ export function FeaturedHero() {
       setCutTransitioning(true);
       setPreviewPlaying(false);
       window.setTimeout(() => {
-        let targetIdx = nextIndex;
-        if (nextIndex >= heroOrder.length) {
-          const reshuffled = buildShuffledHeroReels(featuredSeries.slug);
-          setHeroOrder(reshuffled);
-          targetIdx = 0;
-        } else if (nextIndex < 0) {
-          targetIdx = heroOrder.length - 1;
+        if (nextIndex >= heroOrder.length || nextIndex < 0) {
+          // Reshuffle with completely fresh episodes & timestamps instead of looping old ones
+          rebuildFreshReels(featuredSeries.slug);
+          window.setTimeout(() => setCutTransitioning(false), 260);
+          return;
         }
-        const targetReel = heroOrder[targetIdx];
+        const targetReel = heroOrder[nextIndex];
         if (targetReel) {
           try {
             window.sessionStorage.setItem(
@@ -197,18 +249,27 @@ export function FeaturedHero() {
             // Ignore storage write errors.
           }
         }
-        setHeroIndex(targetIdx);
+        setHeroIndex(nextIndex);
         setCutIndex(0);
         window.setTimeout(() => setCutTransitioning(false), 260);
       }, 220);
     },
-    [featuredSeries.slug, heroOrder],
+    [featuredSeries.slug, heroOrder, rebuildFreshReels],
   );
 
-  // Create or swap YouTube player whenever the featured series changes
+  const handleShuffleNow = () => {
+    setCutTransitioning(true);
+    setPreviewPlaying(false);
+    window.setTimeout(() => {
+      rebuildFreshReels(featuredSeries.slug);
+      window.setTimeout(() => setCutTransitioning(false), 240);
+    }, 180);
+  };
+
+  // Mount YouTube player cleanly whenever featured series/initial cut swaps
   const firstCutOfReel = activeReel.cuts[0];
   useEffect(() => {
-    if (!settings.heroPreview || !pageSettled) {
+    if (!settings.heroPreview || !pageSettled || !firstCutOfReel) {
       if (ytPlayerRef.current) {
         try {
           ytPlayerRef.current.destroy();
@@ -251,6 +312,7 @@ export function FeaturedHero() {
             iv_load_policy: 3,
             disablekb: 1,
             fs: 0,
+            modestbranding: 1,
             start: firstCutOfReel.startSeconds,
             enablejsapi: 1,
             origin,
@@ -307,17 +369,16 @@ export function FeaturedHero() {
     };
   }, [
     featuredSeries.slug,
-    firstCutOfReel.videoId,
-    firstCutOfReel.startSeconds,
+    firstCutOfReel,
     settings.heroPreview,
     pageSettled,
   ]);
 
-  // Execute crisp multi-cut trailer jumps across highlight clips & auto-advance series
+  // Execute randomized multi-cut jumps across live highlight clips & non-looping rotation
   useEffect(() => {
-    if (!shouldRunPreview) return;
+    if (!shouldRunPreview || !activeCut) return;
 
-    const cutDuration = activeCut.durationMs || 6000;
+    const cutDuration = activeCut.durationMs || 5800;
     const timer = window.setTimeout(() => {
       const nextCut = cutIndex + 1;
       if (nextCut < activeReel.cuts.length) {
@@ -352,7 +413,7 @@ export function FeaturedHero() {
     return () => window.clearTimeout(timer);
   }, [
     shouldRunPreview,
-    activeCut.durationMs,
+    activeCut,
     cutIndex,
     activeReel.cuts,
     heroIndex,
@@ -470,8 +531,8 @@ export function FeaturedHero() {
             </span>
             <span className="inline-flex items-center gap-1 rounded-xs bg-black/60 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-neutral-200 backdrop-blur-xs">
               <Film className="h-2.5 w-2.5 text-[#e50914]" />
-              Trailer Cut {cutIndex + 1}/{activeReel.cuts.length} ·{" "}
-              {activeCut.label}
+              Random Clip {cutIndex + 1}/{activeReel.cuts.length} ·{" "}
+              {activeCut?.label ?? featuredSeries.title}
             </span>
           </div>
 
@@ -563,6 +624,16 @@ export function FeaturedHero() {
               ) : (
                 <Plus className="h-4 w-4" />
               )}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleShuffleNow}
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/45 bg-black/45 text-white transition hover:border-white hover:bg-white/15 active:scale-90 sm:h-10 sm:w-10"
+              aria-label="Shuffle random series and episode preview"
+              title="Shuffle random preview"
+            >
+              <Shuffle className="h-4 w-4" />
             </button>
 
             {/* Mobile Mute/Unmute right next to actions */}

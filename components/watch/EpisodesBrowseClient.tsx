@@ -78,7 +78,7 @@ export function EpisodesBrowseClient() {
             </h1>
             <p className="mt-1.5 text-sm text-neutral-400">
               Showing {visible.length} of {filtered.length} verified episodes
-              across 6 official Hearts2Hearts series.
+              across {series.length} official Hearts2Hearts series.
             </p>
           </div>
 

@@ -1,24 +1,50 @@
 import { NextResponse } from "next/server";
+import { getLiveShorts } from "@/lib/watch/youtube-server";
 
 export const runtime = "nodejs";
-export const revalidate = 900; // 15 minutes ISR/cache
+export const revalidate = 300; // 5 minutes live refresh
 
 export interface LiveUpdateItem {
   id: string;
+  videoId?: string;
   title: string;
   publishedAt: string;
   url: string;
   thumbnailUrl?: string;
   sourceName: string;
   sourceKind: "Official Live Feed" | "Official Milestone Archive";
-  category: "YouTube" | "Music" | "Tour" | "Award" | "Merchandise";
+  category: "YouTube" | "Shorts" | "Music" | "Tour" | "Award" | "Merchandise";
   summary: string;
+  viewCountText?: string;
 }
 
 const YOUTUBE_CHANNEL_ID = "UC7Q3HUnJA3nvjZR2JeMn2Cw";
-const YOUTUBE_RSS_URL = `https://www.youtube.com/feeds/videos.xml?channel_id=${YOUTUBE_CHANNEL_ID}`;
+const UULF_RSS_URL = `https://www.youtube.com/feeds/videos.xml?playlist_id=UULF${YOUTUBE_CHANNEL_ID.slice(2)}`;
+const CHANNEL_RSS_URL = `https://www.youtube.com/feeds/videos.xml?channel_id=${YOUTUBE_CHANNEL_ID}`;
 
 const VERIFIED_ARCHIVE_UPDATES: LiveUpdateItem[] = [
+  {
+    id: "archive-mama-2026",
+    title: "2026 MAMA Awards — 'ICONIC HEART + RUDE!' Stage & Triple Crown Energy",
+    publishedAt: "2026-11-20T15:00:00Z",
+    url: "https://www.youtube.com/watch?v=XKo65ZqapTU",
+    thumbnailUrl: "https://i.ytimg.com/vi/XKo65ZqapTU/maxresdefault.jpg",
+    sourceName: "@hearts2hearts.official / Mnet",
+    sourceKind: "Official Milestone Archive",
+    category: "Award",
+    summary: "Hearts2Hearts delivered an explosive 2026 MAMA stage featuring 'ICONIC HEART' & 'RUDE!' dance breaks.",
+  },
+  {
+    id: "archive-next-chapter",
+    title: "New Single 'Next Chapter' MV & Moonride Collaboration",
+    publishedAt: "2026-10-16T09:00:00Z",
+    url: "https://www.youtube.com/watch?v=lu9GinsuyUQ",
+    thumbnailUrl: "https://i.ytimg.com/vi/lu9GinsuyUQ/maxresdefault.jpg",
+    sourceName: "Hearts2Hearts Official",
+    sourceKind: "Official Milestone Archive",
+    category: "Music",
+    summary: "Autumn release 'Next Chapter' alongside the special Kia collaboration film 'Moonride'.",
+  },
   {
     id: "archive-iconic-heart",
     title: "Japan 1st Single 'ICONIC HEART' Released",
@@ -41,26 +67,6 @@ const VERIFIED_ARCHIVE_UPDATES: LiveUpdateItem[] = [
     category: "Music",
     summary: "Refreshing summer mini-album featuring 'Lemon Tang', '15-LOVE', 'Baby Steps', 'heart emoji (♡)', 'Secret Recipe', and 'RUDE!'.",
   },
-  {
-    id: "archive-mma-2026",
-    title: "Melon Music Awards 2026 — TOP10, Global TOP10 & Global Impact Artist",
-    publishedAt: "2026-11-20T12:00:00Z",
-    url: "https://www.smentertainment.com/artist/hearts2hearts/",
-    sourceName: "SM Entertainment",
-    sourceKind: "Official Milestone Archive",
-    category: "Award",
-    summary: "Following their 9-trophy rookie sweep in 2025, Hearts2Hearts took home three major honors at MMA 2026.",
-  },
-  {
-    id: "archive-hearts-2-house",
-    title: "Inaugural Fanmeeting Tour 'HEARTS 2 HOUSE' (Seoul · NY · LA · Jakarta)",
-    publishedAt: "2026-03-28T12:00:00Z",
-    url: "https://weverse.io/hearts2hearts",
-    sourceName: "Weverse / H2H Calendar",
-    sourceKind: "Official Milestone Archive",
-    category: "Tour",
-    summary: "Hearts2Hearts greeted global S2U in Seoul, Brooklyn, Los Angeles, and Jakarta.",
-  },
 ];
 
 function decodeXmlEntities(input: string): string {
@@ -77,29 +83,38 @@ function extractTag(block: string, tag: string): string {
   return match?.[1] ? decodeXmlEntities(match[1].trim()) : "";
 }
 
-function parseYouTubeAtom(xml: string): LiveUpdateItem[] {
+function parseYouTubeAtom(xml: string, limit = 15): LiveUpdateItem[] {
   const entries = xml.match(/<entry>[\s\S]*?<\/entry>/gi) ?? [];
-  return entries.slice(0, 8).map((entry) => {
+  return entries.slice(0, limit).map((entry) => {
     const videoId = extractTag(entry, "yt:videoId");
     const title = extractTag(entry, "title");
     const publishedAt = extractTag(entry, "published");
     const linkMatch = entry.match(/<link[^>]+href="([^"]+)"/i);
-    const url = linkMatch?.[1] || (videoId ? `https://www.youtube.com/watch?v=${videoId}` : "https://www.youtube.com/@hearts2hearts.official");
-    const thumbnailUrl = videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : undefined;
+    const url =
+      linkMatch?.[1] ||
+      (videoId
+        ? `https://www.youtube.com/watch?v=${videoId}`
+        : "https://www.youtube.com/@hearts2hearts.official");
     const isShort = url.includes("/shorts/");
+    const thumbnailUrl = videoId
+      ? isShort
+        ? `https://i.ytimg.com/vi/${videoId}/oar2.jpg`
+        : `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`
+      : undefined;
 
     return {
       id: `yt-${videoId || Math.random().toString(36).slice(2)}`,
+      videoId: videoId || undefined,
       title: title || "Official Hearts2Hearts Upload",
       publishedAt: publishedAt || new Date().toISOString(),
       url,
       thumbnailUrl,
-      sourceName: "@hearts2hearts.official (YouTube RSS)",
+      sourceName: "@hearts2hearts.official (YouTube Live)",
       sourceKind: "Official Live Feed",
-      category: "YouTube",
+      category: isShort ? "Shorts" : "YouTube",
       summary: isShort
         ? "Official Hearts2Hearts YouTube Short from @hearts2hearts.official."
-        : "Official video upload from Hearts2Hearts' YouTube channel.",
+        : "Official full upload from Hearts2Hearts' YouTube channel.",
     };
   });
 }
@@ -112,23 +127,69 @@ export async function GET(req: Request) {
   let feedStatus: "live" | "fallback" = "live";
 
   try {
-    const res = await fetch(YOUTUBE_RSS_URL, {
-      cache: forceRefresh ? "no-store" : "force-cache",
-      next: forceRefresh ? undefined : { revalidate: 900 },
-      signal: AbortSignal.timeout(7000),
-    });
+    const [uulfRes, chanRes] = await Promise.allSettled([
+      fetch(UULF_RSS_URL, {
+        cache: forceRefresh ? "no-store" : "force-cache",
+        next: forceRefresh ? undefined : { revalidate: 300 },
+        signal: AbortSignal.timeout(7000),
+      }),
+      fetch(CHANNEL_RSS_URL, {
+        cache: forceRefresh ? "no-store" : "force-cache",
+        next: forceRefresh ? undefined : { revalidate: 300 },
+        signal: AbortSignal.timeout(7000),
+      }),
+    ]);
 
-    if (res.ok) {
-      const xml = await res.text();
-      liveYouTube = parseYouTubeAtom(xml);
-      if (liveYouTube.length === 0) {
-        feedStatus = "fallback";
+    const uulfXml =
+      uulfRes.status === "fulfilled" && uulfRes.value.ok
+        ? await uulfRes.value.text()
+        : "";
+    const chanXml =
+      chanRes.status === "fulfilled" && chanRes.value.ok
+        ? await chanRes.value.text()
+        : "";
+
+    const longUploads = uulfXml ? parseYouTubeAtom(uulfXml, 15) : [];
+    const chanUploads = chanXml ? parseYouTubeAtom(chanXml, 15) : [];
+
+    // Merge latest full-length uploads first, plus any mixed channel items without duplicates
+    const seen = new Set<string>();
+    const combined: LiveUpdateItem[] = [];
+    for (const item of [...longUploads, ...chanUploads]) {
+      const key = item.videoId ?? item.id;
+      if (!seen.has(key)) {
+        seen.add(key);
+        combined.push(item);
       }
-    } else {
+    }
+    liveYouTube = combined.slice(0, 16);
+    if (liveYouTube.length === 0) {
       feedStatus = "fallback";
     }
   } catch {
     feedStatus = "fallback";
+  }
+
+  const liveShortsResult = await getLiveShorts(forceRefresh);
+  const liveShorts: LiveUpdateItem[] = liveShortsResult.shorts.slice(0, 24).map((s) => ({
+    id: `short-${s.videoId}`,
+    videoId: s.videoId,
+    title: s.title,
+    publishedAt: s.publishedAt ?? new Date().toISOString(),
+    url: s.youtubeUrl,
+    thumbnailUrl: s.thumbnailPortrait,
+    sourceName: "@hearts2hearts.official · Shorts",
+    sourceKind: "Official Live Feed",
+    category: "Shorts",
+    viewCountText: s.viewCountText,
+    summary:
+      s.members.length > 0
+        ? `Featuring ${s.members.join(", ")} · Official YouTube Short.`
+        : "Official Hearts2Hearts YouTube Short.",
+  }));
+
+  if (liveShortsResult.source === "live") {
+    feedStatus = "live";
   }
 
   return NextResponse.json(
@@ -136,13 +197,16 @@ export async function GET(req: Request) {
       fetchedAt: new Date().toISOString(),
       feedStatus,
       liveItems: liveYouTube,
+      liveShorts,
       archiveItems: VERIFIED_ARCHIVE_UPDATES,
-      note: "Instagram, TikTok, X, and Weverse do not offer unrestricted public unauthenticated feed APIs; direct official links and supported media embeds are provided.",
+      note: "Synced live from @hearts2hearts.official YouTube uploads & Shorts feeds (refreshed every 5 minutes or manually via Refresh).",
     },
     {
       headers: {
-        "Cache-Control": forceRefresh ? "no-store" : "public, s-maxage=900, stale-while-revalidate=1800",
+        "Cache-Control": forceRefresh
+          ? "no-store"
+          : "public, s-maxage=300, stale-while-revalidate=600",
       },
-    }
+    },
   );
 }

@@ -15,6 +15,7 @@ import {
   ensureYouTubeIframeAPI,
   type YTPlayerInstance,
 } from "@/lib/watch/yt-api";
+import { pickRandomPreviewStart } from "@/lib/watch/hero-trailers";
 import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
 import { getWatchCastMember } from "@/lib/watch/cast";
 import { useWatch } from "./WatchContext";
@@ -60,10 +61,17 @@ export function HoverPreviewPortal() {
   }, [setHoverPreview, setActivePreviewId]);
 
   const activeVideoId = hoverPreview?.episode.videoId;
-  const startAt =
-    hoverPreview?.progress && hoverPreview.progress.currentTime > 5
-      ? Math.floor(hoverPreview.progress.currentTime)
-      : 10;
+  const activeDuration = hoverPreview?.episode.durationSeconds ?? 0;
+  const savedTime = hoverPreview?.progress?.currentTime;
+  const [startAt, setStartAt] = useState(14);
+
+  useEffect(() => {
+    if (!activeVideoId) return;
+    const t = window.setTimeout(() => {
+      setStartAt(pickRandomPreviewStart(activeDuration, savedTime));
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [activeVideoId, activeDuration, savedTime]);
 
   // Mount muted YouTube preview and keep thumbnail visible until video frame actually starts (0 YouTube HUD flash).
   useEffect(() => {

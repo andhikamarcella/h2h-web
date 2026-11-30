@@ -1,36 +1,57 @@
-import type { SeriesSlug } from "./catalog";
+import type { SeriesSlug, WatchEpisode, WatchSeries } from "./catalog";
 
 export interface HeroTrailerCut {
   videoId: string;
   startSeconds: number;
   label: string;
   durationMs: number;
+  isLatest?: boolean;
 }
 
 export interface HeroSeriesReel {
   seriesSlug: SeriesSlug;
-  /** Mostly Episode 1 / flagship starters across series */
   starterVideoIds: string[];
   matchBadge: string;
   cuts: HeroTrailerCut[];
 }
 
+const MATCH_BADGES: Record<SeriesSlug, string> = {
+  "two-three-h2h": "99% Match · Variety Hit",
+  "s2cret-diary": "98% Match · Travel Reality",
+  "crunchy-hearts": "97% Match · Unit Fun",
+  bh2nd: "99% Match · Docu-Behind",
+  "solo-unit-vlogs": "98% Match · Member Cam",
+  "hearts-chase": "99% Match · Original Series",
+  "stages-specials": "99% Match · Stages & MVs",
+};
+
+const PREFERRED_STARTERS: Record<SeriesSlug, string[]> = {
+  "two-three-h2h": ["pw83vg3mW-4", "E9aYK1-8m04", "Dl23K3PGiI4"],
+  "s2cret-diary": ["kmg3SEosPAs", "R6Wz7CSLxTc"],
+  "crunchy-hearts": ["iHNHdNlSWxA", "yKsGhsb97u4", "gP1M5Rekf-8"],
+  bh2nd: ["uyHkwnkTVwU", "F-qx8VX25Wk", "kimbXiJZSzc"],
+  "solo-unit-vlogs": ["7bkcfXCRLrY", "E4eggaqtjr8", "O130JxSAJcE"],
+  "hearts-chase": ["Ay7nG31ayEM", "40gbowq0sD4", "Kj89aHCOcCg"],
+  "stages-specials": ["XKo65ZqapTU", "EwZosfbK5Ec", "lu9GinsuyUQ"],
+};
+
 export const HERO_SERIES_REELS: HeroSeriesReel[] = [
   {
     seriesSlug: "two-three-h2h",
-    starterVideoIds: ["E9aYK1-8m04", "VWUfiEFptYY"],
-    matchBadge: "99% Match · Variety Hit",
+    starterVideoIds: PREFERRED_STARTERS["two-three-h2h"],
+    matchBadge: MATCH_BADGES["two-three-h2h"],
     cuts: [
+      {
+        videoId: "pw83vg3mW-4",
+        startSeconds: 52,
+        label: "NEW · EP.9 Classroom Mochi Chaos",
+        durationMs: 6200,
+        isLatest: true,
+      },
       {
         videoId: "E9aYK1-8m04",
         startSeconds: 32,
         label: "EP.1 · Overnight Trip Surprise",
-        durationMs: 6200,
-      },
-      {
-        videoId: "M3bXQeTZOmI",
-        startSeconds: 145,
-        label: "EP.2 · 2AM Karaoke Madness",
         durationMs: 6000,
       },
       {
@@ -42,15 +63,47 @@ export const HERO_SERIES_REELS: HeroSeriesReel[] = [
       {
         videoId: "Dl23K3PGiI4",
         startSeconds: 185,
-        label: "EP.8 · Classroom Snack Chaos",
+        label: "EP.8 · Classroom Snack Raid",
+        durationMs: 6000,
+      },
+    ],
+  },
+  {
+    seriesSlug: "stages-specials",
+    starterVideoIds: PREFERRED_STARTERS["stages-specials"],
+    matchBadge: MATCH_BADGES["stages-specials"],
+    cuts: [
+      {
+        videoId: "XKo65ZqapTU",
+        startSeconds: 45,
+        label: "2026 MAMA Performance Practice",
+        durationMs: 6200,
+        isLatest: true,
+      },
+      {
+        videoId: "EwZosfbK5Ec",
+        startSeconds: 90,
+        label: "XOXO, GOS2IP GIRL Special",
+        durationMs: 6000,
+      },
+      {
+        videoId: "lu9GinsuyUQ",
+        startSeconds: 35,
+        label: "Next Chapter Official MV",
+        durationMs: 6000,
+      },
+      {
+        videoId: "7HgHpGrUJB8",
+        startSeconds: 50,
+        label: "2026 MMA Dance Break",
         durationMs: 6000,
       },
     ],
   },
   {
     seriesSlug: "s2cret-diary",
-    starterVideoIds: ["R6Wz7CSLxTc"],
-    matchBadge: "98% Match · Travel Reality",
+    starterVideoIds: PREFERRED_STARTERS["s2cret-diary"],
+    matchBadge: MATCH_BADGES["s2cret-diary"],
     cuts: [
       {
         videoId: "R6Wz7CSLxTc",
@@ -80,8 +133,8 @@ export const HERO_SERIES_REELS: HeroSeriesReel[] = [
   },
   {
     seriesSlug: "crunchy-hearts",
-    starterVideoIds: ["iHNHdNlSWxA", "gP1M5Rekf-8"],
-    matchBadge: "97% Match · Unit Fun",
+    starterVideoIds: PREFERRED_STARTERS["crunchy-hearts"],
+    matchBadge: MATCH_BADGES["crunchy-hearts"],
     cuts: [
       {
         videoId: "iHNHdNlSWxA",
@@ -111,25 +164,26 @@ export const HERO_SERIES_REELS: HeroSeriesReel[] = [
   },
   {
     seriesSlug: "bh2nd",
-    starterVideoIds: ["F-qx8VX25Wk", "uyHkwnkTVwU"],
-    matchBadge: "99% Match · Docu-Behind",
+    starterVideoIds: PREFERRED_STARTERS.bh2nd,
+    matchBadge: MATCH_BADGES.bh2nd,
     cuts: [
+      {
+        videoId: "uyHkwnkTVwU",
+        startSeconds: 130,
+        label: "NEW · Jakarta & T-POP Diary",
+        durationMs: 6200,
+        isLatest: true,
+      },
       {
         videoId: "F-qx8VX25Wk",
         startSeconds: 30,
         label: "Debut Showcase Backstage",
-        durationMs: 6200,
-      },
-      {
-        videoId: "0TowNuWl3Ck",
-        startSeconds: 85,
-        label: "Debut Trailer Behind",
         durationMs: 6000,
       },
       {
-        videoId: "uyHkwnkTVwU",
-        startSeconds: 130,
-        label: "Jakarta & T-POP Diary",
+        videoId: "yRwImzwPuuA",
+        startSeconds: 140,
+        label: "Next Chapter MV Behind",
         durationMs: 6000,
       },
       {
@@ -142,14 +196,21 @@ export const HERO_SERIES_REELS: HeroSeriesReel[] = [
   },
   {
     seriesSlug: "solo-unit-vlogs",
-    starterVideoIds: ["E4eggaqtjr8", "O130JxSAJcE", "7bkcfXCRLrY"],
-    matchBadge: "98% Match · Member Cam",
+    starterVideoIds: PREFERRED_STARTERS["solo-unit-vlogs"],
+    matchBadge: MATCH_BADGES["solo-unit-vlogs"],
     cuts: [
+      {
+        videoId: "7bkcfXCRLrY",
+        startSeconds: 95,
+        label: "NEW · Ye-on Jeju Trip With Mom",
+        durationMs: 6200,
+        isLatest: true,
+      },
       {
         videoId: "E4eggaqtjr8",
         startSeconds: 28,
         label: "Carmen · I'm A Bali Girl Vlog",
-        durationMs: 6200,
+        durationMs: 6000,
       },
       {
         videoId: "O130JxSAJcE",
@@ -158,23 +219,17 @@ export const HERO_SERIES_REELS: HeroSeriesReel[] = [
         durationMs: 6000,
       },
       {
-        videoId: "7bkcfXCRLrY",
-        startSeconds: 95,
-        label: "Ye-on · Jeju Trip With Mom",
-        durationMs: 6000,
-      },
-      {
-        videoId: "RE0k_4Ip_ns",
-        startSeconds: 140,
-        label: "Stella · Twinkle Osaka Holiday",
+        videoId: "QkglQRtsXCE",
+        startSeconds: 120,
+        label: "Juun · Jeju & Gangwon Food Vlog",
         durationMs: 6000,
       },
     ],
   },
   {
     seriesSlug: "hearts-chase",
-    starterVideoIds: ["Ay7nG31ayEM", "40gbowq0sD4"],
-    matchBadge: "99% Match · Original Series",
+    starterVideoIds: PREFERRED_STARTERS["hearts-chase"],
+    matchBadge: MATCH_BADGES["hearts-chase"],
     cuts: [
       {
         videoId: "Ay7nG31ayEM",
@@ -204,34 +259,152 @@ export const HERO_SERIES_REELS: HeroSeriesReel[] = [
   },
 ];
 
-export function buildShuffledHeroReels(excludeFirstSlug?: string | null): HeroSeriesReel[] {
-  const pool = [...HERO_SERIES_REELS];
-  for (let i = pool.length - 1; i > 0; i--) {
+function shuffleArray<T>(input: T[]): T[] {
+  const arr = [...input];
+  for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
+    [arr[i], arr[j]] = [arr[j], arr[i]];
   }
+  return arr;
+}
 
-  // Prefer rotating away from the last landing series AND avoid landing on Hearts Chase too often
-  const preferredIdx = pool.findIndex(
+export function pickRandomPreviewStart(
+  durationSeconds: number,
+  savedSeconds?: number,
+): number {
+  if (typeof savedSeconds === "number" && savedSeconds > 5) {
+    return Math.floor(savedSeconds);
+  }
+  if (!durationSeconds || durationSeconds <= 35) {
+    return 8;
+  }
+  const minStart = Math.min(28, Math.max(12, Math.floor(durationSeconds * 0.12)));
+  const maxStart = Math.max(
+    minStart + 12,
+    Math.min(durationSeconds - 24, Math.floor(durationSeconds * 0.72)),
+  );
+  return minStart + Math.floor(Math.random() * (maxStart - minStart + 1));
+}
+
+function formatCutLabel(ep: WatchEpisode, isLatest = false): string {
+  const cleanTitle = ep.title
+    .replace(/✦.*?✦/g, "")
+    .replace(/\|.*$/g, "")
+    .trim();
+  const shortTitle =
+    cleanTitle.length > 34 ? `${cleanTitle.slice(0, 34).trim()}…` : cleanTitle;
+  const prefix = isLatest
+    ? "NEW · "
+    : ep.episodeNumber !== undefined
+      ? `EP.${ep.episodeNumber} · `
+      : "";
+  return `${prefix}${shortTitle || ep.seriesTitle}`;
+}
+
+/**
+ * Generates genuinely randomized, non-repeating preview cuts across ALL live episodes
+ * of every series (prioritizing brand-new uploads + unseen episodes + randomized mid-episode scenes).
+ */
+export function buildDynamicHeroReels(
+  seriesList: WatchSeries[],
+  excludeFirstSlug?: string | null,
+  recentVideoIds: string[] = [],
+  priorityNewIds: string[] = [],
+): HeroSeriesReel[] {
+  const recentSet = new Set(recentVideoIds);
+  const prioritySet = new Set(priorityNewIds);
+
+  const builtReels: HeroSeriesReel[] = seriesList.map((s) => {
+    const eps = s.episodes;
+    const unseen = eps.filter((ep) => !recentSet.has(ep.videoId));
+    const pool = unseen.length >= 4 ? unseen : eps;
+
+    // Prioritize latest live uploads or newest episode in series, then randomize rest
+    const latestCandidates = pool.filter(
+      (ep) =>
+        prioritySet.has(ep.videoId) ||
+        ep.videoId === s.heroVideoId ||
+        (ep.publishedAt && Date.now() - Date.parse(ep.publishedAt) < 14 * 86400000),
+    );
+    const chosen: WatchEpisode[] = [];
+    const seenIds = new Set<string>();
+
+    for (const candidate of shuffleArray(latestCandidates).slice(0, 2)) {
+      if (!seenIds.has(candidate.videoId)) {
+        seenIds.add(candidate.videoId);
+        chosen.push(candidate);
+      }
+    }
+
+    for (const candidate of shuffleArray(pool)) {
+      if (chosen.length >= 5) break;
+      if (!seenIds.has(candidate.videoId)) {
+        seenIds.add(candidate.videoId);
+        chosen.push(candidate);
+      }
+    }
+
+    const cuts: HeroTrailerCut[] = chosen.map((ep, idx) => {
+      const isLatest =
+        prioritySet.has(ep.videoId) ||
+        Boolean(
+          ep.publishedAt &&
+            Date.now() - Date.parse(ep.publishedAt) < 10 * 86400000,
+        );
+      return {
+        videoId: ep.videoId,
+        startSeconds: pickRandomPreviewStart(ep.durationSeconds),
+        label: formatCutLabel(ep, isLatest),
+        durationMs: idx === 0 ? 6400 : 5800,
+        isLatest,
+      };
+    });
+
+    const starters = Array.from(
+      new Set([
+        ...(s.heroVideoId ? [s.heroVideoId] : []),
+        ...(PREFERRED_STARTERS[s.slug] ?? []),
+        ...(eps[0] ? [eps[0].videoId] : []),
+      ]),
+    );
+
+    return {
+      seriesSlug: s.slug,
+      starterVideoIds: starters,
+      matchBadge: MATCH_BADGES[s.slug] ?? "98% Match · Official Series",
+      cuts,
+    };
+  });
+
+  const shuffledReels = shuffleArray(builtReels);
+
+  // Rotate away from the previous hero slug AND avoid repeating Hearts Chase on entry
+  const preferredIdx = shuffledReels.findIndex(
     (reel) =>
       reel.seriesSlug !== excludeFirstSlug &&
       reel.seriesSlug !== "hearts-chase",
   );
   if (preferredIdx > 0) {
-    const [picked] = pool.splice(preferredIdx, 1);
-    pool.unshift(picked);
-  } else if (pool[0]?.seriesSlug === excludeFirstSlug && pool.length > 1) {
-    [pool[0], pool[1]] = [pool[1], pool[0]];
+    const [picked] = shuffledReels.splice(preferredIdx, 1);
+    shuffledReels.unshift(picked);
+  } else if (
+    shuffledReels[0]?.seriesSlug === excludeFirstSlug &&
+    shuffledReels.length > 1
+  ) {
+    [shuffledReels[0], shuffledReels[1]] = [shuffledReels[1], shuffledReels[0]];
   }
 
-  return pool;
+  return shuffledReels;
 }
 
 export function pickStarterVideoId(reel: HeroSeriesReel): string {
-  // 80% favor index 0 (primary EP.1), 20% rotate alternate EP.1/starter within series
-  if (reel.starterVideoIds.length > 1 && Math.random() < 0.22) {
-    const altIdx = 1 + Math.floor(Math.random() * (reel.starterVideoIds.length - 1));
-    return reel.starterVideoIds[altIdx];
-  }
-  return reel.starterVideoIds[0];
+  // Rotate dynamically between latest spotlight, EP.1, and active cut
+  const pool = Array.from(
+    new Set([
+      ...reel.cuts.slice(0, 2).map((c) => c.videoId),
+      ...reel.starterVideoIds,
+    ]),
+  );
+  if (pool.length === 0) return "pw83vg3mW-4";
+  return pool[Math.floor(Math.random() * pool.length)];
 }

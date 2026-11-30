@@ -47,7 +47,7 @@ export function SeriesRankRail() {
             Official Series Lineup
           </h2>
           <span className="text-[11px] text-neutral-400">
-            All 6 Hearts2Hearts original collections
+            All {series.length} Hearts2Hearts original collections
           </span>
         </div>
         <Link

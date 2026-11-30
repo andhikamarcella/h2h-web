@@ -3,7 +3,11 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { Play, Trash2, Info, RotateCcw } from "lucide-react";
-import type { WatchEpisode, WatchSeries } from "@/lib/watch/catalog";
+import type {
+  WatchEpisode,
+  WatchSeries,
+  WatchShort,
+} from "@/lib/watch/catalog";
 import { useWatch } from "./WatchContext";
 import {
   formatLastWatchedRelative,
@@ -16,6 +20,7 @@ type ListTab = "all" | "watchlist" | "continue" | "history";
 export function MyListClient() {
   const {
     myList,
+    shorts,
     continueWatching,
     watchHistory,
     getSeries,
@@ -52,6 +57,18 @@ export function MyListClient() {
     return list;
   }, [myList, getEpisode]);
 
+  const savedShorts = useMemo(() => {
+    const map = new Map(shorts.map((s) => [s.videoId, s]));
+    const list: WatchShort[] = [];
+    for (const entry of myList) {
+      if (entry.type === "episode" && !getEpisode(entry.id)) {
+        const found = map.get(entry.id);
+        if (found) list.push(found);
+      }
+    }
+    return list;
+  }, [myList, shorts, getEpisode]);
+
   const continueItems = useMemo(() => {
     return continueWatching
       .map((entry) => ({ entry, episode: getEpisode(entry.videoId) }))
@@ -81,6 +98,7 @@ export function MyListClient() {
   const nothingTracked =
     savedSeries.length === 0 &&
     savedEpisodes.length === 0 &&
+    savedShorts.length === 0 &&
     continueItems.length === 0 &&
     historyItems.length === 0;
 
@@ -107,7 +125,7 @@ export function MyListClient() {
                 { id: "all", label: "All Activity" },
                 {
                   id: "watchlist",
-                  label: `Watchlist (${savedSeries.length + savedEpisodes.length})`,
+                  label: `Watchlist (${savedSeries.length + savedEpisodes.length + savedShorts.length})`,
                 },
                 {
                   id: "continue",
@@ -322,6 +340,68 @@ export function MyListClient() {
                             onClick={() => toggleMyList("series", s.slug)}
                             className="ml-auto inline-flex items-center gap-1 rounded border border-white/15 px-2.5 py-1.5 text-xs text-neutral-400 hover:border-red-400/50 hover:text-red-300"
                             aria-label={`Remove ${s.title} from My List`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
+
+          {/* Saved Shorts */}
+          {(activeTab === "all" || activeTab === "watchlist") &&
+            savedShorts.length > 0 && (
+              <section>
+                <h2 className="text-lg font-semibold text-white">
+                  Saved Shorts ({savedShorts.length})
+                </h2>
+                <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+                  {savedShorts.map((sh) => (
+                    <article
+                      key={sh.videoId}
+                      className="flex flex-col overflow-hidden rounded border border-white/10 bg-[#1a1a1a]"
+                    >
+                      <Link
+                        href={`/watch/shorts?v=${sh.videoId}`}
+                        className="relative aspect-[9/16] w-full bg-black"
+                      >
+                        <img
+                          src={sh.thumbnailPortrait}
+                          onError={(e) => {
+                            if (e.currentTarget.src !== sh.thumbnailFallback) {
+                              e.currentTarget.src = sh.thumbnailFallback;
+                            }
+                          }}
+                          alt={sh.title}
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute top-2 left-2 rounded-xs bg-[#e50914] px-1.5 py-0.5 text-[9px] font-black text-white uppercase">
+                          SHORT
+                        </span>
+                      </Link>
+                      <div className="flex flex-1 flex-col justify-between p-2.5">
+                        <Link
+                          href={`/watch/shorts?v=${sh.videoId}`}
+                          className="line-clamp-2 text-xs font-medium text-white hover:underline"
+                        >
+                          {sh.title.replace(/#\S+/g, "").trim() || sh.title}
+                        </Link>
+                        <div className="mt-2.5 flex items-center gap-1.5">
+                          <Link
+                            href={`/watch/shorts?v=${sh.videoId}`}
+                            className="inline-flex flex-1 items-center justify-center gap-1 rounded bg-white px-2.5 py-1 text-[11px] font-semibold text-black hover:bg-neutral-200"
+                          >
+                            <Play className="h-3 w-3 fill-black" />
+                            Watch
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => toggleMyList("episode", sh.videoId)}
+                            className="inline-flex items-center justify-center rounded border border-white/15 p-1 text-neutral-400 hover:border-red-400/50 hover:text-red-300"
+                            aria-label={`Remove ${sh.title} from My List`}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>

@@ -1,3 +1,8 @@
+export interface MemberBackdropOption {
+  label: string;
+  url: string;
+}
+
 export interface MemberProfile {
   id: string;
   slug: string;
@@ -14,6 +19,10 @@ export interface MemberProfile {
   emoji: string;
   emojiLabel: string;
   portraitUrl: string;
+  officialPortraitUrl: string;
+  backdropUrl: string;
+  backdropLabel: string;
+  eraBackdrops: MemberBackdropOption[];
   colorName: string;
   accentHex: string;
   secondaryHex: string;
@@ -49,7 +58,24 @@ export const MEMBERS: MemberProfile[] = [
     mbti: "ISFJ",
     emoji: "🍓",
     emojiLabel: "Strawberry",
-    portraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_jiwoo.jpg?v=20457012",
+    portraitUrl: "https://static.wikia.nocookie.net/kpop/images/9/9c/Hearts2Hearts_Jiwoo_Next_Chapter_concept_photo_1.png/revision/latest/scale-to-width-down/800?cb=20261011110148",
+    officialPortraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_jiwoo.jpg?v=20457012",
+    backdropUrl: "https://static.wikia.nocookie.net/kpop/images/4/4f/Hearts2Hearts_Jiwoo_Rude%21_concept_photo_7.png/revision/latest/scale-to-width-down/1600?cb=20260217151630",
+    backdropLabel: "RUDE! Solo Concept",
+    eraBackdrops: [
+      {
+        label: "RUDE! Concept",
+        url: "https://static.wikia.nocookie.net/kpop/images/4/4f/Hearts2Hearts_Jiwoo_Rude%21_concept_photo_7.png/revision/latest/scale-to-width-down/1600?cb=20260217151630",
+      },
+      {
+        label: "FOCUS Concept",
+        url: "https://static.wikia.nocookie.net/kpop/images/b/bc/Hearts2Hearts_Jiwoo_Focus_concept_photo_3.png/revision/latest/scale-to-width-down/1600?cb=20251015153358",
+      },
+      {
+        label: "ICONIC HEART Concept",
+        url: "https://static.wikia.nocookie.net/kpop/images/6/64/Hearts2Hearts_Jiwoo_Iconic_Heart_concept_photo_4.png/revision/latest/scale-to-width-down/1600?cb=20260805132706",
+      },
+    ],
     colorName: "Strawberry Cloud Pink",
     accentHex: "#FF85B3",
     secondaryHex: "#FFE3EF",
@@ -105,7 +131,24 @@ export const MEMBERS: MemberProfile[] = [
     mbti: "ENFP",
     emoji: "🌴",
     emojiLabel: "Palm Tree",
-    portraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_carmen.jpg?v=20457012",
+    portraitUrl: "https://static.wikia.nocookie.net/kpop/images/b/bf/Hearts2Hearts_Carmen_Lemon_Tang_concept_photo_1.png/revision/latest/scale-to-width-down/800?cb=20260609235548",
+    officialPortraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_carmen.jpg?v=20457012",
+    backdropUrl: "https://static.wikia.nocookie.net/kpop/images/b/b3/Hearts2Hearts_Carmen%27s_birthday_Twitter_post_%28March_28%2C_2026%29.png/revision/latest/scale-to-width-down/1600?cb=20260327163012",
+    backdropLabel: "2026 Sunny Birthday Editorial",
+    eraBackdrops: [
+      {
+        label: "Birthday Editorial",
+        url: "https://static.wikia.nocookie.net/kpop/images/b/b3/Hearts2Hearts_Carmen%27s_birthday_Twitter_post_%28March_28%2C_2026%29.png/revision/latest/scale-to-width-down/1600?cb=20260327163012",
+      },
+      {
+        label: "Lemon Tang Concept",
+        url: "https://static.wikia.nocookie.net/kpop/images/3/39/Hearts2Hearts_Carmen_Lemon_Tang_concept_photo_13.png/revision/latest/scale-to-width-down/1600?cb=20260619030359",
+      },
+      {
+        label: "The Chase Concept",
+        url: "https://static.wikia.nocookie.net/kpop/images/c/c1/Hearts2Hearts_Carmen_The_Chase_concept_photo_3.webp/revision/latest/scale-to-width-down/1600?cb=20250211151103",
+      },
+    ],
     colorName: "Tropical Sky Breeze",
     accentHex: "#38BDF8",
     secondaryHex: "#DCFCE7",
@@ -161,7 +204,24 @@ export const MEMBERS: MemberProfile[] = [
     mbti: "INTJ",
     emoji: "🎀",
     emojiLabel: "Ribbon",
-    portraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_yuha.jpg?v=20457012",
+    portraitUrl: "https://static.wikia.nocookie.net/kpop/images/0/00/Hearts2Hearts_Yuha_Focus_concept_photo_10.png/revision/latest/scale-to-width-down/800?cb=20251017155142",
+    officialPortraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_yuha.jpg?v=20457012",
+    backdropUrl: "https://static.wikia.nocookie.net/kpop/images/2/28/Hearts2Hearts_Yuha_The_Chase_concept_photo_5.webp/revision/latest/scale-to-width-down/1600?cb=20250211151302",
+    backdropLabel: "The Chase Solo Concept",
+    eraBackdrops: [
+      {
+        label: "The Chase Concept",
+        url: "https://static.wikia.nocookie.net/kpop/images/2/28/Hearts2Hearts_Yuha_The_Chase_concept_photo_5.webp/revision/latest/scale-to-width-down/1600?cb=20250211151302",
+      },
+      {
+        label: "ICONIC HEART Concept",
+        url: "https://static.wikia.nocookie.net/kpop/images/c/cc/Hearts2Hearts_Yuha_Iconic_Heart_concept_photo_4.png/revision/latest/scale-to-width-down/1600?cb=20260805134049",
+      },
+      {
+        label: "RUDE! Concept",
+        url: "https://static.wikia.nocookie.net/kpop/images/c/c5/Hearts2Hearts_Yuha_Rude%21_concept_photo_7.png/revision/latest/scale-to-width-down/1600?cb=20260217151539",
+      },
+    ],
     colorName: "Dreamy Sky Lavender",
     accentHex: "#A78BFA",
     secondaryHex: "#EDE9FE",
@@ -216,7 +276,24 @@ export const MEMBERS: MemberProfile[] = [
     mbti: "ENTP",
     emoji: "🧁",
     emojiLabel: "Cupcake",
-    portraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_stella.jpg?v=20457012",
+    portraitUrl: "https://static.wikia.nocookie.net/kpop/images/5/5c/Hearts2Hearts_Stella_Rude%21_concept_photo_1.png/revision/latest/scale-to-width-down/800?cb=20260216151028",
+    officialPortraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_stella.jpg?v=20457012",
+    backdropUrl: "https://static.wikia.nocookie.net/kpop/images/2/24/Hearts2Hearts_Stella_Style_concept_photo_4.png/revision/latest/scale-to-width-down/1600?cb=20250617144032",
+    backdropLabel: "STYLE Solo Concept",
+    eraBackdrops: [
+      {
+        label: "STYLE Concept",
+        url: "https://static.wikia.nocookie.net/kpop/images/2/24/Hearts2Hearts_Stella_Style_concept_photo_4.png/revision/latest/scale-to-width-down/1600?cb=20250617144032",
+      },
+      {
+        label: "Birthday Editorial",
+        url: "https://static.wikia.nocookie.net/kpop/images/5/50/Hearts2Hearts_Stella_birthday_Twitter_post_%28June_18%2C_2026%29.png/revision/latest/scale-to-width-down/1600?cb=20260618084853",
+      },
+      {
+        label: "ICONIC HEART Concept",
+        url: "https://static.wikia.nocookie.net/kpop/images/c/c5/Hearts2Hearts_Stella_Iconic_Heart_concept_photo_5.png/revision/latest/scale-to-width-down/1600?cb=20260805133422",
+      },
+    ],
     colorName: "Vanilla Starlight",
     accentHex: "#F59E0B",
     secondaryHex: "#FEF3C7",
@@ -272,7 +349,24 @@ export const MEMBERS: MemberProfile[] = [
     mbti: "ISFJ",
     emoji: "👾",
     emojiLabel: "Pixel Alien",
-    portraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_juun.jpg?v=20457012",
+    portraitUrl: "https://static.wikia.nocookie.net/kpop/images/b/b5/Hearts2Hearts_Juun_The_Chase_concept_photo_1.webp/revision/latest/scale-to-width-down/800?cb=20250210153211",
+    officialPortraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_juun.jpg?v=20457012",
+    backdropUrl: "https://static.wikia.nocookie.net/kpop/images/f/f1/Hearts2Hearts_Juun_Focus_concept_photo_4.png/revision/latest/scale-to-width-down/1600?cb=20251015151729",
+    backdropLabel: "FOCUS Solo Concept",
+    eraBackdrops: [
+      {
+        label: "FOCUS Concept",
+        url: "https://static.wikia.nocookie.net/kpop/images/f/f1/Hearts2Hearts_Juun_Focus_concept_photo_4.png/revision/latest/scale-to-width-down/1600?cb=20251015151729",
+      },
+      {
+        label: "Birthday Editorial",
+        url: "https://static.wikia.nocookie.net/kpop/images/f/f7/Hearts2Hearts_Juun%27s_birthday_Twitter_post_%28December_3%2C_2025%29.png/revision/latest/scale-to-width-down/1600?cb=20251202154527",
+      },
+      {
+        label: "RUDE! Concept",
+        url: "https://static.wikia.nocookie.net/kpop/images/4/48/Hearts2Hearts_Juun_Rude%21_concept_photo_7.png/revision/latest/scale-to-width-down/1600?cb=20260217151713",
+      },
+    ],
     colorName: "Y2K Cyber Mint",
     accentHex: "#34D399",
     secondaryHex: "#D1FAE5",
@@ -327,7 +421,24 @@ export const MEMBERS: MemberProfile[] = [
     mbti: "ENFJ",
     emoji: "🌻",
     emojiLabel: "Sunflower",
-    portraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_ana.jpg?v=20457012",
+    portraitUrl: "https://static.wikia.nocookie.net/kpop/images/f/f2/Hearts2Hearts_A-na_2027_Season%27s_Greetings_concept_photo_1.png/revision/latest/scale-to-width-down/800?cb=20261010043215",
+    officialPortraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_ana.jpg?v=20457012",
+    backdropUrl: "https://static.wikia.nocookie.net/kpop/images/2/20/Hearts2Hearts_A-na_Iconic_Heart_concept_photo_4.png/revision/latest/scale-to-width-down/1600?cb=20260805134506",
+    backdropLabel: "ICONIC HEART Solo Concept",
+    eraBackdrops: [
+      {
+        label: "ICONIC HEART Concept",
+        url: "https://static.wikia.nocookie.net/kpop/images/2/20/Hearts2Hearts_A-na_Iconic_Heart_concept_photo_4.png/revision/latest/scale-to-width-down/1600?cb=20260805134506",
+      },
+      {
+        label: "STYLE Concept",
+        url: "https://static.wikia.nocookie.net/kpop/images/9/9d/Hearts2Hearts_A-na_Style_concept_photo_5.png/revision/latest/scale-to-width-down/1600?cb=20250617144125",
+      },
+      {
+        label: "Lemon Tang Concept",
+        url: "https://static.wikia.nocookie.net/kpop/images/d/d5/Hearts2Hearts_A-na_Lemon_Tang_concept_photo_10.png/revision/latest/scale-to-width-down/1600?cb=20260617030449",
+      },
+    ],
     colorName: "Lemon Tang Sunflower",
     accentHex: "#EAB308",
     secondaryHex: "#FEF9C3",
@@ -382,7 +493,24 @@ export const MEMBERS: MemberProfile[] = [
     mbti: "ENFP",
     emoji: "🫛",
     emojiLabel: "Pea Pod",
-    portraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_ian.jpg?v=20457012",
+    portraitUrl: "https://static.wikia.nocookie.net/kpop/images/e/e9/Hearts2Hearts_Ian_Iconic_Heart_concept_photo_11.png/revision/latest/scale-to-width-down/800?cb=20260810153900",
+    officialPortraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_ian.jpg?v=20457012",
+    backdropUrl: "https://static.wikia.nocookie.net/kpop/images/8/8e/Hearts2Hearts_Ian_Lemon_Tang_concept_photo_10.png/revision/latest/scale-to-width-down/1600?cb=20260617031029",
+    backdropLabel: "Lemon Tang Solo Concept",
+    eraBackdrops: [
+      {
+        label: "Lemon Tang Concept",
+        url: "https://static.wikia.nocookie.net/kpop/images/8/8e/Hearts2Hearts_Ian_Lemon_Tang_concept_photo_10.png/revision/latest/scale-to-width-down/1600?cb=20260617031029",
+      },
+      {
+        label: "Birthday Editorial",
+        url: "https://static.wikia.nocookie.net/kpop/images/3/32/Hearts2Hearts_Ian%27s_birthday_Twitter_post_%28October_9%2C_2026%29.png/revision/latest/scale-to-width-down/1600?cb=20261009163711",
+      },
+      {
+        label: "RUDE! Concept",
+        url: "https://static.wikia.nocookie.net/kpop/images/4/49/Hearts2Hearts_Ian_Rude%21_concept_photo_7.png/revision/latest/scale-to-width-down/1600?cb=20260217151730",
+      },
+    ],
     colorName: "Sparkling Baby Blue",
     accentHex: "#60A5FA",
     secondaryHex: "#DBEAFE",
@@ -438,7 +566,24 @@ export const MEMBERS: MemberProfile[] = [
     mbti: "ISFJ",
     emoji: "😊",
     emojiLabel: "Smiling Face",
-    portraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_yeon.jpg?v=20457012",
+    portraitUrl: "https://static.wikia.nocookie.net/kpop/images/a/ab/Hearts2Hearts_Ye-on_Style_concept_photo_1.png/revision/latest/scale-to-width-down/800?cb=20250615161634",
+    officialPortraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_yeon.jpg?v=20457012",
+    backdropUrl: "https://static.wikia.nocookie.net/kpop/images/d/df/Hearts2Hearts_Ye-on_Nicola_Magazine_Japan_June_2026_%281%29.png/revision/latest/scale-to-width-down/1600?cb=20260613180153",
+    backdropLabel: "Nicola Magazine Japan Editorial",
+    eraBackdrops: [
+      {
+        label: "Nicola Japan Editorial",
+        url: "https://static.wikia.nocookie.net/kpop/images/d/df/Hearts2Hearts_Ye-on_Nicola_Magazine_Japan_June_2026_%281%29.png/revision/latest/scale-to-width-down/1600?cb=20260613180153",
+      },
+      {
+        label: "The Chase Concept",
+        url: "https://static.wikia.nocookie.net/kpop/images/f/f8/Hearts2Hearts_Ye-on_The_Chase_concept_photo_11.webp/revision/latest/scale-to-width-down/1600?cb=20250218231821",
+      },
+      {
+        label: "FOCUS Concept",
+        url: "https://static.wikia.nocookie.net/kpop/images/6/67/Hearts2Hearts_Ye-on_Focus_concept_photo_3.png/revision/latest/scale-to-width-down/1600?cb=20251015153500",
+      },
+    ],
     colorName: "Peach Blossom Cream",
     accentHex: "#FB7185",
     secondaryHex: "#FFE4E6",

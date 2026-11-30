@@ -1,0 +1,698 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  Heart,
+  Pause,
+  Play,
+  Plus,
+  RefreshCw,
+  Shuffle,
+  Sparkles,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import type { WatchShort } from "@/lib/watch/catalog";
+import { getWatchCastMember } from "@/lib/watch/cast";
+import {
+  ensureYouTubeIframeAPI,
+  type YTPlayerInstance,
+} from "@/lib/watch/yt-api";
+import { HeartflixLogo } from "./HeartflixLogo";
+import { useWatch } from "./WatchContext";
+
+function cleanShortHeadline(title: string): { headline: string; tags: string[] } {
+  const tags = title.match(/#[\w가-힣]+/g) ?? [];
+  const headline = title.replace(/#[\w가-힣]+/g, "").replace(/\s+/g, " ").trim();
+  return {
+    headline: headline || title,
+    tags: tags.slice(0, 5),
+  };
+}
+
+function shuffleOrder(count: number, pinnedIndex: number): number[] {
+  const rest = Array.from({ length: count }, (_, i) => i).filter(
+    (i) => i !== pinnedIndex,
+  );
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  return [pinnedIndex, ...rest];
+}
+
+export function NetflixShortsPlayer() {
+  const searchParams = useSearchParams();
+  const initialVideoParam = searchParams.get("v");
+
+  const {
+    shorts,
+    refreshCatalog,
+    isShortLiked,
+    toggleShortLike,
+    isInMyList,
+    toggleMyList,
+    openCastModal,
+  } = useWatch();
+
+  const [shuffleMode, setShuffleMode] = useState(false);
+  const [autoAdvance, setAutoAdvance] = useState(true);
+  const [muted, setMuted] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
+  const [progressPct, setProgressPct] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [tapFeedback, setTapFeedback] = useState<"play" | "pause" | "like" | null>(
+    null,
+  );
+  const [floatingHearts, setFloatingHearts] = useState<number[]>([]);
+
+  const orderedShorts = useMemo<WatchShort[]>(() => {
+    if (!shorts.length) return [];
+    const pinIdx = initialVideoParam
+      ? Math.max(
+          0,
+          shorts.findIndex((s) => s.videoId === initialVideoParam),
+        )
+      : 0;
+    if (!shuffleMode) {
+      if (pinIdx <= 0) return shorts;
+      return [shorts[pinIdx], ...shorts.filter((_, i) => i !== pinIdx)];
+    }
+    const order = shuffleOrder(shorts.length, pinIdx);
+    return order.map((idx) => shorts[idx]);
+  }, [shorts, initialVideoParam, shuffleMode]);
+
+  const [activeIndex, setActiveIndex] = useState(0);
+  const safeIndex = Math.min(activeIndex, Math.max(0, orderedShorts.length - 1));
+  const activeShort = orderedShorts[safeIndex];
+
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const playerHostRef = useRef<HTMLDivElement | null>(null);
+  const ytRef = useRef<YTPlayerInstance | null>(null);
+  const mutedRef = useRef(muted);
+  const autoAdvanceRef = useRef(autoAdvance);
+  const lastTapRef = useRef(0);
+  const tapTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    mutedRef.current = muted;
+  }, [muted]);
+
+  useEffect(() => {
+    autoAdvanceRef.current = autoAdvance;
+  }, [autoAdvance]);
+
+  const scrollToIndex = useCallback(
+    (nextIdx: number) => {
+      const clamped = Math.max(0, Math.min(orderedShorts.length - 1, nextIdx));
+      setActiveIndex(clamped);
+      const container = scrollerRef.current;
+      if (!container) return;
+      const slide = container.children.item(clamped) as HTMLElement | null;
+      if (slide) {
+        slide.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    },
+    [orderedShorts.length],
+  );
+
+  // Sync activeIndex when user swipes or scrolls vertically
+  useEffect(() => {
+    const container = scrollerRef.current;
+    if (!container) return;
+
+    const handleScroll = () => {
+      const height = container.clientHeight;
+      if (height <= 0) return;
+      const idx = Math.round(container.scrollTop / height);
+      if (idx >= 0 && idx < orderedShorts.length && idx !== safeIndex) {
+        setActiveIndex(idx);
+      }
+    };
+
+    container.addEventListener("scroll", handleScroll, { passive: true });
+    return () => container.removeEventListener("scroll", handleScroll);
+  }, [orderedShorts.length, safeIndex]);
+
+  // Mount clean zero-HUD YouTube player only for currently active Short
+  useEffect(() => {
+    if (!activeShort) return;
+    let cancelled = false;
+    const host = playerHostRef.current;
+    if (!host) return;
+
+    const resetTimer = window.setTimeout(() => {
+      setVideoReady(false);
+      setPaused(false);
+      setProgressPct(0);
+    }, 0);
+
+    const node = document.createElement("div");
+    node.className = "h-full w-full";
+    host.replaceChildren(node);
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+
+    void ensureYouTubeIframeAPI()
+      .then((YT) => {
+        if (cancelled) return;
+        const player = new YT.Player(node, {
+          videoId: activeShort.videoId,
+          width: "100%",
+          height: "100%",
+          playerVars: {
+            autoplay: 1,
+            mute: mutedRef.current ? 1 : 0,
+            controls: 0,
+            rel: 0,
+            playsinline: 1,
+            iv_load_policy: 3,
+            disablekb: 1,
+            fs: 0,
+            modestbranding: 1,
+            enablejsapi: 1,
+            origin,
+          },
+          events: {
+            onReady: (evt) => {
+              if (cancelled) {
+                evt.target.destroy();
+                return;
+              }
+              ytRef.current = evt.target;
+              if (mutedRef.current) {
+                evt.target.mute();
+              } else {
+                try {
+                  evt.target.unMute();
+                  evt.target.setVolume(80);
+                } catch {
+                  // Browser autoplay fallback if unmuted blocked before gesture
+                  evt.target.mute();
+                  setMuted(true);
+                }
+              }
+              evt.target.playVideo();
+            },
+            onStateChange: (evt) => {
+              if (evt.data === 1) {
+                setPaused(false);
+                window.setTimeout(() => {
+                  if (!cancelled) setVideoReady(true);
+                }, 320);
+              } else if (evt.data === 2) {
+                setPaused(true);
+              } else if (evt.data === 0) {
+                if (autoAdvanceRef.current && safeIndex + 1 < orderedShorts.length) {
+                  scrollToIndex(safeIndex + 1);
+                } else {
+                  try {
+                    evt.target.seekTo(0, true);
+                    evt.target.playVideo();
+                  } catch {
+                    // Ignore replay error.
+                  }
+                }
+              }
+            },
+            onError: () => {
+              setVideoReady(false);
+            },
+          },
+        });
+        ytRef.current = player;
+      })
+      .catch(() => {
+        setVideoReady(false);
+      });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(resetTimer);
+      if (ytRef.current) {
+        try {
+          ytRef.current.destroy();
+        } catch {
+          // Ignore cleanup error.
+        }
+        ytRef.current = null;
+      }
+      host.replaceChildren();
+    };
+  }, [activeShort, safeIndex, orderedShorts.length, scrollToIndex]);
+
+  // Smooth thin Netflix progress tracker for active Short
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      const player = ytRef.current;
+      if (!player) return;
+      try {
+        const cur = player.getCurrentTime?.() ?? 0;
+        const dur = player.getDuration?.() ?? 0;
+        if (dur > 0) {
+          setProgressPct(Math.min(100, Math.max(0, (cur / dur) * 100)));
+        }
+      } catch {
+        // Ignore polling errors.
+      }
+    }, 200);
+    return () => window.clearInterval(interval);
+  }, [activeShort?.videoId]);
+
+  const togglePlayPause = useCallback(() => {
+    const player = ytRef.current;
+    if (!player) return;
+    try {
+      const state = player.getPlayerState?.();
+      if (state === 1) {
+        player.pauseVideo();
+        setPaused(true);
+        setTapFeedback("pause");
+      } else {
+        player.playVideo();
+        setPaused(false);
+        setTapFeedback("play");
+      }
+      window.setTimeout(() => setTapFeedback(null), 550);
+    } catch {
+      // Ignore toggle error.
+    }
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    const player = ytRef.current;
+    if (!player) return;
+    try {
+      if (nextMuted) {
+        player.mute();
+      } else {
+        player.unMute();
+        player.setVolume(80);
+      }
+    } catch {
+      // Ignore mute toggle error.
+    }
+  }, [muted]);
+
+  const triggerLikeBurst = useCallback(
+    (videoId: string, forceLike = false) => {
+      if (!forceLike || !isShortLiked(videoId)) {
+        toggleShortLike(videoId);
+      }
+      const key = Date.now() + Math.random();
+      setFloatingHearts((prev) => [...prev, key]);
+      setTapFeedback("like");
+      window.setTimeout(() => {
+        setFloatingHearts((prev) => prev.filter((item) => item !== key));
+        setTapFeedback(null);
+      }, 700);
+    },
+    [isShortLiked, toggleShortLike],
+  );
+
+  // Keyboard shortcuts: Up / Down / Space / M
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowDown" || e.key === "j") {
+        e.preventDefault();
+        scrollToIndex(safeIndex + 1);
+      } else if (e.key === "ArrowUp" || e.key === "k") {
+        e.preventDefault();
+        scrollToIndex(safeIndex - 1);
+      } else if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        togglePlayPause();
+      } else if (e.key.toLowerCase() === "m") {
+        e.preventDefault();
+        toggleMute();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [safeIndex, scrollToIndex, toggleMute, togglePlayPause]);
+
+  const handleVideoTap = (videoId: string) => {
+    const now = Date.now();
+    if (now - lastTapRef.current < 260) {
+      if (tapTimerRef.current) window.clearTimeout(tapTimerRef.current);
+      lastTapRef.current = 0;
+      triggerLikeBurst(videoId, true);
+    } else {
+      lastTapRef.current = now;
+      tapTimerRef.current = window.setTimeout(() => {
+        togglePlayPause();
+      }, 220);
+    }
+  };
+
+  const handleManualRefresh = async () => {
+    setRefreshing(true);
+    await refreshCatalog(true);
+    setRefreshing(false);
+    scrollToIndex(0);
+  };
+
+  const handleShufflePlay = () => {
+    setShuffleMode((v) => !v);
+    const randIdx =
+      orderedShorts.length > 1
+        ? Math.floor(Math.random() * orderedShorts.length)
+        : 0;
+    scrollToIndex(randIdx);
+  };
+
+  return (
+    <div className="relative h-[100dvh] w-full overflow-hidden bg-black text-white select-none">
+      {/* Top Floating Netflix Fast-Laughs / Shorts Theater Bar */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-2 bg-gradient-to-b from-black/85 via-black/45 to-transparent px-3 pt-3 pb-6 sm:px-6 sm:pt-4">
+        <div className="pointer-events-auto flex items-center gap-2.5 sm:gap-3">
+          <Link
+            href="/watch"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-black/65 text-white ring-1 ring-white/25 backdrop-blur-md transition hover:bg-white hover:text-black"
+            aria-label="Back to Heartflix Home"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+          <div className="flex items-center gap-2">
+            <HeartflixLogo className="h-4 w-auto sm:h-5" />
+            <span className="rounded-xs bg-[#e50914] px-1.5 py-0.5 text-[10px] font-black tracking-widest text-white uppercase">
+              SHORTS
+            </span>
+          </div>
+          <span className="hidden items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-neutral-300 backdrop-blur-xs md:inline-flex">
+            <Sparkles className="h-3 w-3 text-[#46d369]" />
+            Live · @hearts2hearts.official
+          </span>
+        </div>
+
+        <div className="pointer-events-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleShufflePlay}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold backdrop-blur-md transition ${
+              shuffleMode
+                ? "border-[#e50914] bg-[#e50914] text-white"
+                : "border-white/25 bg-black/60 text-neutral-100 hover:bg-white/15"
+            }`}
+          >
+            <Shuffle className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Shuffle</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setAutoAdvance((v) => !v)}
+            className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold backdrop-blur-md transition ${
+              autoAdvance
+                ? "border-white bg-white text-black"
+                : "border-white/25 bg-black/60 text-neutral-200 hover:bg-white/15"
+            }`}
+          >
+            <span className="hidden sm:inline">Auto-Next</span>
+            <span className="sm:hidden">Auto</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleManualRefresh()}
+            disabled={refreshing}
+            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/60 text-white backdrop-blur-md transition hover:bg-white/20 disabled:opacity-60"
+            title="Sync latest YouTube Shorts"
+            aria-label="Sync latest YouTube Shorts"
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+            />
+          </button>
+        </div>
+      </header>
+
+      {/* Vertical Snap-Scroll Reel */}
+      <div
+        ref={scrollerRef}
+        className="h-[100dvh] w-full snap-y snap-mandatory overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {orderedShorts.map((short, idx) => {
+          const isActive = idx === safeIndex;
+          const liked = isShortLiked(short.videoId);
+          const inList = isInMyList("episode", short.videoId);
+          const { headline, tags } = cleanShortHeadline(short.title);
+
+          return (
+            <section
+              key={short.videoId}
+              className="relative flex h-[100dvh] w-full snap-start items-center justify-center px-0 sm:px-6 sm:pt-14 sm:pb-5"
+            >
+              {/* Subtle Ambient Blurred Aura Behind Centered 9:16 Card on Desktop */}
+              <img
+                src={short.thumbnailPortrait}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 hidden h-full w-full scale-110 object-cover opacity-20 blur-3xl sm:block"
+              />
+
+              {/* Centered Netflix 9:16 Shorts Theater Card */}
+              <div className="relative h-full w-full overflow-hidden bg-black sm:aspect-[9/16] sm:h-full sm:max-h-[calc(100dvh-76px)] sm:w-auto sm:rounded-xl sm:ring-1 sm:ring-white/20 sm:shadow-[0_24px_80px_rgba(0,0,0,0.95)]">
+                {/* Crisp Portrait Thumbnail Backdrop */}
+                <img
+                  src={short.thumbnailPortrait}
+                  onError={(e) => {
+                    if (e.currentTarget.src !== short.thumbnailFallback) {
+                      e.currentTarget.src = short.thumbnailFallback;
+                    }
+                  }}
+                  alt={short.title}
+                  className="h-full w-full object-cover"
+                />
+
+                {/* Active Zero-HUD YouTube Player Container */}
+                {isActive && (
+                  <div
+                    ref={playerHostRef}
+                    className={`pointer-events-none absolute inset-0 h-full w-full scale-[1.03] transition-opacity duration-300 ${
+                      videoReady ? "opacity-100" : "opacity-0"
+                    }`}
+                    aria-hidden="true"
+                  />
+                )}
+
+                {/* Bottom & Top Cinema Gradients */}
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/92 via-transparent to-black/45" />
+
+                {/* Full-Canvas Tap/Double-Tap Hit Area */}
+                <button
+                  type="button"
+                  onClick={() => handleVideoTap(short.videoId)}
+                  aria-label={paused ? "Play Short" : "Pause Short"}
+                  className="absolute inset-0 z-10 cursor-pointer bg-transparent"
+                />
+
+                {/* Center Tap Feedback Overlay */}
+                {isActive && (paused || tapFeedback) && (
+                  <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+                    {tapFeedback === "like" ? (
+                      <Heart className="h-20 w-20 animate-ping fill-[#e50914] text-[#e50914]" />
+                    ) : (
+                      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/70 text-white ring-1 ring-white/30 backdrop-blur-md">
+                        {paused || tapFeedback === "pause" ? (
+                          <Pause className="h-7 w-7 fill-white" />
+                        ) : (
+                          <Play className="ml-0.5 h-7 w-7 fill-white" />
+                        )}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* Floating Like Hearts */}
+                {isActive &&
+                  floatingHearts.map((fid) => (
+                    <span
+                      key={fid}
+                      className="pointer-events-none absolute right-14 bottom-40 z-30 animate-bounce text-3xl drop-shadow-lg"
+                    >
+                      💖
+                    </span>
+                  ))}
+
+                {/* Netflix Right-Side Vertical Action Stack */}
+                <div className="absolute right-3 bottom-24 z-30 flex flex-col items-center gap-4 sm:right-4 sm:bottom-14">
+                  <button
+                    type="button"
+                    onClick={() => triggerLikeBurst(short.videoId, false)}
+                    className="group flex flex-col items-center gap-1"
+                    aria-label={liked ? "Unlike Short" : "Like Short"}
+                  >
+                    <span
+                      className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition active:scale-90 ${
+                        liked
+                          ? "border-[#e50914] bg-[#e50914] text-white"
+                          : "border-white/30 bg-black/55 text-white hover:bg-black/80"
+                      }`}
+                    >
+                      <Heart
+                        className={`h-5 w-5 ${liked ? "fill-white" : ""}`}
+                      />
+                    </span>
+                    <span className="text-[10px] font-semibold text-neutral-200 drop-shadow">
+                      {liked ? "Liked" : "Laugh"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => toggleMyList("episode", short.videoId)}
+                    className="flex flex-col items-center gap-1"
+                    aria-label={inList ? "Saved in My List" : "Save Short"}
+                  >
+                    <span
+                      className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition active:scale-90 ${
+                        inList
+                          ? "border-white bg-white text-black"
+                          : "border-white/30 bg-black/55 text-white hover:bg-black/80"
+                      }`}
+                    >
+                      {inList ? (
+                        <Check className="h-5 w-5" />
+                      ) : (
+                        <Plus className="h-5 w-5" />
+                      )}
+                    </span>
+                    <span className="text-[10px] font-semibold text-neutral-200 drop-shadow">
+                      My List
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={toggleMute}
+                    className="flex flex-col items-center gap-1"
+                    aria-label={muted ? "Unmute Short" : "Mute Short"}
+                  >
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-black/55 text-white backdrop-blur-md transition hover:bg-black/80 active:scale-90">
+                      {muted ? (
+                        <VolumeX className="h-5 w-5" />
+                      ) : (
+                        <Volume2 className="h-5 w-5" />
+                      )}
+                    </span>
+                    <span className="text-[10px] font-semibold text-neutral-200 drop-shadow">
+                      {muted ? "Muted" : "Sound"}
+                    </span>
+                  </button>
+
+                  <a
+                    href={short.youtubeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex flex-col items-center gap-1"
+                    aria-label="Open on YouTube"
+                  >
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-black/55 text-white backdrop-blur-md transition hover:bg-black/80 active:scale-90">
+                      <ExternalLink className="h-4 w-4" />
+                    </span>
+                    <span className="text-[10px] font-semibold text-neutral-200 drop-shadow">
+                      YouTube
+                    </span>
+                  </a>
+                </div>
+
+                {/* Bottom-Left Netflix Title, Metadata & Member Cast Pills */}
+                <div className="pointer-events-auto absolute right-18 bottom-6 left-4 z-30 space-y-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-xs bg-[#e50914] px-1.5 py-0.5 text-[9px] font-black tracking-widest text-white uppercase">
+                      H2H SHORTS
+                    </span>
+                    <span className="rounded-xs bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
+                      {idx + 1} / {orderedShorts.length}
+                    </span>
+                    {short.viewCountText && (
+                      <span className="text-[11px] font-semibold text-neutral-300">
+                        {short.viewCountText}
+                      </span>
+                    )}
+                    {short.publishedAt && (
+                      <span className="text-[11px] text-neutral-400">
+                        · {short.publishedAt.slice(0, 10)}
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="text-base leading-snug font-bold text-white drop-shadow-md sm:text-lg">
+                    {headline}
+                  </p>
+
+                  {tags.length > 0 && (
+                    <p className="truncate text-[11px] font-medium text-neutral-300">
+                      {tags.join(" ")}
+                    </p>
+                  )}
+
+                  {short.members.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {short.members.map((mName) => {
+                        const cast = getWatchCastMember(mName);
+                        return (
+                          <button
+                            key={mName}
+                            type="button"
+                            onClick={() => openCastModal(mName)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/25 bg-black/70 px-2.5 py-0.5 text-[11px] font-bold text-white backdrop-blur-xs transition hover:border-white hover:bg-white/20"
+                          >
+                            {cast?.emoji && <span>{cast.emoji}</span>}
+                            <span>{mName}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Crimson Netflix Progress Scrubber */}
+                {isActive && (
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-[3px] bg-white/25">
+                    <div
+                      className="h-full bg-[#e50914] transition-[width] duration-200"
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
+                )}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+
+      {/* Desktop Side Up/Down Controls */}
+      <div className="pointer-events-auto fixed top-1/2 right-6 z-40 hidden -translate-y-1/2 flex-col gap-2.5 md:flex">
+        <button
+          type="button"
+          onClick={() => scrollToIndex(safeIndex - 1)}
+          disabled={safeIndex <= 0}
+          aria-label="Previous Short"
+          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/70 text-white backdrop-blur-md transition hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-30"
+        >
+          <ChevronUp className="h-5 w-5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => scrollToIndex(safeIndex + 1)}
+          disabled={safeIndex >= orderedShorts.length - 1}
+          aria-label="Next Short"
+          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/70 text-white backdrop-blur-md transition hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-30"
+        >
+          <ChevronDown className="h-5 w-5" />
+        </button>
+      </div>
+    </div>
+  );
+}
