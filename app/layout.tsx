@@ -25,6 +25,7 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  manifest: "/manifest.webmanifest",
   title: {
     default: "H2H UNIVERSE — Hearts2Hearts Ultimate Fan Experience",
     template: "%s | H2H UNIVERSE",

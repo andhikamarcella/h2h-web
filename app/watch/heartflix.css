@@ -2,6 +2,8 @@
   font-family: var(--font-netflix-sans), "Helvetica Neue", Helvetica, Arial, sans-serif;
   background-color: #141414;
   color: #ffffff;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Bebas_Neue } from "next/font/google";
 import { WatchProvider } from "@/components/watch/WatchContext";
+import { PwaProvider } from "@/components/watch/PwaManager";
 import { WatchNavigation } from "@/components/watch/WatchNavigation";
 import { WatchSearchOverlay } from "@/components/watch/WatchSearchOverlay";
 import { SeriesInfoModal } from "@/components/watch/SeriesInfoModal";
@@ -9,7 +10,7 @@ import { CastProfileModal } from "@/components/watch/CastProfileModal";
 import { HoverPreviewPortal } from "@/components/watch/HoverPreviewPortal";
 import { MobilePreviewSheet } from "@/components/watch/MobilePreviewSheet";
 import { HeartflixIntro } from "@/components/watch/HeartflixIntro";
-import { HeartflixFooter } from "@/components/watch/HeartflixFooter";
+import { NetflixBottomBar } from "@/components/watch/NetflixBottomBar";
 import "./heartflix.css";
 
 const netflixSans = localFont({
@@ -30,10 +31,31 @@ const netflixDisplay = Bebas_Neue({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  viewportFit: "cover",
+  themeColor: "#141414",
+};
+
 export const metadata: Metadata = {
-  title: "Heartflix · H2H UNIVERSE — Official Hearts2Hearts Streaming",
+  title: "Heartflix — Hearts2Hearts Official Streaming App",
   description:
-    "Stream Hearts Chase, Two Three H2H, S2cret Diary, Crunchy Hearts, BH2ND, and Hearts2Hearts member vlogs on Heartflix.",
+    "Stream Hearts Chase, Two Three H2H, S2cret Diary, Crunchy Hearts, BH2ND, Shorts, MVs, and Hearts2Hearts member vlogs on Heartflix.",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icons/heartflix-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/heartflix-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Heartflix",
+  },
 };
 
 export default function WatchLayout({
@@ -42,20 +64,22 @@ export default function WatchLayout({
   children: React.ReactNode;
 }) {
   return (
-    <WatchProvider>
-      <div
-        className={`${netflixSans.variable} ${netflixDisplay.variable} heartflix-shell min-h-screen bg-[#141414] text-neutral-100 antialiased selection:bg-[#e50914] selection:text-white`}
-      >
-        <HeartflixIntro />
-        <WatchNavigation />
-        <WatchSearchOverlay />
-        <HoverPreviewPortal />
-        <MobilePreviewSheet />
-        <SeriesInfoModal />
-        <CastProfileModal />
-        <div className="min-h-[calc(100vh-120px)]">{children}</div>
-        <HeartflixFooter />
-      </div>
-    </WatchProvider>
+    <PwaProvider>
+      <WatchProvider>
+        <div
+          className={`${netflixSans.variable} ${netflixDisplay.variable} heartflix-shell min-h-screen bg-[#141414] text-neutral-100 antialiased selection:bg-[#e50914] selection:text-white`}
+        >
+          <HeartflixIntro />
+          <WatchNavigation />
+          <WatchSearchOverlay />
+          <HoverPreviewPortal />
+          <MobilePreviewSheet />
+          <SeriesInfoModal />
+          <CastProfileModal />
+          <div className="min-h-screen pb-20 md:pb-8">{children}</div>
+          <NetflixBottomBar />
+        </div>
+      </WatchProvider>
+    </PwaProvider>
   );
 }

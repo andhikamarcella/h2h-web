@@ -3,15 +3,23 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Search, SlidersHorizontal, X, ArrowLeft } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Download,
+  Search,
+  SlidersHorizontal,
+} from "lucide-react";
+import { WATCH_CAST_MEMBERS } from "@/lib/watch/cast";
 import { HeartflixLogo } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
+import { usePwa } from "./PwaManager";
 
 const NAV_LINKS = [
   { href: "/watch", label: "Home", exact: true },
   { href: "/watch/series", label: "Series", exact: false },
-  { href: "/watch/episodes", label: "Episodes", exact: true },
-  { href: "/watch/shorts", label: "Shorts", exact: false },
+  { href: "/watch/episodes", label: "New & Hot", exact: true },
+  { href: "/watch/shorts", label: "Fast Laughs", exact: false },
   {
     href: "/watch/series/solo-unit-vlogs",
     label: "Vlogs",
@@ -20,17 +28,36 @@ const NAV_LINKS = [
   { href: "/watch/my-list", label: "My List", exact: true },
 ];
 
+const MOBILE_CATEGORY_PILLS = [
+  { href: "/watch/series", label: "Series" },
+  { href: "/watch/series/stages-specials", label: "Stages & MVs" },
+  { href: "/watch/series/solo-unit-vlogs", label: "Vlogs" },
+  { href: "/watch/series/bh2nd", label: "BH2ND" },
+  { href: "/watch/my-list", label: "My List" },
+];
+
+const PROFILE_STORAGE_KEY = "heartflix_active_profile_v1";
+
 export function WatchNavigation() {
   const pathname = usePathname();
   const { setSearchOpen, settings, updateSettings, myList } = useWatch();
+  const { canInstall, triggerInstall } = usePwa();
   const [scrolled, setScrolled] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [prefsOpen, setPrefsOpen] = useState(false);
-  const prefsRef = useRef<HTMLDivElement | null>(null);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [activeProfileId, setActiveProfileId] = useState<string>("s2u");
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   const isFullscreenRoute =
     pathname.startsWith("/watch/player/") ||
     pathname.startsWith("/watch/shorts");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saved = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+    if (!saved) return;
+    const t = window.setTimeout(() => setActiveProfileId(saved), 0);
+    return () => window.clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     const onScroll = () => {
@@ -43,19 +70,28 @@ export function WatchNavigation() {
 
   useEffect(() => {
     const onClickOutside = (e: MouseEvent) => {
-      if (prefsRef.current && !prefsRef.current.contains(e.target as Node)) {
-        setPrefsOpen(false);
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setProfileMenuOpen(false);
       }
     };
-    if (prefsOpen) {
+    if (profileMenuOpen) {
       document.addEventListener("mousedown", onClickOutside);
     }
     return () => document.removeEventListener("mousedown", onClickOutside);
-  }, [prefsOpen]);
+  }, [profileMenuOpen]);
 
   if (isFullscreenRoute) {
     return null;
   }
+
+  const selectProfile = (id: string) => {
+    setActiveProfileId(id);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(PROFILE_STORAGE_KEY, id);
+    }
+  };
+
+  const activeMember = WATCH_CAST_MEMBERS.find((m) => m.id === activeProfileId);
 
   const isLinkActive = (href: string, exact: boolean) => {
     if (exact) return pathname === href;
@@ -71,47 +107,39 @@ export function WatchNavigation() {
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-40 transition-colors duration-300 ${
-        scrolled || mobileMenuOpen
+      className={`fixed inset-x-0 top-0 z-40 transition-colors duration-300 select-none ${
+        scrolled
           ? "bg-[#141414]/96 shadow-[0_6px_28px_rgba(0,0,0,0.65)] backdrop-blur-md"
-          : "bg-gradient-to-b from-black/85 via-black/45 to-transparent"
+          : "bg-gradient-to-b from-black/90 via-black/50 to-transparent"
       }`}
+      style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
     >
-      <div className="mx-auto flex h-14 max-w-[1520px] items-center justify-between gap-4 px-4 sm:h-[68px] sm:px-8 lg:px-12">
-        {/* Left: HEARTFLIX Logo | Original Sky-Blue H2H Crest Logo + Navigation */}
+      <div className="mx-auto flex h-14 max-w-[1520px] items-center justify-between gap-3 px-4 sm:h-[68px] sm:px-8 lg:px-12">
+        {/* Left: HEARTFLIX Logo + H2H Crest + Desktop Nav */}
         <div className="flex items-center gap-5 lg:gap-8">
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <Link
-              href="/watch"
-              onClick={() => {
-                if (typeof window !== "undefined") {
-                  window.sessionStorage.setItem("heartflix_intro_played", "1");
-                }
-              }}
-              className="flex shrink-0 items-center transition hover:opacity-90"
-              aria-label="Heartflix Home"
-            >
-              <HeartflixLogo className="h-[18px] w-auto sm:h-[22px]" />
-            </Link>
+          <Link
+            href="/watch"
+            onClick={() => {
+              if (typeof window !== "undefined") {
+                window.sessionStorage.setItem("heartflix_intro_played", "1");
+              }
+            }}
+            className="flex shrink-0 items-center gap-2.5 transition hover:opacity-90"
+            aria-label="Heartflix Home"
+          >
+            <HeartflixLogo className="h-[19px] w-auto sm:h-[22px]" />
             <span
               className="h-4 w-[1.5px] bg-[#737373]/70 sm:h-5"
               aria-hidden="true"
             />
-            <Link
-              href="/"
-              className="flex shrink-0 items-center transition hover:scale-105"
-              title="Back to H2H UNIVERSE"
-              aria-label="Hearts2Hearts Universe Home"
-            >
-              <img
-                src="/images/h2h-crest-logo.png"
-                alt="Hearts2Hearts"
-                width={52}
-                height={52}
-                className="-mx-1.5 -my-1.5 h-11 w-11 object-contain sm:h-13 sm:w-13"
-              />
-            </Link>
-          </div>
+            <img
+              src="/images/h2h-crest-logo.png"
+              alt="Hearts2Hearts"
+              width={44}
+              height={44}
+              className="-mx-1 -my-1 h-9 w-9 object-contain sm:h-11 sm:w-11"
+            />
+          </Link>
 
           <nav
             className="hidden items-center gap-5 md:flex"
@@ -141,127 +169,215 @@ export function WatchNavigation() {
           </nav>
         </div>
 
-        {/* Right: Search, Playback Prefs, Universe */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5">
+        {/* Right: Install PWA, Search, Netflix Profile Switcher */}
+        <div className="flex items-center gap-1.5 sm:gap-3">
+          {canInstall && (
+            <button
+              type="button"
+              onClick={() => void triggerInstall()}
+              className="inline-flex h-8 items-center gap-1.5 rounded bg-white/12 px-2.5 text-[11px] font-semibold text-white ring-1 ring-white/20 backdrop-blur-sm transition hover:bg-[#e50914] hover:ring-[#e50914]"
+              aria-label="Install Heartflix App"
+              title="Install Heartflix App"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Get App</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-sm px-2 text-neutral-100 transition hover:bg-white/10"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-neutral-100 transition hover:bg-white/10 sm:w-auto sm:gap-1.5 sm:px-2"
             aria-label="Search Heartflix"
           >
-            <Search className="h-4 w-4" />
+            <Search className="h-[19px] w-[19px] sm:h-4 sm:w-4" />
             <span className="hidden text-xs font-medium lg:inline">Search</span>
           </button>
 
-          <div className="relative" ref={prefsRef}>
+          {/* Netflix Profile Avatar + Settings Menu */}
+          <div className="relative" ref={menuRef}>
             <button
               type="button"
-              onClick={() => setPrefsOpen((v) => !v)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-sm px-2 text-xs font-medium text-neutral-200 transition hover:bg-white/10 hover:text-white"
-              aria-expanded={prefsOpen}
-              aria-label="Playback preferences"
-              title="Playback preferences"
+              onClick={() => setProfileMenuOpen((v) => !v)}
+              className="group flex items-center gap-1.5 rounded p-0.5 transition hover:opacity-95"
+              aria-expanded={profileMenuOpen}
+              aria-label="Profile and app settings"
             >
-              <SlidersHorizontal className="h-4 w-4" />
-              <span className="hidden sm:inline">Playback</span>
+              <div className="relative h-7 w-7 overflow-hidden rounded-[4px] border border-white/20 bg-gradient-to-br from-[#e50914] to-[#831010] sm:h-8 sm:w-8">
+                {activeMember ? (
+                  <img
+                    src={activeMember.fandomPortraitUrl}
+                    alt={activeMember.name}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover object-top"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-[10px] font-black tracking-tighter text-white">
+                    S2U
+                  </div>
+                )}
+              </div>
+              <ChevronDown
+                className={`hidden h-3.5 w-3.5 text-neutral-300 transition-transform sm:block ${
+                  profileMenuOpen ? "rotate-180" : ""
+                }`}
+              />
             </button>
 
-            {prefsOpen && (
-              <div className="heartflix-pop-in absolute right-0 mt-2 w-60 rounded border border-white/15 bg-[#181818] p-3.5 shadow-2xl">
-                <p className="text-[11px] font-bold tracking-wider text-neutral-400 uppercase">
-                  Playback Settings
-                </p>
-                <div className="mt-2.5 space-y-2.5 text-xs">
-                  <label className="flex cursor-pointer items-center justify-between gap-3">
-                    <span className="text-neutral-200">
-                      Autoplay next episode
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={settings.autoplayNext}
-                      onChange={(e) =>
-                        updateSettings({ autoplayNext: e.target.checked })
-                      }
-                      className="h-3.5 w-3.5 accent-[#e50914]"
-                    />
-                  </label>
-                  <label className="flex cursor-pointer items-center justify-between gap-3">
-                    <span className="text-neutral-200">Hero full preview</span>
-                    <input
-                      type="checkbox"
-                      checked={settings.heroPreview}
-                      onChange={(e) =>
-                        updateSettings({ heroPreview: e.target.checked })
-                      }
-                      className="h-3.5 w-3.5 accent-[#e50914]"
-                    />
-                  </label>
-                  <label className="flex cursor-pointer items-center justify-between gap-3">
-                    <span className="text-neutral-200">
-                      Hover popup previews
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={settings.hoverPreview}
-                      onChange={(e) =>
-                        updateSettings({ hoverPreview: e.target.checked })
-                      }
-                      className="h-3.5 w-3.5 accent-[#e50914]"
-                    />
-                  </label>
+            {profileMenuOpen && (
+              <div className="heartflix-pop-in absolute right-0 mt-2.5 w-68 rounded-md border border-white/15 bg-[#141414]/98 p-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.85)] backdrop-blur-xl">
+                <div className="flex items-center justify-between pb-2">
+                  <p className="text-[11px] font-bold tracking-wider text-neutral-400 uppercase">
+                    Viewing As
+                  </p>
+                  <span className="text-[11px] font-semibold text-white">
+                    {activeMember ? activeMember.name : "S2U (All)"}
+                  </span>
                 </div>
-                <div className="mt-3 border-t border-white/10 pt-2.5">
+
+                {/* Member Profile Grid */}
+                <div className="grid grid-cols-5 gap-1.5 pb-3">
+                  <button
+                    type="button"
+                    onClick={() => selectProfile("s2u")}
+                    className={`flex flex-col items-center gap-1 rounded p-1 transition ${
+                      activeProfileId === "s2u"
+                        ? "bg-white/12 ring-1 ring-white"
+                        : "hover:bg-white/5"
+                    }`}
+                    title="S2U (All)"
+                  >
+                    <div className="flex h-9 w-9 items-center justify-center rounded-[4px] bg-gradient-to-br from-[#e50914] to-[#831010] text-[10px] font-black text-white">
+                      S2U
+                    </div>
+                    <span className="max-w-full truncate text-[9px] text-neutral-300">
+                      S2U
+                    </span>
+                  </button>
+                  {WATCH_CAST_MEMBERS.map((m) => {
+                    const selected = activeProfileId === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => selectProfile(m.id)}
+                        className={`relative flex flex-col items-center gap-1 rounded p-1 transition ${
+                          selected
+                            ? "bg-white/12 ring-1 ring-white"
+                            : "hover:bg-white/5"
+                        }`}
+                        title={m.name}
+                      >
+                        <div className="relative h-9 w-9 overflow-hidden rounded-[4px] bg-neutral-800">
+                          <img
+                            src={m.fandomPortraitUrl}
+                            alt={m.name}
+                            referrerPolicy="no-referrer"
+                            className="h-full w-full object-cover object-top"
+                          />
+                          {selected && (
+                            <span className="absolute right-0.5 bottom-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#e50914] text-white">
+                              <Check className="h-2.5 w-2.5" />
+                            </span>
+                          )}
+                        </div>
+                        <span className="max-w-full truncate text-[9px] text-neutral-300">
+                          {m.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="border-t border-white/10 pt-2.5">
+                  <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-neutral-400 uppercase">
+                    <SlidersHorizontal className="h-3 w-3" /> Playback
+                  </p>
+                  <div className="mt-2 space-y-2 text-xs">
+                    <label className="flex cursor-pointer items-center justify-between gap-3">
+                      <span className="text-neutral-200">
+                        Autoplay next episode
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={settings.autoplayNext}
+                        onChange={(e) =>
+                          updateSettings({ autoplayNext: e.target.checked })
+                        }
+                        className="h-3.5 w-3.5 accent-[#e50914]"
+                      />
+                    </label>
+                    <label className="flex cursor-pointer items-center justify-between gap-3">
+                      <span className="text-neutral-200">Hero full preview</span>
+                      <input
+                        type="checkbox"
+                        checked={settings.heroPreview}
+                        onChange={(e) =>
+                          updateSettings({ heroPreview: e.target.checked })
+                        }
+                        className="h-3.5 w-3.5 accent-[#e50914]"
+                      />
+                    </label>
+                    <label className="flex cursor-pointer items-center justify-between gap-3">
+                      <span className="text-neutral-200">
+                        Hover popup previews
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={settings.hoverPreview}
+                        onChange={(e) =>
+                          updateSettings({ hoverPreview: e.target.checked })
+                        }
+                        className="h-3.5 w-3.5 accent-[#e50914]"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {canInstall && (
+                  <div className="mt-3 border-t border-white/10 pt-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        void triggerInstall();
+                      }}
+                      className="flex w-full items-center justify-center gap-2 rounded bg-[#e50914] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#f40612]"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Install Heartflix App
+                    </button>
+                  </div>
+                )}
+
+                <div className="mt-2.5 border-t border-white/10 pt-2 text-center">
                   <Link
                     href="/"
-                    onClick={() => setPrefsOpen(false)}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-300 hover:text-white"
+                    onClick={() => setProfileMenuOpen(false)}
+                    className="text-[11px] text-neutral-500 transition hover:text-neutral-200"
                   >
-                    <ArrowLeft className="h-3.5 w-3.5" />
-                    Return to H2H UNIVERSE
+                    Switch to H2H Universe
                   </Link>
                 </div>
               </div>
             )}
           </div>
-
-          <Link
-            href="/"
-            className="hidden items-center gap-1 rounded-sm border border-white/15 px-2.5 py-1 text-xs font-medium text-neutral-300 transition hover:border-white/40 hover:bg-white/10 hover:text-white xl:inline-flex"
-          >
-            Universe
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-sm text-neutral-200 touch-manipulation transition hover:bg-white/10 hover:text-white md:hidden"
-            aria-label={
-              mobileMenuOpen ? "Close Heartflix menu" : "Open Heartflix menu"
-            }
-            aria-expanded={mobileMenuOpen}
-          >
-            {mobileMenuOpen ? (
-              <X className="h-5 w-5" />
-            ) : (
-              <Menu className="h-5 w-5" />
-            )}
-          </button>
         </div>
       </div>
 
-      {/* Netflix-style compact quick filter pills on mobile browse */}
-      {!scrolled && !mobileMenuOpen && (
+      {/* Netflix Mobile App Category Filter Pills */}
+      {!scrolled && (
         <div className="mx-auto flex max-w-[1520px] items-center gap-2 overflow-x-auto px-4 pb-2.5 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
-          {NAV_LINKS.filter((item) => item.href !== "/watch").map((item) => {
-            const active = isLinkActive(item.href, item.exact);
+          {MOBILE_CATEGORY_PILLS.map((item) => {
+            const active = pathname === item.href;
             return (
               <Link
                 key={`pill-${item.href}`}
                 href={item.href}
-                className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-medium whitespace-nowrap backdrop-blur-sm transition ${
+                className={`shrink-0 rounded-full border px-3.5 py-1 text-[11px] font-medium whitespace-nowrap backdrop-blur-md transition ${
                   active
                     ? "border-white bg-white text-black"
-                    : "border-white/30 bg-black/35 text-neutral-100 hover:border-white/60"
+                    : "border-white/30 bg-black/40 text-neutral-100 hover:border-white/60"
                 }`}
               >
                 {item.label}
@@ -269,51 +385,6 @@ export function WatchNavigation() {
             );
           })}
         </div>
-      )}
-
-      {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <nav
-          className="border-t border-white/10 bg-[#141414] px-4 py-2.5 md:hidden"
-          aria-label="Mobile Heartflix navigation"
-        >
-          <div className="flex flex-col space-y-0.5">
-            {NAV_LINKS.map((item) => {
-              const active = isLinkActive(item.href, item.exact);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`rounded px-3 py-2.5 text-sm transition ${
-                    active
-                      ? "bg-white/10 font-bold text-white"
-                      : "text-neutral-300 hover:bg-white/5 hover:text-white"
-                  }`}
-                >
-                  {item.label}
-                  {item.href === "/watch/my-list" && myList.length > 0
-                    ? ` (${myList.length})`
-                    : ""}
-                </Link>
-              );
-            })}
-            <Link
-              href="/watch/search"
-              onClick={() => setMobileMenuOpen(false)}
-              className="rounded px-3 py-2.5 text-sm text-neutral-300 transition hover:bg-white/5 hover:text-white"
-            >
-              Search Catalog
-            </Link>
-            <Link
-              href="/"
-              onClick={() => setMobileMenuOpen(false)}
-              className="mt-1.5 flex items-center gap-2 border-t border-white/10 px-3 pt-3 pb-2 text-xs font-medium text-neutral-400 hover:text-white"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" /> Back to H2H UNIVERSE
-            </Link>
-          </div>
-        </nav>
       )}
     </header>
   );
