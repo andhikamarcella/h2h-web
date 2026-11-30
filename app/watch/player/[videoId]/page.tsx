@@ -1,10 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import {
-  getAdjacentEpisodes,
-  getEpisodeByVideoId,
-} from "@/lib/watch/catalog";
+import { resolveWatchEpisode } from "@/lib/watch/youtube-server";
 import { NetflixPlayer } from "@/components/watch/NetflixPlayer";
 
 export async function generateMetadata({
@@ -13,13 +10,13 @@ export async function generateMetadata({
   params: Promise<{ videoId: string }>;
 }): Promise<Metadata> {
   const { videoId } = await params;
-  const episode = getEpisodeByVideoId(videoId);
-  if (!episode) {
+  const resolved = await resolveWatchEpisode(videoId);
+  if (!resolved) {
     return { title: "Episode Not Found · Heartflix" };
   }
   return {
-    title: `${episode.title} · Heartflix — H2H UNIVERSE`,
-    description: `Watch ${episode.title} (${episode.seriesTitle}) on Heartflix.`,
+    title: `${resolved.episode.title} · Heartflix — H2H UNIVERSE`,
+    description: `Watch ${resolved.episode.title} (${resolved.episode.seriesTitle}) on Heartflix.`,
   };
 }
 
@@ -29,12 +26,12 @@ export default async function WatchPlayerPage({
   params: Promise<{ videoId: string }>;
 }) {
   const { videoId } = await params;
-  const episode = getEpisodeByVideoId(videoId);
-  if (!episode) {
+  const resolved = await resolveWatchEpisode(videoId);
+  if (!resolved) {
     notFound();
   }
 
-  const { prev, next, series } = getAdjacentEpisodes(episode.videoId);
+  const { episode, prev, next, series } = resolved;
 
   return (
     <Suspense

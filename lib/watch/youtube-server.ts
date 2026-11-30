@@ -5,9 +5,13 @@ import {
   WATCH_SERIES,
   detectMembers,
   extractEpisodeNumber,
+  getAdjacentEpisodes,
+  getEpisodeByVideoId,
+  getSeriesBySlug,
   parseDurationToSeconds,
   type SeriesSlug,
   type WatchEpisode,
+  type WatchSeries,
   type WatchShort,
 } from "@/lib/watch/catalog";
 
@@ -554,4 +558,104 @@ export async function getEnrichedWatchCatalog(forceRefresh = false): Promise<{
     recentlyAddedIds,
     shorts: liveShortsRes.shorts,
   };
+}
+
+/**
+ * Resolves any Hearts2Hearts episode (static catalog, live RSS/tab discovery,
+ * Shorts, or any valid YouTube videoId via oEmbed) so /watch/player/[videoId]
+ * never 404s for valid YouTube videos.
+ */
+export async function resolveWatchEpisode(videoId: string): Promise<{
+  episode: WatchEpisode;
+  series: WatchSeries | null;
+  prev: WatchEpisode | null;
+  next: WatchEpisode | null;
+} | null> {
+  const cleanId = videoId.trim();
+  const staticEp = getEpisodeByVideoId(cleanId);
+  if (staticEp) {
+    const adj = getAdjacentEpisodes(staticEp.videoId);
+    return {
+      episode: staticEp,
+      series: adj.series,
+      prev: adj.prev,
+      next: adj.next,
+    };
+  }
+
+  if (!/^[a-zA-Z0-9_-]{11}$/.test(cleanId)) {
+    return null;
+  }
+
+  try {
+    const catalog = await getEnrichedWatchCatalog(false);
+    const liveEp = catalog.newEpisodes.find((e) => e.videoId === cleanId);
+    if (liveEp) {
+      const series = getSeriesBySlug(liveEp.seriesSlug) ?? null;
+      return { episode: liveEp, series, prev: null, next: null };
+    }
+
+    const liveShort = catalog.shorts.find((s) => s.videoId === cleanId);
+    if (liveShort) {
+      const series = getSeriesBySlug("stages-specials") ?? null;
+      return {
+        episode: {
+          videoId: liveShort.videoId,
+          title: liveShort.title,
+          seriesSlug: "stages-specials",
+          seriesTitle: series?.title ?? "Stages, MVs & Specials",
+          collection: "YouTube Shorts",
+          duration: "0:45",
+          durationSeconds: 45,
+          thumbnail: liveShort.thumbnailFallback,
+          thumbnailFallback: liveShort.thumbnailPortrait,
+          publishedAt: liveShort.publishedAt,
+          members: liveShort.members,
+          youtubeUrl: liveShort.youtubeUrl,
+        },
+        series,
+        prev: null,
+        next: null,
+      };
+    }
+  } catch {
+    // Fall through to oEmbed lookup
+  }
+
+  try {
+    const res = await fetch(
+      `https://www.youtube.com/oembed?url=${encodeURIComponent(
+        `https://www.youtube.com/watch?v=${cleanId}`,
+      )}&format=json`,
+      { next: { revalidate: 3600 }, signal: AbortSignal.timeout(4500) },
+    );
+    if (res.ok) {
+      const data = (await res.json()) as { title?: string };
+      const title = data.title?.trim() || "Hearts2Hearts Official Video";
+      const seriesSlug = classifySeriesSlug(title);
+      const series = getSeriesBySlug(seriesSlug) ?? null;
+      return {
+        episode: {
+          videoId: cleanId,
+          title,
+          seriesSlug,
+          seriesTitle: series?.title ?? "Stages, MVs & Specials",
+          episodeNumber: extractEpisodeNumber(title),
+          duration: "0:00",
+          durationSeconds: 0,
+          thumbnail: `https://i.ytimg.com/vi/${cleanId}/maxresdefault.jpg`,
+          thumbnailFallback: `https://i.ytimg.com/vi/${cleanId}/hqdefault.jpg`,
+          members: detectMembers(title),
+          youtubeUrl: `https://www.youtube.com/watch?v=${cleanId}`,
+        },
+        series,
+        prev: null,
+        next: null,
+      };
+    }
+  } catch {
+    // Not available on YouTube
+  }
+
+  return null;
 }
