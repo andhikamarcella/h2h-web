@@ -38,48 +38,44 @@ export function CastRail() {
   };
 
   return (
-    <section className="relative py-2">
-      <div className="mx-auto flex max-w-[1520px] items-baseline justify-between gap-4 px-4 sm:px-8 lg:px-12">
-        <div className="flex flex-wrap items-baseline gap-2.5">
-          <h2 className="text-base font-bold tracking-tight text-[#e5e5e5] sm:text-lg">
-            Starring Hearts2Hearts
-          </h2>
-          <span className="text-[11px] font-medium text-neutral-400">
-            Select a cast member for background &amp; episodes
-          </span>
-        </div>
+    <section className="hf-rail-section relative">
+      <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-8 lg:px-14">
+        <h2 className="text-[16px] font-semibold tracking-tight text-[#e5e5e5] sm:text-[18px] lg:text-[21px]">
+          Starring Hearts2Hearts
+        </h2>
       </div>
 
-      <div className="group/cast relative mx-auto max-w-[1520px]">
+      <div className="group/cast relative mx-auto max-w-[1600px]">
         <button
           type="button"
           onClick={() => scrollByDirection("left")}
           aria-label="Scroll Starring Hearts2Hearts left"
-          className={`absolute top-2 bottom-4 left-0 z-30 hidden w-10 items-center justify-center bg-[#141414]/80 text-white transition-opacity duration-200 hover:bg-[#141414]/95 md:flex ${
+          className={`absolute top-2 bottom-4 left-0 z-30 hidden w-12 items-center justify-center bg-[#141414]/75 text-white transition-opacity duration-200 hover:bg-[#141414]/90 md:flex ${
             canScrollLeft
-              ? "opacity-85 group-hover/cast:opacity-100"
+              ? "opacity-0 group-hover/cast:opacity-100"
               : "pointer-events-none opacity-0"
           }`}
         >
-          <ChevronLeft className="h-7 w-7" />
+          <ChevronLeft className="h-8 w-8" />
         </button>
 
         <div
           ref={scrollerRef}
           onScroll={updateScrollButtons}
-          className="flex gap-2.5 overflow-x-auto px-4 pt-3 pb-6 [scrollbar-width:none] sm:gap-3 sm:px-8 lg:px-12 [&::-webkit-scrollbar]:hidden"
+          className="flex gap-2 overflow-x-auto px-4 pt-2 pb-5 [scrollbar-width:none] sm:gap-2.5 sm:px-8 lg:px-14 [&::-webkit-scrollbar]:hidden"
         >
           {WATCH_CAST_MEMBERS.map((member) => (
             <button
               key={member.id}
               type="button"
               onClick={() => openCastModal(member.id)}
-              className="group relative w-[142px] shrink-0 overflow-hidden rounded-[4px] bg-[#1a1a1a] text-left ring-1 ring-white/15 transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.04] hover:ring-white/50 active:scale-[0.98] sm:w-[164px]"
+              className="group relative w-[124px] shrink-0 cursor-pointer overflow-hidden rounded-[4px] bg-[#181818] text-left transition-transform duration-200 hover:scale-[1.03] hover:ring-1 hover:ring-white/45 active:scale-[0.98] sm:w-[152px] lg:w-[164px]"
             >
               <div className="relative aspect-[3/4] w-full overflow-hidden bg-black">
                 <img
                   src={member.fandomPortraitUrl}
                   referrerPolicy="no-referrer"
+                  decoding="async"
                   onError={(e) => {
                     if (e.currentTarget.src !== member.portraitUrl) {
                       e.currentTarget.src = member.portraitUrl;
@@ -87,23 +83,23 @@ export function CastRail() {
                   }}
                   alt={`${member.name} ${member.emoji}`}
                   loading="lazy"
-                  className="h-full w-full object-cover object-top transition duration-500 group-hover:scale-105"
+                  className="h-full w-full object-cover object-top"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/25 to-transparent" />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/92 via-black/15 to-transparent" />
 
                 <span
-                  className="absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-sm ring-1 ring-white/20 backdrop-blur-xs"
+                  className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/75 text-xs"
                   aria-label={member.emojiLabel}
                 >
                   {member.emoji}
                 </span>
 
-                <div className="absolute inset-x-2.5 bottom-2.5">
-                  <p className="text-sm font-bold tracking-tight text-white uppercase sm:text-base">
+                <div className="absolute inset-x-2 bottom-2">
+                  <p className="text-xs font-bold tracking-tight text-white uppercase sm:text-sm">
                     {member.name}
                   </p>
                   <p className="mt-0.5 truncate text-[10px] font-medium text-neutral-300">
-                    {member.positions.slice(0, 2).join(" · ")}
+                    {member.positions[0]}
                   </p>
                 </div>
               </div>
@@ -115,13 +111,13 @@ export function CastRail() {
           type="button"
           onClick={() => scrollByDirection("right")}
           aria-label="Scroll Starring Hearts2Hearts right"
-          className={`absolute top-2 right-0 bottom-4 z-30 hidden w-10 items-center justify-center bg-[#141414]/80 text-white transition-opacity duration-200 hover:bg-[#141414]/95 md:flex ${
+          className={`absolute top-2 right-0 bottom-4 z-30 hidden w-12 items-center justify-center bg-[#141414]/75 text-white transition-opacity duration-200 hover:bg-[#141414]/90 md:flex ${
             canScrollRight
-              ? "opacity-85 group-hover/cast:opacity-100"
+              ? "opacity-0 group-hover/cast:opacity-100"
               : "pointer-events-none opacity-0"
           }`}
         >
-          <ChevronRight className="h-7 w-7" />
+          <ChevronRight className="h-8 w-8" />
         </button>
       </div>
     </section>

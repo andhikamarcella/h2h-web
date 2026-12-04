@@ -13,6 +13,12 @@
   letter-spacing: 0.03em;
 }
 
+/* Laptop & mobile scroll optimizer: skip layout/paint on off-screen rails */
+.hf-rail-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+
 @keyframes heartflixPopIn {
   from {
     opacity: 0;
@@ -91,16 +97,16 @@
 
 @keyframes hfIntroVectorZoom {
   0% {
-    opacity: 0.92;
-    transform: scale(1);
+    opacity: 0.96;
+    transform: scale(1) translateZ(0);
   }
   55% {
     opacity: 0.95;
-    transform: scale(3.4);
+    transform: scale(2.8) translateZ(0);
   }
   100% {
     opacity: 0;
-    transform: scale(9.5);
+    transform: scale(6.2) translateZ(0);
   }
 }
 

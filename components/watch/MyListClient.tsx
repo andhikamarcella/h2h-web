@@ -103,7 +103,7 @@ export function MyListClient() {
     historyItems.length === 0;
 
   return (
-    <div className="mx-auto max-w-[1480px] px-4 pt-24 pb-20 sm:px-8 lg:px-12">
+    <div className="mx-auto max-w-[1480px] px-4 pt-28 pb-20 sm:px-8 md:pt-24 lg:px-14">
       <div className="border-b border-white/10 pb-6">
         <p className="text-xs font-bold tracking-[0.22em] text-[#e50914] uppercase">
           Heartflix Activity &amp; Queue

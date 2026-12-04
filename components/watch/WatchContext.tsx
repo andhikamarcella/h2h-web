@@ -26,6 +26,7 @@ const WATCH_HISTORY_STORAGE_KEY = "h2h-heartflix-history-v1";
 const MY_LIST_STORAGE_KEY = "h2h-watch-mylist-v1";
 const SETTINGS_STORAGE_KEY = "h2h-watch-settings-v1";
 const LIKED_SHORTS_STORAGE_KEY = "h2h-watch-liked-shorts-v1";
+const PROFILE_STORAGE_KEY = "heartflix_active_profile_v1";
 
 export interface ContinueWatchingEntry {
   videoId: string;
@@ -124,6 +125,9 @@ interface WatchContextValue {
   setSearchOpen: (open: boolean) => void;
   showProfilePicker: boolean;
   setShowProfilePicker: (open: boolean) => void;
+  activeProfileId: string;
+  profileSelected: boolean;
+  selectProfile: (id: string) => void;
   hydrated: boolean;
 }
 
@@ -183,7 +187,21 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
   );
   const [searchOpen, setSearchOpen] = useState(false);
   const [showProfilePicker, setShowProfilePicker] = useState(false);
+  const [activeProfileId, setActiveProfileId] = useState<string>("s2u");
+  const [profileSelected, setProfileSelected] = useState<boolean>(false);
   const [hydrated, setHydrated] = useState(false);
+
+  const selectProfile = useCallback((id: string) => {
+    setActiveProfileId(id);
+    setProfileSelected(true);
+    if (typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(PROFILE_STORAGE_KEY, id);
+      } catch {
+        // Ignore storage write errors.
+      }
+    }
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -204,6 +222,11 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
         SETTINGS_STORAGE_KEY,
         {},
       );
+      const savedProfile = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+      if (savedProfile && savedProfile !== "null") {
+        setActiveProfileId(savedProfile);
+        setProfileSelected(true);
+      }
       if (Array.isArray(savedLikedShorts)) {
         setLikedShorts(
           savedLikedShorts.filter((id) => typeof id === "string"),
@@ -642,6 +665,9 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       setSearchOpen,
       showProfilePicker,
       setShowProfilePicker,
+      activeProfileId,
+      profileSelected,
+      selectProfile,
       hydrated,
     }),
     [
@@ -684,6 +710,9 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       closeCastModal,
       searchOpen,
       showProfilePicker,
+      activeProfileId,
+      profileSelected,
+      selectProfile,
       hydrated,
     ],
   );

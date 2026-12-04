@@ -1,14 +1,13 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { WATCH_CAST_MEMBERS } from "@/lib/watch/cast";
+import { HeartflixLogo } from "./HeartflixLogo";
+import { useWatch } from "./WatchContext";
 
-/* ─── Constants ─────────────────────────────────────────────────────────── */
-const PROFILE_STORAGE_KEY = "heartflix_active_profile_v1";
-const PICKER_SESSION_KEY = "heartflix_profile_shown_v1";
+export const PROFILE_STORAGE_KEY = "heartflix_active_profile_v1";
+export const PICKER_SESSION_KEY = "heartflix_profile_shown_v1";
 
-/* ─── Types ──────────────────────────────────────────────────────────────── */
 interface ProfileEntry {
   id: string;
   name: string;
@@ -16,7 +15,6 @@ interface ProfileEntry {
   isGuest: boolean;
 }
 
-/* ─── Shuffle helper (Fisher-Yates) ─────────────────────────────────────── */
 function shuffleArray<T>(arr: T[]): T[] {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -26,7 +24,36 @@ function shuffleArray<T>(arr: T[]): T[] {
   return a;
 }
 
-/* ─── Single profile card ───────────────────────────────────────────────── */
+/**
+ * Classic Netflix minimalist smiley SVG inside the Guest (S2U) square tile.
+ */
+function NetflixSmileAvatar() {
+  return (
+    <div
+      className="flex h-full w-full flex-col items-center justify-center select-none"
+      style={{
+        background:
+          "linear-gradient(155deg, #e50914 0%, #b81d24 55%, #7a0a10 100%)",
+      }}
+    >
+      <svg viewBox="0 0 80 80" className="h-[72%] w-[72%]" aria-hidden="true">
+        <circle cx="26" cy="31" r="5" fill="#ffffff" />
+        <circle cx="54" cy="31" r="5" fill="#ffffff" />
+        <path
+          d="M21 47 Q40 62 59 47"
+          fill="none"
+          stroke="#ffffff"
+          strokeWidth="5"
+          strokeLinecap="round"
+        />
+      </svg>
+      <span className="-mt-1 text-[9px] font-black tracking-[0.18em] text-white/90 uppercase">
+        S2U
+      </span>
+    </div>
+  );
+}
+
 function ProfileCard({
   profile,
   onSelect,
@@ -38,77 +65,35 @@ function ProfileCard({
 
   return (
     <button
+      type="button"
       onClick={() => onSelect(profile.id)}
-      className="group flex flex-col items-center gap-2 focus:outline-none"
+      className="group flex cursor-pointer flex-col items-center gap-2 focus:outline-none sm:gap-3"
       aria-label={`Select ${profile.name} profile`}
     >
-      {/* Avatar */}
-      <div
-        className="
-          relative w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 rounded-md overflow-hidden
-          border-2 border-transparent
-          group-hover:border-white group-focus-visible:border-white
-          transition-all duration-200
-          group-hover:scale-105 group-focus-visible:scale-105
-          shadow-lg
-        "
-      >
+      <div className="relative h-[86px] w-[86px] overflow-hidden rounded-[4px] bg-[#222222] ring-0 transition-transform duration-150 group-hover:ring-[3px] group-hover:ring-[#e5e5e5] group-focus-visible:ring-[3px] group-focus-visible:ring-white active:scale-95 sm:h-28 sm:w-28 md:h-[136px] md:w-[136px]">
         {profile.isGuest || imgErr || !profile.avatarUrl ? (
-          /* Guest / fallback: Netflix-red gradient with S2U monogram */
-          <div
-            className="w-full h-full flex items-center justify-center text-white font-bold text-xl sm:text-2xl select-none"
-            style={{
-              background: "linear-gradient(135deg,#e50914 0%,#b81d24 50%,#831010 100%)",
-            }}
-          >
-            S2U
-          </div>
+          <NetflixSmileAvatar />
         ) : (
-          <Image
+          <img
             src={profile.avatarUrl}
             alt={profile.name}
-            fill
-            sizes="(max-width:640px)80px,(max-width:768px)96px,112px"
-            className="object-cover object-top"
-            unoptimized
+            referrerPolicy="no-referrer"
+            decoding="async"
             onError={() => setImgErr(true)}
+            className="h-full w-full object-cover object-top"
           />
         )}
-
-        {/* Hover tint overlay */}
-        <div className="absolute inset-0 bg-white/0 group-hover:bg-white/10 transition-colors duration-200 pointer-events-none" />
       </div>
 
-      {/* Name */}
-      <span className="text-[#808080] group-hover:text-white group-focus-visible:text-white text-sm sm:text-base font-medium transition-colors duration-200 tracking-wide">
+      <span className="max-w-[92px] truncate text-[13px] font-normal text-[#808080] transition-colors duration-150 group-hover:text-white group-focus-visible:text-white sm:max-w-[136px] sm:text-base md:text-lg">
         {profile.name}
       </span>
     </button>
   );
 }
 
-/* ─── Manage Profiles pill ──────────────────────────────────────────────── */
-function ManageButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className="
-        mt-6 px-6 py-2 border border-[#808080] text-[#808080]
-        hover:border-white hover:text-white
-        text-sm tracking-widest uppercase font-medium
-        transition-colors duration-200 rounded-sm
-      "
-    >
-      Manage Profiles
-    </button>
-  );
-}
-
-/* ─── Main HeartflixProfilePicker ───────────────────────────────────────── */
 export interface HeartflixProfilePickerProps {
-  /** Force the picker open (e.g. from "Switch Profile" button) */
   forceOpen?: boolean;
-  /** Called once user has picked or dismissed */
   onDismiss?: () => void;
 }
 
@@ -116,21 +101,25 @@ export function HeartflixProfilePicker({
   forceOpen = false,
   onDismiss,
 }: HeartflixProfilePickerProps) {
-  const [visible, setVisible] = useState(false);
+  const { selectProfile } = useWatch();
+  const [firstVisitVisible, setFirstVisitVisible] = useState(false);
   const [exiting, setExiting] = useState(false);
-  const overlayRef = useRef<HTMLDivElement>(null);
 
-  /* Build the shuffled profile list once per mount */
+  // Shuffled once on mount; re-shuffled whenever picker opens if user forces open
+  const [shuffleSeed, setShuffleSeed] = useState(0);
+
+  const visible = forceOpen || firstVisitVisible;
+
   const profiles = useMemo<ProfileEntry[]>(() => {
+    void shuffleSeed;
     const members = shuffleArray(WATCH_CAST_MEMBERS).map(
       (m): ProfileEntry => ({
         id: m.id,
         name: m.name,
         avatarUrl: m.fandomPortraitUrl ?? null,
         isGuest: false,
-      })
+      }),
     );
-    // Guest card always last
     const guest: ProfileEntry = {
       id: "s2u",
       name: "Guest",
@@ -138,51 +127,44 @@ export function HeartflixProfilePicker({
       isGuest: true,
     };
     return [...members, guest];
-  }, []);
+  }, [shuffleSeed]);
 
-  /* Determine whether to show on mount */
   useEffect(() => {
-    if (forceOpen) {
-      setVisible(true);
-      return;
-    }
     if (typeof window === "undefined") return;
     const alreadyPicked = window.localStorage.getItem(PROFILE_STORAGE_KEY);
-    const shownThisSession = window.sessionStorage.getItem(PICKER_SESSION_KEY);
     if (!alreadyPicked || alreadyPicked === "null") {
-      // First-ever visit: show picker
-      setVisible(true);
-      window.sessionStorage.setItem(PICKER_SESSION_KEY, "1");
-    } else if (!shownThisSession) {
-      // Profile is set, but we haven't shown the picker this session →
-      // skip the picker, just mark session done
-      window.sessionStorage.setItem(PICKER_SESSION_KEY, "1");
+      const t = window.setTimeout(() => {
+        setFirstVisitVisible(true);
+        window.sessionStorage.setItem(PICKER_SESSION_KEY, "1");
+      }, 0);
+      return () => window.clearTimeout(t);
     }
+    window.sessionStorage.setItem(PICKER_SESSION_KEY, "1");
+  }, []);
+
+  useEffect(() => {
+    if (!forceOpen) return;
+    const t = window.setTimeout(() => {
+      setShuffleSeed((n) => n + 1);
+    }, 0);
+    return () => window.clearTimeout(t);
   }, [forceOpen]);
 
   const dismiss = useCallback(
     (profileId?: string) => {
       if (profileId) {
-        window.localStorage.setItem(PROFILE_STORAGE_KEY, profileId);
+        selectProfile(profileId);
       }
       setExiting(true);
       window.setTimeout(() => {
-        setVisible(false);
+        setFirstVisitVisible(false);
         setExiting(false);
         onDismiss?.();
-      }, 400);
+      }, 240);
     },
-    [onDismiss]
+    [onDismiss, selectProfile],
   );
 
-  const handleSelect = useCallback(
-    (id: string) => {
-      dismiss(id);
-    },
-    [dismiss]
-  );
-
-  /* Keyboard escape to dismiss if profile was already set */
   useEffect(() => {
     if (!visible) return;
     const handler = (e: KeyboardEvent) => {
@@ -197,93 +179,47 @@ export function HeartflixProfilePicker({
 
   if (!visible) return null;
 
+  const hasSavedProfile =
+    typeof window !== "undefined" &&
+    Boolean(window.localStorage.getItem(PROFILE_STORAGE_KEY)) &&
+    window.localStorage.getItem(PROFILE_STORAGE_KEY) !== "null";
+
   return (
     <div
-      ref={overlayRef}
       role="dialog"
       aria-modal="true"
       aria-label="Who's watching?"
-      className="fixed inset-0 z-[9999] flex flex-col items-center justify-center"
-      style={{
-        backgroundColor: "#141414",
-        animation: exiting
-          ? "hfpp-fade-out 0.4s ease forwards"
-          : "hfpp-fade-in 0.35s ease forwards",
-      }}
+      className={`fixed inset-0 z-[9990] flex flex-col bg-[#141414] transition-opacity duration-200 select-none ${
+        exiting ? "opacity-0" : "opacity-100"
+      }`}
     >
-      {/* ── Keyframe styles injected inline ── */}
-      <style>{`
-        @keyframes hfpp-fade-in {
-          from { opacity: 0; transform: scale(0.97); }
-          to   { opacity: 1; transform: scale(1); }
-        }
-        @keyframes hfpp-fade-out {
-          from { opacity: 1; transform: scale(1); }
-          to   { opacity: 0; transform: scale(1.03); }
-        }
-        @keyframes hfpp-card-in {
-          from { opacity: 0; transform: translateY(16px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-      `}</style>
+      {/* Top-left authentic Netflix Logo Bar */}
+      <header className="flex h-16 shrink-0 items-center px-5 sm:h-[68px] sm:px-12">
+        <HeartflixLogo className="h-[22px] w-auto sm:h-[26px]" />
+      </header>
 
-      {/* ── Heartflix logo ── */}
-      <div className="mb-8 sm:mb-12 select-none">
-        <svg
-          viewBox="0 0 120 32"
-          className="h-8 sm:h-10 w-auto"
-          aria-label="Heartflix"
-          fill="none"
-        >
-          {/* H letterform in Netflix red */}
-          <text
-            x="0"
-            y="26"
-            fontFamily="'Bebas Neue', 'Arial Black', sans-serif"
-            fontSize="30"
-            fill="#e50914"
-            letterSpacing="1"
+      {/* Center Netflix "Who's watching?" Stage */}
+      <main className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 pb-10">
+        <h1 className="mb-6 text-center text-[28px] font-normal tracking-normal text-white sm:mb-9 sm:text-[42px] lg:text-[52px]">
+          Who&apos;s watching?
+        </h1>
+
+        <div className="grid grid-cols-3 justify-items-center gap-x-4 gap-y-5 sm:flex sm:max-w-[920px] sm:flex-wrap sm:justify-center sm:gap-6 md:gap-7">
+          {profiles.map((p) => (
+            <ProfileCard key={p.id} profile={p} onSelect={dismiss} />
+          ))}
+        </div>
+
+        {hasSavedProfile && (
+          <button
+            type="button"
+            onClick={() => dismiss()}
+            className="mt-9 cursor-pointer border border-[#808080] px-6 py-1.5 text-xs font-normal tracking-[0.18em] text-[#808080] uppercase transition-colors hover:border-white hover:text-white sm:mt-12 sm:text-sm"
           >
-            HEARTFLIX
-          </text>
-        </svg>
-      </div>
-
-      {/* ── Title ── */}
-      <h1
-        className="text-white text-3xl sm:text-4xl md:text-5xl font-light tracking-wide mb-8 sm:mb-12 select-none"
-        style={{ fontFamily: "var(--font-netflix-sans, sans-serif)" }}
-      >
-        Who&apos;s watching?
-      </h1>
-
-      {/* ── Profile grid ── */}
-      <div
-        className="flex flex-wrap justify-center gap-4 sm:gap-6 md:gap-8 max-w-2xl px-4"
-        style={{ animation: "hfpp-card-in 0.4s ease 0.1s both" }}
-      >
-        {profiles.map((p, i) => (
-          <div
-            key={p.id}
-            style={{
-              animation: `hfpp-card-in 0.35s ease ${0.08 + i * 0.04}s both`,
-            }}
-          >
-            <ProfileCard profile={p} onSelect={handleSelect} />
-          </div>
-        ))}
-      </div>
-
-      {/* ── Manage / dismiss if profile already set ── */}
-      <ManageButton
-        onClick={() => {
-          const existing = window.localStorage.getItem(PROFILE_STORAGE_KEY);
-          if (existing && existing !== "null") dismiss();
-        }}
-      />
+            Done
+          </button>
+        )}
+      </main>
     </div>
   );
 }
-
-/* ─── Convenience re-export of storage key ─────────────────────────────── */
-export { PROFILE_STORAGE_KEY, PICKER_SESSION_KEY };

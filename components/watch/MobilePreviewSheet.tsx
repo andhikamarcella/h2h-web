@@ -184,7 +184,7 @@ export function MobilePreviewSheet() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/78 backdrop-blur-xs lg:hidden"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/82 lg:hidden"
       onClick={closeMobileSheet}
       role="dialog"
       aria-modal="true"

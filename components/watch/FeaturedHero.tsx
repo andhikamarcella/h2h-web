@@ -12,7 +12,6 @@ import {
   Clock,
   ChevronLeft,
   ChevronRight,
-  Film,
   Shuffle,
 } from "lucide-react";
 import {
@@ -21,13 +20,12 @@ import {
   pickStarterVideoId,
   type HeroSeriesReel,
 } from "@/lib/watch/hero-trailers";
-import { SERIES_VIBES } from "@/lib/watch/series-vibes";
 import {
   ensureYouTubeIframeAPI,
   type YTPlayerInstance,
 } from "@/lib/watch/yt-api";
 import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
-import { HeartflixLogo } from "./HeartflixLogo";
+import { HeartflixRibbon } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
 import {
   formatDurationVerbose,
@@ -78,10 +76,11 @@ export function FeaturedHero() {
     getProgressForVideo,
     settings,
     activePreviewId,
+    profileSelected,
+    showProfilePicker,
     hydrated,
   } = useWatch();
 
-  // SSR deterministic default, immediately rebuilt into fresh random live reels on mount & catalog sync
   const [heroOrder, setHeroOrder] = useState<HeroSeriesReel[]>(HERO_SERIES_REELS);
   const [heroIndex, setHeroIndex] = useState(0);
   const [starterBySlug, setStarterBySlug] = useState<Record<string, string>>({});
@@ -95,6 +94,7 @@ export function FeaturedHero() {
 
   const [heroVisible, setHeroVisible] = useState(true);
   const [tabVisible, setTabVisible] = useState(true);
+  const [isDesktopViewport, setIsDesktopViewport] = useState(false);
   const [pageSettled, setPageSettled] = useState(false);
   const [previewPlaying, setPreviewPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
@@ -113,7 +113,6 @@ export function FeaturedHero() {
 
   const activeCut = activeReel.cuts[cutIndex] ?? activeReel.cuts[0];
   const activeCutEpisode = getEpisode(activeCut.videoId) ?? featuredEpisode;
-  const vibe = SERIES_VIBES[featuredSeries.slug];
 
   const [failedThumbUrl, setFailedThumbUrl] = useState<string | null>(null);
   const imgSrc =
@@ -121,7 +120,6 @@ export function FeaturedHero() {
       ? activeCutEpisode.thumbnailFallback
       : activeCutEpisode.thumbnail;
 
-  // Build fresh non-repeating randomized reels from live series & newest episodes
   const rebuildFreshReels = useCallback(
     (excludeSlug?: string | null) => {
       const recentCuts = readRecentCutIds();
@@ -153,7 +151,6 @@ export function FeaturedHero() {
     [series, recentlyAddedIds],
   );
 
-  // Randomize on mount & re-seed when live YouTube catalog syncs newer episodes
   useEffect(() => {
     const timer = window.setTimeout(() => {
       let lastSlug: string | null = null;
@@ -167,7 +164,6 @@ export function FeaturedHero() {
     return () => window.clearTimeout(timer);
   }, [catalogSyncedAt, rebuildFreshReels]);
 
-  // Record every shown cut so subsequent loops never keep repeating the same fixed clips
   useEffect(() => {
     if (activeCut?.videoId) {
       recordPlayedCutId(activeCut.videoId);
@@ -189,10 +185,17 @@ export function FeaturedHero() {
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (reduced.matches) return;
+    const mqDesktop = window.matchMedia("(min-width: 768px)");
+    const syncDesktop = () => setIsDesktopViewport(mqDesktop.matches);
+    syncDesktop();
+    mqDesktop.addEventListener("change", syncDesktop);
     const timer = window.setTimeout(() => {
       setPageSettled(true);
-    }, 900);
-    return () => window.clearTimeout(timer);
+    }, 1350);
+    return () => {
+      window.clearTimeout(timer);
+      mqDesktop.removeEventListener("change", syncDesktop);
+    };
   }, []);
 
   useEffect(() => {
@@ -220,11 +223,18 @@ export function FeaturedHero() {
   const cardPreviewClaimed =
     activePreviewId !== null && activePreviewId !== "hero";
 
-  const shouldRunPreview =
+  const shouldBootPlayer =
     settings.heroPreview &&
+    isDesktopViewport &&
     pageSettled &&
+    hydrated &&
+    profileSelected &&
+    !showProfilePicker &&
     heroVisible &&
-    tabVisible &&
+    tabVisible;
+
+  const shouldRunPreview =
+    shouldBootPlayer &&
     !cardPreviewClaimed;
 
   const advanceToSeriesIndex = useCallback(
@@ -233,9 +243,8 @@ export function FeaturedHero() {
       setPreviewPlaying(false);
       window.setTimeout(() => {
         if (nextIndex >= heroOrder.length || nextIndex < 0) {
-          // Reshuffle with completely fresh episodes & timestamps instead of looping old ones
           rebuildFreshReels(featuredSeries.slug);
-          window.setTimeout(() => setCutTransitioning(false), 260);
+          window.setTimeout(() => setCutTransitioning(false), 240);
           return;
         }
         const targetReel = heroOrder[nextIndex];
@@ -251,8 +260,8 @@ export function FeaturedHero() {
         }
         setHeroIndex(nextIndex);
         setCutIndex(0);
-        window.setTimeout(() => setCutTransitioning(false), 260);
-      }, 220);
+        window.setTimeout(() => setCutTransitioning(false), 240);
+      }, 200);
     },
     [featuredSeries.slug, heroOrder, rebuildFreshReels],
   );
@@ -262,14 +271,13 @@ export function FeaturedHero() {
     setPreviewPlaying(false);
     window.setTimeout(() => {
       rebuildFreshReels(featuredSeries.slug);
-      window.setTimeout(() => setCutTransitioning(false), 240);
-    }, 180);
+      window.setTimeout(() => setCutTransitioning(false), 220);
+    }, 160);
   };
 
-  // Mount YouTube player cleanly whenever featured series/initial cut swaps
   const firstCutOfReel = activeReel.cuts[0];
   useEffect(() => {
-    if (!settings.heroPreview || !pageSettled || !firstCutOfReel) {
+    if (!shouldBootPlayer || !firstCutOfReel) {
       if (ytPlayerRef.current) {
         try {
           ytPlayerRef.current.destroy();
@@ -339,7 +347,7 @@ export function FeaturedHero() {
                     setCutTransitioning(false);
                     setPreviewPlaying(true);
                   }
-                }, 420);
+                }, 400);
               } else if (evt.data === 2) {
                 setPreviewPlaying(false);
               }
@@ -370,15 +378,13 @@ export function FeaturedHero() {
   }, [
     featuredSeries.slug,
     firstCutOfReel,
-    settings.heroPreview,
-    pageSettled,
+    shouldBootPlayer,
   ]);
 
-  // Execute randomized multi-cut jumps across live highlight clips & non-looping rotation
   useEffect(() => {
     if (!shouldRunPreview || !activeCut) return;
 
-    const cutDuration = activeCut.durationMs || 5800;
+    const cutDuration = activeCut.durationMs || 6200;
     const timer = window.setTimeout(() => {
       const nextCut = cutIndex + 1;
       if (nextCut < activeReel.cuts.length) {
@@ -403,8 +409,8 @@ export function FeaturedHero() {
               // Ignore YT seek timing edge case.
             }
           }
-          window.setTimeout(() => setCutTransitioning(false), 380);
-        }, 200);
+          window.setTimeout(() => setCutTransitioning(false), 360);
+        }, 180);
       } else {
         advanceToSeriesIndex(heroIndex + 1);
       }
@@ -465,184 +471,258 @@ export function FeaturedHero() {
   }, [seriesProgress, featuredEpisode.episodeNumber]);
 
   return (
-    <section
-      ref={heroRef}
-      aria-label="Featured Heartflix Spotlight"
-      className="group/hero relative flex min-h-[78vh] w-full items-end overflow-hidden bg-black pt-20 pb-20 sm:min-h-[86vh] sm:pb-28 lg:h-[90vh] lg:max-h-[920px] lg:pb-32"
-    >
-      {/* Full-bleed poster backdrop fallback + cross-cut cinema veil */}
-      <img
-        key={imgSrc}
-        src={imgSrc}
-        alt={featuredSeries.title}
-        onError={() => {
-          if (failedThumbUrl !== activeCutEpisode.thumbnail) {
-            setFailedThumbUrl(activeCutEpisode.thumbnail);
-          }
-        }}
-        className="absolute inset-0 h-full w-full scale-[1.02] object-cover object-center transition-opacity duration-500"
-      />
-
-      {/* True 16:9 edge-to-edge trailer cut player */}
-      <div
-        className={`pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-500 ${
-          previewPlaying && shouldRunPreview && !cutTransitioning
-            ? "opacity-100"
-            : "opacity-0"
-        }`}
-        aria-hidden="true"
+    <div className="bg-[#141414] pt-[98px] pb-3 md:pt-0 md:pb-0">
+      <section
+        ref={heroRef}
+        aria-label="Featured Heartflix Spotlight"
+        className="group/hero relative isolate mx-4 flex min-h-[430px] flex-col justify-end overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl sm:mx-8 sm:min-h-[470px] md:mx-0 md:min-h-[76vh] md:rounded-none md:border-0 md:shadow-none lg:h-[85vh] lg:max-h-[860px]"
       >
-        <div
-          ref={playerHostRef}
-          className="absolute top-1/2 left-1/2 h-[max(100%,calc(100vw*0.5625))] w-[max(100%,calc(100vh*1.78))] -translate-x-1/2 -translate-y-1/2 scale-[1.02] [&_iframe]:pointer-events-none"
+        {/* Full-bleed poster backdrop fallback */}
+        <img
+          key={imgSrc}
+          src={imgSrc}
+          alt={featuredSeries.title}
+          decoding="async"
+          onError={() => {
+            if (failedThumbUrl !== activeCutEpisode.thumbnail) {
+              setFailedThumbUrl(activeCutEpisode.thumbnail);
+            }
+          }}
+          className="absolute inset-0 z-0 h-full w-full object-cover object-center transition-opacity duration-500"
         />
-      </div>
 
-      {/* Netflix Left + Bottom Scrim Vignettes */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#141414]/96 via-[#141414]/50 to-transparent sm:via-[#141414]/38" />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#141414] via-[#141414]/30 to-black/35" />
+        {/* True 16:9 trailer cut player (Desktop only; lightweight auto-unmount when scrolled away) */}
+        <div
+          className={`pointer-events-none absolute inset-0 z-0 hidden items-center justify-center overflow-hidden transition-opacity duration-500 md:flex ${
+            previewPlaying && shouldRunPreview && !cutTransitioning
+              ? "opacity-100"
+              : "opacity-0"
+          }`}
+          aria-hidden="true"
+        >
+          <div
+            ref={playerHostRef}
+            className="aspect-video min-h-full min-w-full shrink-0 [&_iframe]:h-full [&_iframe]:w-full [&_iframe]:pointer-events-none"
+          />
+        </div>
 
-      {/* Subtle Netflix Desktop Billboard Prev/Next Arrows */}
-      <button
-        type="button"
-        onClick={() => advanceToSeriesIndex(heroIndex - 1)}
-        aria-label="Previous featured series"
-        className="absolute top-1/2 left-2 z-30 hidden h-12 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm bg-black/35 text-white opacity-0 backdrop-blur-xs transition group-hover/hero:opacity-100 hover:bg-black/70 md:flex"
-      >
-        <ChevronLeft className="h-6 w-6" />
-      </button>
-      <button
-        type="button"
-        onClick={() => advanceToSeriesIndex(heroIndex + 1)}
-        aria-label="Next featured series"
-        className="absolute top-1/2 right-2 z-30 hidden h-12 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm bg-black/35 text-white opacity-0 backdrop-blur-xs transition group-hover/hero:opacity-100 hover:bg-black/70 md:flex"
-      >
-        <ChevronRight className="h-6 w-6" />
-      </button>
+        {/* Netflix Desktop Left + Bottom Vignette & Mobile Bottom Scrim */}
+        <div className="pointer-events-none absolute inset-0 z-10 hidden bg-gradient-to-r from-[#141414] via-[#141414]/45 to-transparent md:block" />
+        <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#141414] via-[#141414]/45 to-black/20 md:via-[#141414]/20 md:to-black/30" />
 
-      {/* Compact Netflix Hero Content */}
-      <div className="relative z-20 mx-auto flex w-full max-w-[1520px] items-end justify-between gap-4 px-4 sm:px-8 lg:px-12">
-        <div className="max-w-lg sm:max-w-xl">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <HeartflixLogo className="h-[18px] w-auto drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)] sm:h-[22px]" />
-            <span className="h-3.5 w-[1.5px] bg-white/40" aria-hidden="true" />
-            <span className="text-[11px] font-bold tracking-[0.3em] text-neutral-200 uppercase drop-shadow">
-              SERIES
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-xs bg-black/60 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-neutral-200 backdrop-blur-xs">
-              <Film className="h-2.5 w-2.5 text-[#e50914]" />
-              Random Clip {cutIndex + 1}/{activeReel.cuts.length} ·{" "}
-              {activeCut?.label ?? featuredSeries.title}
-            </span>
-          </div>
+        {/* Subtle Mobile Mute Pill in Top Corner when preview plays */}
+        {previewPlaying && shouldRunPreview && (
+          <button
+            type="button"
+            onClick={toggleHeroMute}
+            className="absolute top-3 right-3 z-30 flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-black/60 text-white md:hidden"
+            aria-label={isMuted ? "Unmute hero preview" : "Mute hero preview"}
+          >
+            {isMuted ? (
+              <VolumeX className="h-3.5 w-3.5" />
+            ) : (
+              <Volume2 className="h-3.5 w-3.5" />
+            )}
+          </button>
+        )}
 
-          <h1 className="heartflix-display mt-1.5 text-5xl leading-[0.95] text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.75)] sm:text-7xl lg:text-[78px]">
-            {featuredSeries.title}
-          </h1>
+        {/* Netflix Desktop Billboard Prev/Next Arrows */}
+        <button
+          type="button"
+          onClick={() => advanceToSeriesIndex(heroIndex - 1)}
+          aria-label="Previous featured series"
+          className="absolute top-1/2 left-0 z-30 hidden h-20 w-11 -translate-y-1/2 cursor-pointer items-center justify-center text-white opacity-0 transition group-hover/hero:opacity-100 hover:bg-black/50 md:flex"
+        >
+          <ChevronLeft className="h-8 w-8" />
+        </button>
+        <button
+          type="button"
+          onClick={() => advanceToSeriesIndex(heroIndex + 1)}
+          aria-label="Next featured series"
+          className="absolute top-1/2 right-0 z-30 hidden h-20 w-11 -translate-y-1/2 cursor-pointer items-center justify-center text-white opacity-0 transition group-hover/hero:opacity-100 hover:bg-black/50 md:flex"
+        >
+          <ChevronRight className="h-8 w-8" />
+        </button>
 
-          {/* Authentic Netflix Metadata Line */}
-          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs font-medium text-neutral-200">
-            <span className="font-bold text-[#46d369]">
-              {activeReel.matchBadge}
-            </span>
-            <span className="font-semibold text-white">
-              {featuredSeries.releaseYear}
-            </span>
-            <span className="rounded-xs border border-white/35 px-1.5 py-0.5 text-[10px] font-semibold text-white">
-              {featuredSeries.maturityRating}
-            </span>
-            <span>{featuredSeries.episodes.length} Episodes</span>
-            <span className="text-neutral-400">·</span>
-            <span>{totalRuntime}</span>
-            <span className="rounded-xs border border-white/25 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-200">
-              {featuredSeries.qualityTag}
-            </span>
-          </div>
-
-          <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-neutral-200 drop-shadow sm:line-clamp-3 sm:text-sm">
-            {vibe ? `${vibe.funnyHook} ` : ""}
-            {featuredSeries.description}
-          </p>
-
-          {resumeEpisode && latestResume && (
-            <Link
-              href={`/watch/player/${resumeEpisode.videoId}`}
-              onClick={triggerMobilePlayFullscreen}
-              className="mt-3 inline-flex items-center gap-2 rounded-sm border border-white/20 bg-black/55 px-3 py-1.5 text-[11px] text-neutral-200 backdrop-blur-xs transition hover:border-white/50 hover:bg-black/75"
-            >
-              <Clock className="h-3.5 w-3.5 shrink-0 text-[#e50914]" />
-              <span>
-                Continue{" "}
-                <strong className="text-white">
-                  {resumeEpisode.seriesTitle}
-                  {resumeEpisode.episodeNumber !== undefined
-                    ? ` EP.${resumeEpisode.episodeNumber}`
-                    : ""}
-                </strong>{" "}
-                at{" "}
-                <strong className="text-white tabular-nums">
-                  {formatSecondsClock(latestResume.currentTime)}
-                </strong>{" "}
-                ({formatLastWatchedRelative(latestResume.updatedAt)})
+        {/* Hero Foreground Container: Mobile Centered Netflix Card vs Desktop Left Netflix Billboard */}
+        <div className="relative z-20 mx-auto flex w-full max-w-[1600px] items-end justify-between gap-4 px-4 pb-4 sm:px-8 sm:pb-6 md:pb-24 lg:px-14 lg:pb-28">
+          <div className="flex w-full flex-col items-center text-center md:max-w-xl md:items-start md:text-left">
+            {/* Iconic Netflix "[H] SERIES" Lockup */}
+            <div className="flex items-center gap-2">
+              <HeartflixRibbon className="h-[18px] w-auto sm:h-[22px]" />
+              <span className="text-[11px] font-bold tracking-[0.36em] text-[#dcdcdc] uppercase sm:text-xs">
+                SERIES
               </span>
-            </Link>
-          )}
+            </div>
 
-          {/* Netflix Action Buttons */}
-          <div className="mt-4 flex flex-wrap items-center gap-2.5">
-            <Link
-              href={`/watch/player/${featuredEpisode.videoId}`}
-              onClick={triggerMobilePlayFullscreen}
-              className="inline-flex items-center gap-2 rounded-[4px] bg-white px-5 py-2 text-sm font-bold text-black transition hover:bg-white/80 active:scale-95 sm:px-6 sm:py-2.5 sm:text-base"
+            {/* Huge Condensed Display Title */}
+            <h1 className="heartflix-display mt-1 text-[42px] leading-[0.94] text-white sm:text-6xl lg:text-[78px]">
+              {featuredSeries.title}
+            </h1>
+
+            {/* Genre / Metadata Strip */}
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-medium text-neutral-200 md:justify-start md:gap-2 md:text-xs">
+              <span className="font-bold text-[#46d369]">
+                {activeReel.matchBadge}
+              </span>
+              <span className="text-neutral-400">·</span>
+              <span>{featuredSeries.releaseYear}</span>
+              <span className="text-neutral-400">·</span>
+              <span>{featuredSeries.episodes.length} Episodes</span>
+              <span className="hidden text-neutral-400 sm:inline">·</span>
+              <span className="hidden sm:inline">{totalRuntime}</span>
+              <span className="hidden rounded-xs border border-white/30 px-1 text-[10px] font-semibold text-neutral-200 md:inline">
+                {featuredSeries.qualityTag}
+              </span>
+            </div>
+
+            {/* Desktop Synopsis (Hidden on Mobile just like real Netflix Mobile App) */}
+            <p className="mt-3 hidden line-clamp-3 max-w-lg text-sm leading-snug font-normal text-[#e5e5e5] md:block">
+              {featuredSeries.description}
+            </p>
+
+            {/* Continue Watching Quick Pill */}
+            {resumeEpisode && latestResume && (
+              <Link
+                href={`/watch/player/${resumeEpisode.videoId}`}
+                onClick={triggerMobilePlayFullscreen}
+                className="mt-2.5 hidden items-center gap-2 rounded-[4px] border border-white/20 bg-black/60 px-3 py-1.5 text-[11px] text-neutral-200 transition hover:border-white/50 hover:bg-black/80 md:inline-flex"
+              >
+                <Clock className="h-3.5 w-3.5 shrink-0 text-[#e50914]" />
+                <span>
+                  Resume{" "}
+                  <strong className="text-white">
+                    {resumeEpisode.seriesTitle}
+                    {resumeEpisode.episodeNumber !== undefined
+                      ? ` EP.${resumeEpisode.episodeNumber}`
+                      : ""}
+                  </strong>{" "}
+                  · {formatSecondsClock(latestResume.currentTime)} (
+                  {formatLastWatchedRelative(latestResume.updatedAt)})
+                </span>
+              </Link>
+            )}
+
+            {/* Mobile Netflix-App Action Row: Full-flex [▶ Play] + [+ My List] + [ⓘ] */}
+            <div className="mt-4 flex w-full items-center gap-2.5 md:hidden">
+              <Link
+                href={`/watch/player/${featuredEpisode.videoId}`}
+                onClick={triggerMobilePlayFullscreen}
+                className="flex flex-1 items-center justify-center gap-2 rounded-[4px] bg-white py-2.5 text-sm font-bold text-black transition active:scale-[0.98]"
+              >
+                <Play className="h-4 w-4 fill-black" />
+                {primaryLabel}
+              </Link>
+              <button
+                type="button"
+                onClick={() => toggleMyList("series", featuredSeries.slug)}
+                className="flex flex-1 items-center justify-center gap-2 rounded-[4px] bg-[#2a2a2a] py-2.5 text-sm font-semibold text-white transition active:scale-[0.98]"
+              >
+                {inMyList ? (
+                  <Check className="h-4 w-4" />
+                ) : (
+                  <Plus className="h-4 w-4" />
+                )}
+                {inMyList ? "My List" : "My List"}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  openInfoModal(featuredSeries.slug, featuredEpisode.videoId)
+                }
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] bg-[#2a2a2a] text-white transition active:scale-95"
+                aria-label="More Info"
+              >
+                <Info className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Desktop Authentic Netflix Action Row: Solid White Play + Translucent Gray More Info */}
+            <div className="mt-5 hidden flex-wrap items-center gap-3 md:flex">
+              <Link
+                href={`/watch/player/${featuredEpisode.videoId}`}
+                onClick={triggerMobilePlayFullscreen}
+                className="inline-flex items-center gap-2.5 rounded-[4px] bg-white px-7 py-2.5 text-[16px] font-bold text-black transition hover:bg-white/75 active:scale-95"
+              >
+                <Play className="h-5 w-5 fill-black" />
+                {primaryLabel}
+              </Link>
+
+              <button
+                type="button"
+                onClick={() =>
+                  openInfoModal(featuredSeries.slug, featuredEpisode.videoId)
+                }
+                className="inline-flex cursor-pointer items-center gap-2.5 rounded-[4px] bg-[#6d6d6e]/70 px-6 py-2.5 text-[16px] font-semibold text-white transition hover:bg-[#6d6d6e]/40 active:scale-95"
+              >
+                <Info className="h-5 w-5" />
+                More Info
+              </button>
+
+              <button
+                type="button"
+                onClick={() => toggleMyList("series", featuredSeries.slug)}
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-white/50 bg-[#2a2a2a]/60 text-white transition hover:border-white active:scale-90"
+                aria-label={
+                  inMyList ? "Remove series from My List" : "Add series to My List"
+                }
+                title={inMyList ? "In My List" : "Add to My List"}
+              >
+                {inMyList ? (
+                  <Check className="h-4 w-4" />
+                ) : (
+                  <Plus className="h-4 w-4" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleShuffleNow}
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-white/50 bg-[#2a2a2a]/60 text-white transition hover:border-white active:scale-90"
+                aria-label="Shuffle random series preview"
+                title="Shuffle preview"
+              >
+                <Shuffle className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Minimal Netflix Carousel Segment Dashes */}
+            <div
+              className="mt-3 flex items-center gap-1.5 md:mt-5"
+              role="tablist"
+              aria-label="Featured series carousel"
             >
-              <Play className="h-4 w-4 fill-black sm:h-5 sm:w-5" />
-              {primaryLabel}
-            </Link>
+              {heroOrder.map((reel, idx) => {
+                const isCurrent = idx === heroIndex;
+                const targetSeries = getSeries(reel.seriesSlug);
+                return (
+                  <button
+                    key={reel.seriesSlug}
+                    type="button"
+                    role="tab"
+                    aria-selected={isCurrent}
+                    aria-label={`Switch hero spotlight to ${targetSeries?.title ?? reel.seriesSlug}`}
+                    onClick={() => advanceToSeriesIndex(idx)}
+                    className={`h-[3px] cursor-pointer transition-all duration-200 ${
+                      isCurrent
+                        ? "w-7 bg-[#e50914]"
+                        : "w-3.5 bg-white/30 hover:bg-white/65"
+                    }`}
+                  />
+                );
+              })}
+            </div>
+          </div>
 
-            <button
-              type="button"
-              onClick={() =>
-                openInfoModal(featuredSeries.slug, featuredEpisode.videoId)
-              }
-              className="inline-flex cursor-pointer items-center gap-2 rounded-[4px] bg-[#6d6d6e]/75 px-4 py-2 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-[#6d6d6e]/55 active:scale-95 sm:px-5 sm:py-2.5 sm:text-base"
-            >
-              <Info className="h-4 w-4 sm:h-5 sm:w-5" />
-              More Info
-            </button>
-
-            <button
-              type="button"
-              onClick={() => toggleMyList("series", featuredSeries.slug)}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/45 bg-black/45 text-white transition hover:border-white hover:bg-white/15 active:scale-90 sm:h-10 sm:w-10"
-              aria-label={
-                inMyList ? "Remove series from My List" : "Add series to My List"
-              }
-              title={inMyList ? "In My List" : "Add to My List"}
-            >
-              {inMyList ? (
-                <Check className="h-4 w-4" />
-              ) : (
-                <Plus className="h-4 w-4" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleShuffleNow}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/45 bg-black/45 text-white transition hover:border-white hover:bg-white/15 active:scale-90 sm:h-10 sm:w-10"
-              aria-label="Shuffle random series and episode preview"
-              title="Shuffle random preview"
-            >
-              <Shuffle className="h-4 w-4" />
-            </button>
-
-            {/* Mobile Mute/Unmute right next to actions */}
+          {/* Right Edge Authentic Netflix Mute Button + Flush Maturity Rating Bar */}
+          <div className="-mr-8 hidden items-center gap-3 md:flex lg:-mr-14">
             {previewPlaying && shouldRunPreview && (
               <button
                 type="button"
                 onClick={toggleHeroMute}
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/45 bg-black/45 text-white transition hover:border-white hover:bg-white/15 sm:hidden"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/70 bg-black/30 text-white transition hover:border-white hover:bg-white/15"
                 aria-label={isMuted ? "Unmute hero preview" : "Mute hero preview"}
+                title={isMuted ? "Unmute preview" : "Mute preview"}
               >
                 {isMuted ? (
                   <VolumeX className="h-4 w-4" />
@@ -651,61 +731,12 @@ export function FeaturedHero() {
                 )}
               </button>
             )}
-          </div>
-
-          {/* Interactive Mobile & Desktop Carousel Segment Indicators */}
-          <div className="mt-4 flex items-center gap-1.5" role="tablist" aria-label="Featured series carousel">
-            {heroOrder.map((reel, idx) => {
-              const isCurrent = idx === heroIndex;
-              const targetSeries = getSeries(reel.seriesSlug);
-              return (
-                <button
-                  key={reel.seriesSlug}
-                  type="button"
-                  role="tab"
-                  aria-selected={isCurrent}
-                  aria-label={`Switch hero spotlight to ${targetSeries?.title ?? reel.seriesSlug}`}
-                  onClick={() => advanceToSeriesIndex(idx)}
-                  className={`h-1 cursor-pointer rounded-full transition-all duration-300 ${
-                    isCurrent
-                      ? "w-8 bg-[#e50914] shadow-[0_0_8px_rgba(229,9,20,0.8)]"
-                      : "w-4 bg-white/30 hover:bg-white/65"
-                  }`}
-                />
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => advanceToSeriesIndex(heroIndex + 1)}
-              className="ml-2 cursor-pointer text-[10px] font-semibold tracking-wider text-neutral-400 uppercase transition hover:text-white"
-            >
-              Next Series →
-            </button>
+            <span className="border-l-[3px] border-[#dcdcdc] bg-[#333333]/65 py-1.5 pr-10 pl-3.5 text-xs font-medium tracking-wider text-white uppercase">
+              {featuredSeries.maturityRating}
+            </span>
           </div>
         </div>
-
-        {/* Right Side Netflix Mute/Unmute + Age Badge Strip */}
-        <div className="-mr-4 hidden items-center gap-3 sm:-mr-8 sm:flex lg:-mr-12">
-          {previewPlaying && shouldRunPreview && (
-            <button
-              type="button"
-              onClick={toggleHeroMute}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/50 bg-black/40 text-white backdrop-blur-xs transition hover:border-white hover:bg-white/15"
-              aria-label={isMuted ? "Unmute hero preview" : "Mute hero preview"}
-              title={isMuted ? "Unmute preview" : "Mute preview"}
-            >
-              {isMuted ? (
-                <VolumeX className="h-4 w-4" />
-              ) : (
-                <Volume2 className="h-4 w-4" />
-              )}
-            </button>
-          )}
-          <span className="border-l-[3px] border-neutral-200 bg-[#333333]/75 py-1.5 pr-8 pl-3 text-xs font-semibold tracking-wider text-neutral-100 uppercase">
-            {featuredSeries.maturityRating}
-          </span>
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

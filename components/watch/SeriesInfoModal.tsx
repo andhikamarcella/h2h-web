@@ -259,7 +259,7 @@ export function SeriesInfoModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/82 px-3 py-4 backdrop-blur-sm sm:px-6 sm:py-10"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/85 px-3 py-4 sm:px-6 sm:py-10"
       onClick={closeInfoModal}
       role="dialog"
       aria-modal="true"

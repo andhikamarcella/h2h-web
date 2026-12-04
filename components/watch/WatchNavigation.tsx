@@ -5,13 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Check,
-  ChevronDown,
   Download,
   Search,
   SlidersHorizontal,
+  Users,
 } from "lucide-react";
 import { WATCH_CAST_MEMBERS } from "@/lib/watch/cast";
-import { HeartflixLogo } from "./HeartflixLogo";
+import { HeartflixLogo, HeartflixRibbon } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
 import { usePwa } from "./PwaManager";
 
@@ -36,15 +36,20 @@ const MOBILE_CATEGORY_PILLS = [
   { href: "/watch/my-list", label: "My List" },
 ];
 
-const PROFILE_STORAGE_KEY = "heartflix_active_profile_v1";
-
 export function WatchNavigation() {
   const pathname = usePathname();
-  const { setSearchOpen, setShowProfilePicker, settings, updateSettings, myList } = useWatch();
+  const {
+    setSearchOpen,
+    setShowProfilePicker,
+    activeProfileId,
+    selectProfile,
+    settings,
+    updateSettings,
+    myList,
+  } = useWatch();
   const { canInstall, triggerInstall } = usePwa();
   const [scrolled, setScrolled] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-  const [activeProfileId, setActiveProfileId] = useState<string>("s2u");
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   const isFullscreenRoute =
@@ -52,16 +57,8 @@ export function WatchNavigation() {
     pathname.startsWith("/watch/shorts");
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const saved = window.localStorage.getItem(PROFILE_STORAGE_KEY);
-    if (!saved) return;
-    const t = window.setTimeout(() => setActiveProfileId(saved), 0);
-    return () => window.clearTimeout(t);
-  }, []);
-
-  useEffect(() => {
     const onScroll = () => {
-      setScrolled(window.scrollY > 18);
+      setScrolled(window.scrollY > 16);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -84,14 +81,8 @@ export function WatchNavigation() {
     return null;
   }
 
-  const selectProfile = (id: string) => {
-    setActiveProfileId(id);
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(PROFILE_STORAGE_KEY, id);
-    }
-  };
-
   const activeMember = WATCH_CAST_MEMBERS.find((m) => m.id === activeProfileId);
+  const mobileTitle = activeMember ? `For ${activeMember.name}` : "For S2U";
 
   const isLinkActive = (href: string, exact: boolean) => {
     if (exact) return pathname === href;
@@ -109,14 +100,14 @@ export function WatchNavigation() {
     <header
       className={`fixed inset-x-0 top-0 z-40 transition-colors duration-300 select-none ${
         scrolled
-          ? "bg-[#141414]/96 shadow-[0_6px_28px_rgba(0,0,0,0.65)] backdrop-blur-md"
-          : "bg-gradient-to-b from-black/90 via-black/50 to-transparent"
+          ? "bg-[#141414]"
+          : "bg-gradient-to-b from-black/80 via-black/40 to-transparent"
       }`}
       style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
     >
-      <div className="mx-auto flex h-14 max-w-[1520px] items-center justify-between gap-3 px-4 sm:h-[68px] sm:px-8 lg:px-12">
-        {/* Left: HEARTFLIX Logo + H2H Crest + Desktop Nav */}
-        <div className="flex items-center gap-5 lg:gap-8">
+      <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-3 px-4 sm:h-[68px] sm:px-8 lg:px-14">
+        {/* Left: Desktop = Crisp HEARTFLIX Wordmark + Nav | Mobile = 3D Ribbon + "For {Profile}" */}
+        <div className="flex items-center gap-6 lg:gap-10">
           <Link
             href="/watch"
             onClick={() => {
@@ -124,21 +115,19 @@ export function WatchNavigation() {
                 window.sessionStorage.setItem("heartflix_intro_played", "1");
               }
             }}
-            className="flex shrink-0 items-center gap-2.5 transition hover:opacity-90"
+            className="flex shrink-0 items-center gap-2 transition hover:opacity-90"
             aria-label="Heartflix Home"
           >
-            <HeartflixLogo className="h-[19px] w-auto sm:h-[22px]" />
-            <span
-              className="h-4 w-[1.5px] bg-[#737373]/70 sm:h-5"
-              aria-hidden="true"
-            />
-            <img
-              src="/images/h2h-crest-logo.png"
-              alt="Hearts2Hearts"
-              width={44}
-              height={44}
-              className="-mx-1 -my-1 h-9 w-9 object-contain sm:h-11 sm:w-11"
-            />
+            {/* Mobile Netflix-App header ("H | For Member") */}
+            <span className="flex items-center gap-2 md:hidden">
+              <HeartflixRibbon className="h-[22px] w-auto" />
+              <span className="text-[17px] font-bold tracking-tight text-white">
+                {mobileTitle}
+              </span>
+            </span>
+
+            {/* Desktop Netflix wordmark */}
+            <HeartflixLogo className="hidden h-[23px] w-auto md:inline-block lg:h-[25px]" />
           </Link>
 
           <nav
@@ -151,10 +140,10 @@ export function WatchNavigation() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`text-[13px] tracking-tight transition-colors ${
+                  className={`text-[14px] tracking-normal transition-colors duration-200 ${
                     active
                       ? "font-bold text-white"
-                      : "font-normal text-[#e5e5e5]/85 hover:text-[#b3b3b3]"
+                      : "font-normal text-[#e5e5e5] hover:text-[#b3b3b3]"
                   }`}
                 >
                   {item.label}
@@ -169,13 +158,13 @@ export function WatchNavigation() {
           </nav>
         </div>
 
-        {/* Right: Install PWA, Search, Netflix Profile Switcher */}
-        <div className="flex items-center gap-1.5 sm:gap-3">
+        {/* Right: Install PWA, Search, Classic Netflix Profile Avatar + Solid Triangle Caret */}
+        <div className="flex items-center gap-2 sm:gap-4">
           {canInstall && (
             <button
               type="button"
               onClick={() => void triggerInstall()}
-              className="inline-flex h-8 items-center gap-1.5 rounded bg-white/12 px-2.5 text-[11px] font-semibold text-white ring-1 ring-white/20 backdrop-blur-sm transition hover:bg-[#e50914] hover:ring-[#e50914]"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] bg-white/15 px-2.5 text-[11px] font-semibold text-white transition hover:bg-[#e50914]"
               aria-label="Install Heartflix App"
               title="Install Heartflix App"
             >
@@ -187,11 +176,10 @@ export function WatchNavigation() {
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-sm text-neutral-100 transition hover:bg-white/10 sm:w-auto sm:gap-1.5 sm:px-2"
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-sm text-white transition hover:opacity-80"
             aria-label="Search Heartflix"
           >
-            <Search className="h-[19px] w-[19px] sm:h-4 sm:w-4" />
-            <span className="hidden text-xs font-medium lg:inline">Search</span>
+            <Search className="h-[20px] w-[20px]" strokeWidth={2.2} />
           </button>
 
           {/* Netflix Profile Avatar + Settings Menu */}
@@ -199,11 +187,11 @@ export function WatchNavigation() {
             <button
               type="button"
               onClick={() => setProfileMenuOpen((v) => !v)}
-              className="group flex items-center gap-1.5 rounded p-0.5 transition hover:opacity-95"
+              className="group flex cursor-pointer items-center gap-2 rounded p-0.5 transition hover:opacity-95"
               aria-expanded={profileMenuOpen}
               aria-label="Profile and app settings"
             >
-              <div className="relative h-7 w-7 overflow-hidden rounded-[4px] border border-white/20 bg-gradient-to-br from-[#e50914] to-[#831010] sm:h-8 sm:w-8">
+              <div className="relative h-7 w-7 overflow-hidden rounded-[4px] bg-gradient-to-br from-[#e50914] to-[#831010] sm:h-8 sm:w-8">
                 {activeMember ? (
                   <img
                     src={activeMember.fandomPortraitUrl}
@@ -217,58 +205,62 @@ export function WatchNavigation() {
                   </div>
                 )}
               </div>
-              <ChevronDown
-                className={`hidden h-3.5 w-3.5 text-neutral-300 transition-transform sm:block ${
+              <span
+                aria-hidden="true"
+                className={`hidden h-0 w-0 border-x-[5px] border-t-[5px] border-x-transparent border-t-white transition-transform duration-200 sm:block ${
                   profileMenuOpen ? "rotate-180" : ""
                 }`}
               />
             </button>
 
             {profileMenuOpen && (
-              <div className="heartflix-pop-in absolute right-0 mt-2.5 w-68 rounded-md border border-white/15 bg-[#141414]/98 p-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.85)] backdrop-blur-xl">
+              <div className="heartflix-pop-in absolute right-0 mt-2.5 w-[min(calc(100vw-24px),280px)] rounded-[4px] border border-white/15 bg-[#141414] p-3.5 shadow-[0_18px_42px_rgba(0,0,0,0.9)]">
                 <div className="flex items-center justify-between pb-2">
                   <p className="text-[11px] font-bold tracking-wider text-neutral-400 uppercase">
-                    Viewing As
+                    Switch Profile
                   </p>
                   <span className="text-[11px] font-semibold text-white">
-                    {activeMember ? activeMember.name : "S2U (All)"}
+                    {activeMember ? activeMember.name : "S2U Guest"}
                   </span>
                 </div>
 
                 {/* Member Profile Grid */}
-                <div className="grid grid-cols-5 gap-1.5 pb-3">
+                <div className="grid grid-cols-3 gap-1.5 pb-3">
                   <button
                     type="button"
-                    onClick={() => selectProfile("s2u")}
-                    className={`flex flex-col items-center gap-1 rounded p-1 transition ${
+                    onClick={() => {
+                      selectProfile("s2u");
+                      setProfileMenuOpen(false);
+                    }}
+                    className={`flex cursor-pointer flex-col items-center gap-1 rounded-[4px] p-1.5 text-[10px] transition ${
                       activeProfileId === "s2u"
-                        ? "bg-white/12 ring-1 ring-white"
-                        : "hover:bg-white/5"
+                        ? "bg-white/15 text-white ring-1 ring-white/50"
+                        : "text-neutral-400 hover:bg-white/10 hover:text-white"
                     }`}
-                    title="S2U (All)"
                   >
-                    <div className="flex h-9 w-9 items-center justify-center rounded-[4px] bg-gradient-to-br from-[#e50914] to-[#831010] text-[10px] font-black text-white">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-[4px] bg-gradient-to-br from-[#e50914] to-[#831010] text-[10px] font-black text-white">
                       S2U
                     </div>
-                    <span className="max-w-full truncate text-[9px] text-neutral-300">
-                      S2U
-                    </span>
+                    <span className="truncate font-medium">Guest</span>
                   </button>
+
                   {WATCH_CAST_MEMBERS.map((m) => {
                     const selected = activeProfileId === m.id;
                     return (
                       <button
                         key={m.id}
                         type="button"
-                        onClick={() => selectProfile(m.id)}
-                        className={`relative flex flex-col items-center gap-1 rounded p-1 transition ${
+                        onClick={() => {
+                          selectProfile(m.id);
+                          setProfileMenuOpen(false);
+                        }}
+                        className={`flex cursor-pointer flex-col items-center gap-1 rounded-[4px] p-1.5 text-[10px] transition ${
                           selected
-                            ? "bg-white/12 ring-1 ring-white"
-                            : "hover:bg-white/5"
+                            ? "bg-white/15 text-white ring-1 ring-white/50"
+                            : "text-neutral-400 hover:bg-white/10 hover:text-white"
                         }`}
-                        title={m.name}
                       >
-                        <div className="relative h-9 w-9 overflow-hidden rounded-[4px] bg-neutral-800">
+                        <div className="relative h-8 w-8 overflow-hidden rounded-[4px] bg-neutral-800">
                           <img
                             src={m.fandomPortraitUrl}
                             alt={m.name}
@@ -276,12 +268,12 @@ export function WatchNavigation() {
                             className="h-full w-full object-cover object-top"
                           />
                           {selected && (
-                            <span className="absolute right-0.5 bottom-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#e50914] text-white">
-                              <Check className="h-2.5 w-2.5" />
+                            <span className="absolute right-0 bottom-0 flex h-3.5 w-3.5 items-center justify-center rounded-tl bg-[#e50914] text-white">
+                              <Check className="h-2.5 w-2.5" strokeWidth={3} />
                             </span>
                           )}
                         </div>
-                        <span className="max-w-full truncate text-[9px] text-neutral-300">
+                        <span className="max-w-full truncate font-medium">
                           {m.name}
                         </span>
                       </button>
@@ -289,15 +281,15 @@ export function WatchNavigation() {
                   })}
                 </div>
 
+                {/* Playback Settings */}
                 <div className="border-t border-white/10 pt-2.5">
-                  <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-neutral-400 uppercase">
-                    <SlidersHorizontal className="h-3 w-3" /> Playback
+                  <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-neutral-400 uppercase">
+                    <SlidersHorizontal className="h-3 w-3" />
+                    Playback &amp; Laptop Mode
                   </p>
-                  <div className="mt-2 space-y-2 text-xs">
+                  <div className="space-y-2 text-xs">
                     <label className="flex cursor-pointer items-center justify-between gap-3">
-                      <span className="text-neutral-200">
-                        Autoplay next episode
-                      </span>
+                      <span className="text-neutral-200">Autoplay next episode</span>
                       <input
                         type="checkbox"
                         checked={settings.autoplayNext}
@@ -308,7 +300,7 @@ export function WatchNavigation() {
                       />
                     </label>
                     <label className="flex cursor-pointer items-center justify-between gap-3">
-                      <span className="text-neutral-200">Hero full preview</span>
+                      <span className="text-neutral-200">Hero trailer preview</span>
                       <input
                         type="checkbox"
                         checked={settings.heroPreview}
@@ -319,9 +311,7 @@ export function WatchNavigation() {
                       />
                     </label>
                     <label className="flex cursor-pointer items-center justify-between gap-3">
-                      <span className="text-neutral-200">
-                        Hover popup previews
-                      </span>
+                      <span className="text-neutral-200">Hover card previews</span>
                       <input
                         type="checkbox"
                         checked={settings.hoverPreview}
@@ -342,7 +332,7 @@ export function WatchNavigation() {
                         setProfileMenuOpen(false);
                         void triggerInstall();
                       }}
-                      className="flex w-full items-center justify-center gap-2 rounded bg-[#e50914] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#f40612]"
+                      className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-[4px] bg-[#e50914] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#f40612]"
                     >
                       <Download className="h-3.5 w-3.5" />
                       Install Heartflix App
@@ -350,21 +340,22 @@ export function WatchNavigation() {
                   </div>
                 )}
 
-                <div className="mt-2.5 border-t border-white/10 pt-2 text-center">
+                <div className="mt-2.5 space-y-1.5 border-t border-white/10 pt-2.5 text-center">
                   <button
                     type="button"
                     onClick={() => {
                       setProfileMenuOpen(false);
                       setShowProfilePicker(true);
                     }}
-                    className="mb-2 w-full text-[11px] text-neutral-300 transition hover:text-white"
+                    className="flex w-full cursor-pointer items-center justify-center gap-1.5 py-1 text-xs font-medium text-neutral-200 transition hover:text-white"
                   >
-                    Switch Profile
+                    <Users className="h-3.5 w-3.5" />
+                    Who&apos;s Watching Screen
                   </button>
                   <Link
                     href="/"
                     onClick={() => setProfileMenuOpen(false)}
-                    className="text-[11px] text-neutral-500 transition hover:text-neutral-200"
+                    className="block text-[11px] text-neutral-500 transition hover:text-neutral-200"
                   >
                     Switch to H2H Universe
                   </Link>
@@ -377,17 +368,17 @@ export function WatchNavigation() {
 
       {/* Netflix Mobile App Category Filter Pills */}
       {!scrolled && (
-        <div className="mx-auto flex max-w-[1520px] items-center gap-2 overflow-x-auto px-4 pb-2.5 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
+        <div className="mx-auto flex max-w-[1600px] items-center gap-2 overflow-x-auto px-4 pb-2.5 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
           {MOBILE_CATEGORY_PILLS.map((item) => {
             const active = pathname === item.href;
             return (
               <Link
                 key={`pill-${item.href}`}
                 href={item.href}
-                className={`shrink-0 rounded-full border px-3.5 py-1 text-[11px] font-medium whitespace-nowrap backdrop-blur-md transition ${
+                className={`shrink-0 rounded-full border px-3.5 py-1 text-[12px] font-medium whitespace-nowrap transition ${
                   active
                     ? "border-white bg-white text-black"
-                    : "border-white/30 bg-black/40 text-neutral-100 hover:border-white/60"
+                    : "border-white/35 bg-[#141414]/65 text-neutral-100 hover:border-white/70"
                 }`}
               >
                 {item.label}

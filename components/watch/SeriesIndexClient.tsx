@@ -26,7 +26,7 @@ export function SeriesIndexClient() {
       : series.filter((s) => s.category === activeCategory);
 
   return (
-    <div className="mx-auto max-w-[1480px] px-4 pt-24 pb-20 sm:px-8 lg:px-12">
+    <div className="mx-auto max-w-[1480px] px-4 pt-28 pb-20 sm:px-8 md:pt-24 lg:px-14">
       <div className="flex flex-col gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-semibold tracking-[0.22em] text-neutral-400 uppercase">

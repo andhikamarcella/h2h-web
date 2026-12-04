@@ -27,10 +27,10 @@ export function NetflixBottomBar() {
   return (
     <nav
       aria-label="Heartflix app navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#121212]/95 backdrop-blur-xl md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#121212] md:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
-      <div className="grid h-[54px] grid-cols-4 items-center">
+      <div className="grid h-[58px] grid-cols-4">
         {TABS.map((tab) => {
           const active = tab.exact
             ? pathname === tab.href
@@ -45,24 +45,34 @@ export function NetflixBottomBar() {
                   window.sessionStorage.setItem("heartflix_intro_played", "1");
                 }
               }}
-              className={`relative flex h-full flex-col items-center justify-center gap-0.5 text-[10px] transition-colors touch-manipulation select-none ${
-                active ? "font-semibold text-white" : "font-normal text-neutral-400 active:text-neutral-200"
-              }`}
+              className="relative flex h-full flex-col items-center justify-center gap-1 touch-manipulation select-none active:scale-95 transition-transform duration-100"
             >
+              {/* Active top indicator bar */}
+              {active && (
+                <span className="absolute top-0 inset-x-6 h-[2px] rounded-b-full bg-[#e50914]" />
+              )}
+
               <div className="relative">
                 <Icon
-                  className={`h-[19px] w-[19px] ${
-                    active ? "text-white" : "text-neutral-400"
+                  className={`h-[22px] w-[22px] transition-colors duration-150 ${
+                    active ? "text-white" : "text-[#808080]"
                   }`}
-                  strokeWidth={active ? 2.4 : 1.8}
+                  strokeWidth={active ? 2.2 : 1.6}
                 />
                 {tab.href === "/watch/my-list" && myList.length > 0 && (
-                  <span className="absolute -top-1 -right-2 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[#e50914] px-1 text-[8px] font-bold text-white">
+                  <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#e50914] px-1 text-[8px] font-black text-white leading-none">
                     {myList.length > 9 ? "9+" : myList.length}
                   </span>
                 )}
               </div>
-              <span className="leading-none">{tab.label}</span>
+
+              <span
+                className={`text-[10px] leading-none font-medium transition-colors duration-150 ${
+                  active ? "text-white" : "text-[#808080]"
+                }`}
+              >
+                {tab.label}
+              </span>
             </Link>
           );
         })}

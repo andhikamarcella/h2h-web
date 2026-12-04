@@ -3,13 +3,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Flame, Play, Shuffle } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Shuffle } from "lucide-react";
 import type { WatchShort } from "@/lib/watch/catalog";
-import { getWatchCastMember } from "@/lib/watch/cast";
 import {
   ensureYouTubeIframeAPI,
   type YTPlayerInstance,
 } from "@/lib/watch/yt-api";
+import { HeartflixRibbon } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
 
 function cleanShortTitle(raw: string): string {
@@ -18,12 +18,6 @@ function cleanShortTitle(raw: string): string {
     .replace(/\s+/g, " ")
     .trim();
   return noTags.length >= 2 ? noTags : raw;
-}
-
-function isRecentShort(publishedAt?: string): boolean {
-  if (!publishedAt) return false;
-  const diffDays = (Date.now() - Date.parse(publishedAt)) / 86400000;
-  return !Number.isNaN(diffDays) && diffDays <= 5;
 }
 
 export function ShortsRail() {
@@ -157,59 +151,58 @@ export function ShortsRail() {
   if (shorts.length === 0) return null;
 
   return (
-    <section className="relative py-2">
-      <div className="mx-auto flex max-w-[1520px] flex-wrap items-center justify-between gap-3 px-4 sm:px-8 lg:px-12">
-        <div className="flex flex-wrap items-baseline gap-2.5">
-          <h2 className="flex items-center gap-2 text-base font-bold tracking-tight text-[#e5e5e5] sm:text-lg">
-            <span className="inline-flex h-5 items-center rounded-xs bg-[#e50914] px-1.5 text-[10px] font-black tracking-wider text-white uppercase">
-              SHORTS
-            </span>
-            H2H Shorts · Fast Clips
-          </h2>
-          <span className="text-[11px] font-medium text-neutral-400">
-            Live from @hearts2hearts.official ({shorts.length} clips)
+    <section className="hf-rail-section relative">
+      <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-8 lg:px-14">
+        <Link
+          href="/watch/shorts"
+          className="group/title inline-flex items-baseline gap-2 text-[16px] font-semibold tracking-tight text-[#e5e5e5] transition hover:text-white sm:text-[18px] lg:text-[21px]"
+        >
+          <span>Fast Laughs · H2H Shorts</span>
+          <span className="hidden items-center text-xs font-semibold text-[#54b9c5] opacity-0 transition-opacity duration-200 group-hover/title:opacity-100 md:inline-flex">
+            Explore All <ChevronRight className="h-3.5 w-3.5" />
           </span>
-        </div>
+        </Link>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={launchRandomShort}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold text-white transition hover:border-white/50 hover:bg-white/20"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-white/20"
           >
             <Shuffle className="h-3 w-3 text-[#e50914]" />
-            Shuffle Short
+            Shuffle
           </button>
           <Link
             href="/watch/shorts"
-            className="inline-flex items-center gap-1 text-xs font-medium text-neutral-300 transition hover:text-white"
+            className="inline-flex items-center gap-0.5 text-xs font-medium text-neutral-400 transition hover:text-white md:hidden"
           >
-            Open Shorts Feed <ChevronRight className="h-3.5 w-3.5" />
+            See All
+            <ChevronRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </div>
 
-      <div className="group/shorts relative mx-auto max-w-[1520px]">
+      <div className="group/shorts relative mx-auto max-w-[1600px]">
         <button
           type="button"
           onClick={() => scrollByDirection("left")}
           aria-label="Scroll H2H Shorts left"
-          className={`absolute top-3 bottom-6 left-0 z-30 hidden w-11 items-center justify-center bg-[#141414]/80 text-white transition-opacity duration-200 hover:bg-[#141414]/95 md:flex ${
+          className={`absolute top-2 bottom-4 left-0 z-30 hidden w-12 items-center justify-center bg-[#141414]/75 text-white transition-opacity duration-200 hover:bg-[#141414]/90 md:flex ${
             canScrollLeft
-              ? "opacity-85 group-hover/shorts:opacity-100"
+              ? "opacity-0 group-hover/shorts:opacity-100"
               : "pointer-events-none opacity-0"
           }`}
         >
-          <ChevronLeft className="h-7 w-7" />
+          <ChevronLeft className="h-8 w-8" />
         </button>
 
         <div
           ref={scrollerRef}
           onScroll={updateScrollButtons}
-          className="flex gap-2.5 overflow-x-auto px-4 pt-3 pb-6 [scrollbar-width:none] sm:gap-3.5 sm:px-8 lg:px-12 [&::-webkit-scrollbar]:hidden"
+          className="flex gap-2 overflow-x-auto px-4 pt-2 pb-5 [scrollbar-width:none] sm:gap-2.5 sm:px-8 lg:px-14 [&::-webkit-scrollbar]:hidden"
         >
-          {shorts.slice(0, 24).map((short: WatchShort, idx) => {
-            const isRecent = idx < 3 || isRecentShort(short.publishedAt);
+          {shorts.slice(0, 16).map((short: WatchShort, idx) => {
+            const isRecent = idx < 3;
             const isActiveHover = hoveredId === short.videoId;
             const isPlaying = hoverPlayingId === short.videoId;
             const displayTitle = cleanShortTitle(short.title);
@@ -239,11 +232,12 @@ export function ShortsRail() {
                     setActivePreviewId(null);
                   }
                 }}
-                className="group relative w-[152px] shrink-0 overflow-hidden rounded-[6px] bg-[#1a1a1a] ring-1 ring-white/15 transition-all duration-300 ease-out hover:-translate-y-1.5 hover:scale-[1.03] hover:shadow-[0_16px_36px_rgba(0,0,0,0.85)] hover:ring-white/60 active:scale-[0.98] sm:w-[178px] lg:w-[196px]"
+                className="group relative w-[126px] shrink-0 overflow-hidden rounded-[4px] bg-[#181818] transition-transform duration-200 hover:scale-[1.03] hover:ring-1 hover:ring-white/45 active:scale-[0.98] sm:w-[158px] lg:w-[178px]"
               >
-                <div className="relative aspect-[9/16] w-full overflow-hidden bg-black">
+                <div className="relative isolate aspect-[9/16] w-full overflow-hidden bg-black">
                   <img
                     src={short.thumbnailPortrait}
+                    decoding="async"
                     onError={(e) => {
                       if (e.currentTarget.src !== short.thumbnailFallback) {
                         e.currentTarget.src = short.thumbnailFallback;
@@ -251,73 +245,40 @@ export function ShortsRail() {
                     }}
                     alt={short.title}
                     loading="lazy"
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    className="relative z-0 h-full w-full object-cover"
                   />
 
                   {isActiveHover && (
                     <div
                       ref={previewHostRef}
-                      className={`pointer-events-none absolute inset-0 h-full w-full scale-[1.03] transition-opacity duration-300 ${
+                      className={`pointer-events-none absolute inset-0 z-0 h-full w-full scale-[1.03] transition-opacity duration-300 ${
                         isPlaying ? "opacity-100" : "opacity-0"
                       }`}
                       aria-hidden="true"
                     />
                   )}
 
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/20 to-black/35" />
+                  <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-black/92 via-black/15 to-transparent" />
 
-                  {/* Top Netflix Shorts Crest + New Pill + Views */}
-                  <div className="absolute top-2 right-2 left-2 flex items-center justify-between gap-1">
-                    <div className="flex items-center gap-1">
-                      <span className="flex h-5 w-5 items-center justify-center rounded-xs bg-[#e50914] text-[10px] font-black text-white shadow">
-                        H
-                      </span>
-                      {isRecent && (
-                        <span className="inline-flex items-center gap-0.5 rounded-xs bg-[#e50914]/90 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-white uppercase">
-                          <Flame className="h-2.5 w-2.5" />
-                          NEW
-                        </span>
-                      )}
-                    </div>
-                    {short.viewCountText && (
-                      <span className="rounded-xs bg-black/70 px-1.5 py-0.5 text-[9px] font-semibold text-neutral-200 backdrop-blur-xs">
-                        {short.viewCountText.replace(" views", "")}
+                  <div className="absolute top-2 right-2 left-2 z-20 flex items-center justify-between gap-1">
+                    <HeartflixRibbon className="h-3.5 w-auto" />
+                    {isRecent && (
+                      <span className="rounded-xs bg-[#e50914] px-1.5 py-0.5 text-[8px] font-bold tracking-wider text-white uppercase">
+                        NEW
                       </span>
                     )}
                   </div>
 
-                  {/* Center Hover Play Icon */}
-                  <span className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition duration-200 group-hover:opacity-100">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/75 text-white ring-1 ring-white/45 backdrop-blur-sm">
-                      <Play className="ml-0.5 h-5 w-5 fill-white" />
+                  <span className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center opacity-0 transition duration-200 group-hover:opacity-100">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/75 text-white ring-1 ring-white/50">
+                      <Play className="ml-0.5 h-4 w-4 fill-white" />
                     </span>
                   </span>
 
-                  {/* Bottom Info */}
-                  <div className="absolute inset-x-2.5 bottom-2.5">
-                    {short.members.length > 0 && (
-                      <div className="mb-1 flex flex-wrap gap-1">
-                        {short.members.slice(0, 3).map((mName) => {
-                          const cast = getWatchCastMember(mName);
-                          return (
-                            <span
-                              key={mName}
-                              className="inline-flex items-center gap-0.5 rounded-xs bg-black/65 px-1.5 py-0.5 text-[9px] font-bold text-neutral-100 backdrop-blur-xs"
-                            >
-                              {cast?.emoji} {mName}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    )}
-                    <p className="line-clamp-2 text-xs leading-snug font-bold text-white drop-shadow">
+                  <div className="absolute inset-x-2 bottom-2 z-20">
+                    <p className="line-clamp-2 text-[11px] leading-snug font-semibold text-white">
                       {displayTitle}
                     </p>
-                    {short.publishedAt && (
-                      <p className="mt-0.5 text-[9px] font-medium text-neutral-400">
-                        {short.publishedAt.slice(0, 10)}
-                      </p>
-                    )}
                   </div>
                 </div>
               </Link>
@@ -329,13 +290,13 @@ export function ShortsRail() {
           type="button"
           onClick={() => scrollByDirection("right")}
           aria-label="Scroll H2H Shorts right"
-          className={`absolute top-3 right-0 bottom-6 z-30 hidden w-11 items-center justify-center bg-[#141414]/80 text-white transition-opacity duration-200 hover:bg-[#141414]/95 md:flex ${
+          className={`absolute top-2 right-0 bottom-4 z-30 hidden w-12 items-center justify-center bg-[#141414]/75 text-white transition-opacity duration-200 hover:bg-[#141414]/90 md:flex ${
             canScrollRight
-              ? "opacity-85 group-hover/shorts:opacity-100"
+              ? "opacity-0 group-hover/shorts:opacity-100"
               : "pointer-events-none opacity-0"
           }`}
         >
-          <ChevronRight className="h-7 w-7" />
+          <ChevronRight className="h-8 w-8" />
         </button>
       </div>
     </section>
