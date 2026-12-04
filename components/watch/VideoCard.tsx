@@ -27,40 +27,25 @@ export function VideoCard({
 }: VideoCardProps) {
   const {
     isWatched,
-    openMobileSheet,
     setHoverPreview,
     setActivePreviewId,
   } = useWatch();
 
   const cardRef = useRef<HTMLElement | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
-  const touchHoldRef = useRef<{
-    timer: number | null;
-    x: number;
-    y: number;
-    fired: boolean;
-  }>({ timer: null, x: 0, y: 0, fired: false });
   const [imgSrc, setImgSrc] = useState(episode.thumbnail);
 
   const watched = isWatched(episode.videoId);
-
-  const cancelTouchHold = () => {
-    if (touchHoldRef.current.timer !== null) {
-      window.clearTimeout(touchHoldRef.current.timer);
-      touchHoldRef.current.timer = null;
-    }
-  };
 
   useEffect(() => {
     return () => {
       if (hoverTimerRef.current !== null) {
         window.clearTimeout(hoverTimerRef.current);
       }
-      cancelTouchHold();
     };
   }, []);
 
-  const triggerFloatingPreview = () => {
+  const openFloatingPreview = () => {
     const el = cardRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
@@ -91,39 +76,13 @@ export function VideoCard({
       window.clearTimeout(hoverTimerRef.current);
     }
 
-    hoverTimerRef.current = window.setTimeout(triggerFloatingPreview, 340);
+    hoverTimerRef.current = window.setTimeout(openFloatingPreview, 340);
   };
 
   const handleMouseLeave = () => {
     if (hoverTimerRef.current !== null) {
       window.clearTimeout(hoverTimerRef.current);
       hoverTimerRef.current = null;
-    }
-  };
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    const t = e.touches[0];
-    if (!t) return;
-    cancelTouchHold();
-    touchHoldRef.current = {
-      timer: window.setTimeout(() => {
-        touchHoldRef.current.fired = true;
-        triggerFloatingPreview();
-      }, 240),
-      x: t.clientX,
-      y: t.clientY,
-      fired: false,
-    };
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    const t = e.touches[0];
-    if (!t) return;
-    if (
-      Math.abs(t.clientX - touchHoldRef.current.x) > 8 ||
-      Math.abs(t.clientY - touchHoldRef.current.y) > 8
-    ) {
-      cancelTouchHold();
     }
   };
 
@@ -143,29 +102,20 @@ export function VideoCard({
       ref={cardRef}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={cancelTouchHold}
-      onTouchCancel={cancelTouchHold}
       className="group relative w-[164px] shrink-0 transition-transform duration-200 hover:z-20 sm:w-[218px] lg:w-[252px]"
     >
       <div className="relative aspect-video w-full overflow-hidden rounded-[4px] bg-[#181818] transition duration-200 group-hover:ring-1 group-hover:ring-white/40">
-        {/* Desktop goes straight to player; quick touch tap opens MobilePreviewSheet; touch-hold opens floating HoverPreviewPortal */}
+        {/* Desktop goes straight to player on click (hover opens preview); mobile/touch opens floating hover preview cleanly in 1 tap without holding */}
         <Link
           href={`/watch/player/${episode.videoId}`}
           onClick={(e) => {
-            if (touchHoldRef.current.fired) {
-              e.preventDefault();
-              touchHoldRef.current.fired = false;
-              return;
-            }
             if (
               typeof window !== "undefined" &&
               (window.innerWidth < 1024 ||
                 window.matchMedia("(pointer: coarse)").matches)
             ) {
               e.preventDefault();
-              openMobileSheet(episode);
+              openFloatingPreview();
               return;
             }
             triggerMobilePlayFullscreen();

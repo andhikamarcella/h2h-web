@@ -32,11 +32,6 @@ export function ShortsRail() {
   const previewHostRef = useRef<HTMLDivElement | null>(null);
   const hoverPlayerRef = useRef<YTPlayerInstance | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
-  const touchHoldRef = useRef<{ timer: number | null; x: number; y: number }>({
-    timer: null,
-    x: 0,
-    y: 0,
-  });
 
   const updateScrollState = useCallback(() => {
     const el = scrollerRef.current;
@@ -166,13 +161,6 @@ export function ShortsRail() {
     router.push(`/watch/shorts?v=${pick.videoId}`);
   };
 
-  const cancelTouchHold = () => {
-    if (touchHoldRef.current.timer !== null) {
-      window.clearTimeout(touchHoldRef.current.timer);
-      touchHoldRef.current.timer = null;
-    }
-  };
-
   if (shorts.length === 0) return null;
 
   const displayedShorts = shorts.slice(0, visibleCount);
@@ -261,29 +249,6 @@ export function ShortsRail() {
                     setActivePreviewId(null);
                   }
                 }}
-                onTouchStart={(e) => {
-                  const touch = e.touches[0];
-                  if (!touch) return;
-                  cancelTouchHold();
-                  touchHoldRef.current.x = touch.clientX;
-                  touchHoldRef.current.y = touch.clientY;
-                  touchHoldRef.current.timer = window.setTimeout(() => {
-                    setActivePreviewId(`short-${short.videoId}`);
-                    setHoveredId(short.videoId);
-                  }, 260);
-                }}
-                onTouchMove={(e) => {
-                  const touch = e.touches[0];
-                  if (!touch) return;
-                  if (
-                    Math.abs(touch.clientX - touchHoldRef.current.x) > 8 ||
-                    Math.abs(touch.clientY - touchHoldRef.current.y) > 8
-                  ) {
-                    cancelTouchHold();
-                  }
-                }}
-                onTouchEnd={cancelTouchHold}
-                onTouchCancel={cancelTouchHold}
                 className="hf-short-card group relative w-[126px] shrink-0 overflow-hidden rounded-[4px] bg-[#181818] transition-transform duration-200 hover:scale-[1.03] hover:ring-1 hover:ring-white/45 active:scale-[0.98] sm:w-[158px] lg:w-[178px]"
               >
                 <div className="relative isolate aspect-[9/16] w-full overflow-hidden bg-black">

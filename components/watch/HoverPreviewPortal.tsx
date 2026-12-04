@@ -45,19 +45,29 @@ export function HoverPreviewPortal() {
   const [viewport, setViewport] = useState({ width: 1280, height: 800 });
   const previewHostRef = useRef<HTMLDivElement | null>(null);
   const ytRef = useRef<YTPlayerInstance | null>(null);
+  const openedAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (hoverPreview) {
+      openedAtRef.current = Date.now();
+    }
+  }, [hoverPreview]);
 
   useEffect(() => {
     const syncViewport = () =>
       setViewport({ width: window.innerWidth, height: window.innerHeight });
     syncViewport();
-    const dismiss = () => {
-      setHoverPreview(null);
-      setActivePreviewId(null);
+    const dismissOnDesktopScroll = () => {
+      // Only auto-dismiss on desktop scroll; keep mobile preview open until user closes it
+      if (window.innerWidth >= 1024 && window.matchMedia("(hover: hover)").matches) {
+        setHoverPreview(null);
+        setActivePreviewId(null);
+      }
     };
-    window.addEventListener("scroll", dismiss, { passive: true });
+    window.addEventListener("scroll", dismissOnDesktopScroll, { passive: true });
     window.addEventListener("resize", syncViewport);
     return () => {
-      window.removeEventListener("scroll", dismiss);
+      window.removeEventListener("scroll", dismissOnDesktopScroll);
       window.removeEventListener("resize", syncViewport);
     };
   }, [setHoverPreview, setActivePreviewId]);
@@ -158,11 +168,13 @@ export function HoverPreviewPortal() {
   const inMyList = isInMyList("episode", episode.videoId);
   const watched = isWatched(episode.videoId);
 
-  const popupWidth = Math.min(
-    344,
-    Math.max(248, Math.min(viewport.width - 24, Math.round(rect.width * 1.32))),
-  );
-  const rawLeft = rect.left + rect.width / 2 - popupWidth / 2;
+  const isMobileViewport = viewport.width < 640;
+  const popupWidth = isMobileViewport
+    ? Math.min(344, Math.max(260, viewport.width - 28))
+    : Math.min(344, Math.max(280, Math.min(viewport.width - 24, Math.round(rect.width * 1.32))));
+  const rawLeft = isMobileViewport
+    ? Math.round((viewport.width - popupWidth) / 2)
+    : rect.left + rect.width / 2 - popupWidth / 2;
   const clampedLeft = Math.max(
     12,
     Math.min(viewport.width - popupWidth - 12, rawLeft),
@@ -208,12 +220,28 @@ export function HoverPreviewPortal() {
     setVideoReady(false);
   };
 
+  const handleBackdropClick = () => {
+    if (Date.now() - openedAtRef.current < 380) return;
+    closePreview();
+  };
+
+  const handleDesktopMouseLeave = () => {
+    if (
+      typeof window === "undefined" ||
+      window.innerWidth < 1024 ||
+      !window.matchMedia("(hover: hover)").matches
+    ) {
+      return;
+    }
+    closePreview();
+  };
+
   return (
     <>
       {/* Touch tap-outside backdrop on mobile & tablet */}
       <div
-        onClick={closePreview}
-        className="fixed inset-0 z-40 bg-black/55 lg:hidden"
+        onClick={handleBackdropClick}
+        className="fixed inset-0 z-40 bg-black/60 lg:hidden"
         aria-hidden="true"
       />
 
@@ -224,7 +252,7 @@ export function HoverPreviewPortal() {
           left: `${clampedLeft}px`,
           width: `${popupWidth}px`,
         }}
-        onMouseLeave={closePreview}
+        onMouseLeave={handleDesktopMouseLeave}
         className="heartflix-pop-in isolate z-50 overflow-hidden rounded-[6px] bg-[#181818] shadow-[0_22px_52px_rgba(0,0,0,0.94)] ring-1 ring-white/20"
         role="dialog"
         aria-label={`Quick preview for ${episode.title}`}
@@ -253,7 +281,11 @@ export function HoverPreviewPortal() {
 
           <Link
             href={`/watch/player/${episode.videoId}`}
-            onClick={() => {
+            onClick={(e) => {
+              if (Date.now() - openedAtRef.current < 380) {
+                e.preventDefault();
+                return;
+              }
               triggerMobilePlayFullscreen();
               setHoverPreview(null);
             }}
@@ -262,15 +294,6 @@ export function HoverPreviewPortal() {
           />
 
           <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#181818] via-transparent to-black/25" />
-
-          <button
-            type="button"
-            onClick={closePreview}
-            className="absolute top-2 right-2 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-black/75 text-white ring-1 ring-white/30 transition hover:bg-white hover:text-black lg:hidden"
-            aria-label="Close preview"
-          >
-            <X className="h-4 w-4" />
-          </button>
 
           {settings.hoverPreview && (
             <button
@@ -304,7 +327,10 @@ export function HoverPreviewPortal() {
           <div className="flex items-center gap-2">
             <Link
               href={`/watch/player/${episode.videoId}`}
-              onClick={() => setHoverPreview(null)}
+              onClick={() => {
+                triggerMobilePlayFullscreen();
+                closePreview();
+              }}
               className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-black transition hover:bg-neutral-200"
               title="Play"
               aria-label={`Play ${episode.title}`}
@@ -343,15 +369,29 @@ export function HoverPreviewPortal() {
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => openInfoModal(episode.seriesSlug, episode.videoId)}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-white/45 text-neutral-200 transition hover:border-white hover:text-white"
-            title="Episodes & Details"
-            aria-label={`More info for ${episode.title}`}
-          >
-            <ChevronDown className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                closePreview();
+                openInfoModal(episode.seriesSlug, episode.videoId);
+              }}
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/45 text-neutral-200 transition hover:border-white hover:text-white"
+              title="Episodes & Details"
+              aria-label={`More info for ${episode.title}`}
+            >
+              <ChevronDown className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={closePreview}
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/35 bg-white/10 text-white transition hover:bg-white hover:text-black lg:hidden"
+              title="Close preview"
+              aria-label="Close preview card"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <Link
