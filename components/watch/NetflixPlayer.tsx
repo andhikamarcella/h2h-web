@@ -27,6 +27,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import type { WatchEpisode, WatchSeries } from "@/lib/watch/catalog";
+import type { VideoQualityOption } from "@/lib/watch/qualities-server";
 import {
   ensureYouTubeIframeAPI,
   type YTCaptionTrack,
@@ -49,6 +50,7 @@ interface NetflixPlayerProps {
   series: WatchSeries | null;
   prevEpisode: WatchEpisode | null;
   nextEpisode: WatchEpisode | null;
+  initialQualities?: VideoQualityOption[];
 }
 
 interface CaptionCue {
@@ -87,7 +89,7 @@ const CAPTION_SIZE_OPTIONS: {
 
 const QUALITY_LABELS: Record<string, string> = {
   auto: "Auto (Adaptive)",
-  highres: "2160p+ 4K",
+  highres: "4320p+ 8K",
   hd2160: "2160p 4K",
   hd1440: "1440p QHD",
   hd1080: "1080p Full HD",
@@ -98,6 +100,18 @@ const QUALITY_LABELS: Record<string, string> = {
   tiny: "144p",
 };
 
+const QUALITY_ORDER_DESC = [
+  "highres",
+  "hd2160",
+  "hd1440",
+  "hd1080",
+  "hd720",
+  "large",
+  "medium",
+  "small",
+  "tiny",
+];
+
 const FALLBACK_QUALITY_OPTIONS = [
   "auto",
   "hd1080",
@@ -106,11 +120,32 @@ const FALLBACK_QUALITY_OPTIONS = [
   "medium",
 ];
 
+function resolveQualityForVideo(
+  preferred: string | undefined,
+  availableCodes: string[],
+): string {
+  if (!preferred || preferred === "auto") return "auto";
+  if (availableCodes.includes(preferred)) return preferred;
+  const prefIdx = QUALITY_ORDER_DESC.indexOf(preferred);
+  const nonAuto = availableCodes.filter((c) => c !== "auto");
+  if (nonAuto.length === 0) return "auto";
+  if (prefIdx !== -1) {
+    // Pick closest resolution equal to or just below user's saved preference (e.g. 4K -> 1080p on 1080p video)
+    const lowerOrSame = nonAuto.find((c) => {
+      const idx = QUALITY_ORDER_DESC.indexOf(c);
+      return idx !== -1 && idx >= prefIdx;
+    });
+    if (lowerOrSame) return lowerOrSame;
+  }
+  return nonAuto[0];
+}
+
 export function NetflixPlayer({
   episode,
   series,
   prevEpisode,
   nextEpisode,
+  initialQualities = [],
 }: NetflixPlayerProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -165,10 +200,15 @@ export function NetflixPlayer({
   const [captionNotice, setCaptionNotice] = useState<string | null>(null);
   const [activeCaptionCode, setActiveCaptionCode] = useState<string>("off");
   const [captionMenuOpen, setCaptionMenuOpen] = useState(false);
-  const [qualityLevels, setQualityLevels] = useState<string[]>(
-    FALLBACK_QUALITY_OPTIONS,
+  const [serverQualities, setServerQualities] =
+    useState<VideoQualityOption[]>(initialQualities);
+  const [qualityLevels, setQualityLevels] = useState<string[]>(() =>
+    initialQualities.length > 0
+      ? ["auto", ...initialQualities.map((q) => q.code)]
+      : FALLBACK_QUALITY_OPTIONS,
   );
   const [activeQuality, setActiveQuality] = useState<string>("auto");
+  const [liveStreamQuality, setLiveStreamQuality] = useState<string>("");
   const [settingsMenuOpen, setSettingsMenuOpen] = useState(false);
 
   const [nextPreviewOpen, setNextPreviewOpen] = useState(false);
@@ -211,15 +251,58 @@ export function NetflixPlayer({
     return () => window.removeEventListener("resize", syncMobile);
   }, []);
 
-  // Hydrate caption & quality preferences after mount.
+  // Hydrate caption & quality preferences after mount, clamped cleanly to this video's real resolutions.
   useEffect(() => {
     if (!hydrated) return;
     const t = window.setTimeout(() => {
       setActiveCaptionCode(settings.captionLang || "off");
-      setActiveQuality(settings.preferredQuality || "auto");
+      setActiveQuality(
+        resolveQualityForVideo(settings.preferredQuality, qualityLevels),
+      );
     }, 0);
     return () => window.clearTimeout(t);
-  }, [hydrated, settings.captionLang, settings.preferredQuality]);
+  }, [hydrated, settings.captionLang, settings.preferredQuality, qualityLevels]);
+
+  // Fetch exact YouTube resolutions if not supplied via SSR
+  useEffect(() => {
+    if (initialQualities.length > 0) return;
+    let cancelled = false;
+    void fetch(`/api/watch/qualities?videoId=${encodeURIComponent(episode.videoId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { qualities?: VideoQualityOption[] } | null) => {
+        if (cancelled || !Array.isArray(data?.qualities) || data.qualities.length === 0) {
+          return;
+        }
+        setServerQualities(data.qualities);
+        setQualityLevels(["auto", ...data.qualities.map((q) => q.code)]);
+      })
+      .catch(() => {
+        // Keep YT IFrame fallback levels
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [episode.videoId, initialQualities.length]);
+
+  const qualityLabelMap = useMemo(() => {
+    const map: Record<string, string> = { ...QUALITY_LABELS };
+    for (const q of serverQualities) {
+      map[q.code] = q.label;
+    }
+    return map;
+  }, [serverQualities]);
+
+  const maxQualityCode = qualityLevels.find((c) => c !== "auto") ?? "hd1080";
+  const maxQualityBadge =
+    maxQualityCode === "hd2160" || maxQualityCode === "highres"
+      ? "4K"
+      : maxQualityCode === "hd1440"
+        ? "1440p"
+        : maxQualityCode === "hd1080"
+          ? "1080p"
+          : maxQualityCode === "hd720"
+            ? "720p"
+            : "HD";
 
   const applyFallbackYtCaption = useCallback(
     (player: YTPlayerInstance, langCode: string, sz: "small" | "medium" | "large") => {
@@ -390,20 +473,26 @@ export function NetflixPlayer({
         }
 
         const levels = player.getAvailableQualityLevels?.();
-        if (Array.isArray(levels) && levels.length > 0) {
-          const unique = Array.from(new Set(["auto", ...levels]));
-          setQualityLevels(unique);
+        if (
+          serverQualities.length === 0 &&
+          Array.isArray(levels) &&
+          levels.length > 0
+        ) {
+          const valid = levels.filter((lvl) => lvl !== "auto");
+          if (valid.length > 0) {
+            setQualityLevels(Array.from(new Set(["auto", ...valid])));
+          }
         }
 
         const curQual = player.getPlaybackQuality?.();
-        if (curQual && settings.preferredQuality === "auto") {
-          setActiveQuality("auto");
+        if (curQual && curQual !== "unknown") {
+          setLiveStreamQuality(curQual);
         }
       } catch {
         // Ignore option discovery timing errors before playback begins.
       }
     },
-    [settings.preferredQuality],
+    [serverQualities.length],
   );
 
   // Mount YouTube IFrame API player cleanly with zero native YT chrome.
@@ -471,12 +560,16 @@ export function NetflixPlayer({
               setIsMuted(evt.target.isMuted());
               syncCaptionAndQualityOptions(evt.target);
 
-              if (settings.preferredQuality && settings.preferredQuality !== "auto") {
+              const targetQuality = resolveQualityForVideo(
+                settings.preferredQuality,
+                qualityLevels,
+              );
+              if (targetQuality !== "auto") {
                 try {
-                  evt.target.setPlaybackQuality?.(settings.preferredQuality);
+                  evt.target.setPlaybackQuality?.(targetQuality);
                   evt.target.setPlaybackQualityRange?.(
-                    settings.preferredQuality,
-                    settings.preferredQuality,
+                    targetQuality,
+                    targetQuality,
                   );
                 } catch {
                   // Ignore quality hint error.
@@ -519,9 +612,12 @@ export function NetflixPlayer({
               }
             },
             onPlaybackQualityChange: (evt) => {
+              if (evt.data && evt.data !== "unknown") {
+                setLiveStreamQuality(evt.data);
+              }
               if (settings.preferredQuality === "auto") {
                 setActiveQuality("auto");
-              } else if (evt.data) {
+              } else if (evt.data && qualityLevels.includes(evt.data)) {
                 setActiveQuality(evt.data);
               }
             },
@@ -895,10 +991,16 @@ export function NetflixPlayer({
     if (!player) return;
     try {
       if (qualityCode === "auto") {
+        player.setPlaybackQualityRange?.("tiny", "highres");
         player.setPlaybackQuality?.("default");
       } else {
-        player.setPlaybackQuality?.(qualityCode);
         player.setPlaybackQualityRange?.(qualityCode, qualityCode);
+        player.setPlaybackQuality?.(qualityCode);
+        setLiveStreamQuality(qualityCode);
+        const cur = player.getCurrentTime?.() ?? 0;
+        if (cur > 0.5) {
+          player.seekTo(cur, true);
+        }
       }
     } catch {
       // Ignore quality change errors.
@@ -1928,21 +2030,28 @@ export function NetflixPlayer({
                     <SlidersHorizontal className="h-3.5 w-3.5" />
                     <span className="hidden sm:inline">
                       {activeQuality === "auto"
-                        ? "Auto"
-                        : QUALITY_LABELS[activeQuality]?.split(" ")[0] ??
+                        ? liveStreamQuality && qualityLabelMap[liveStreamQuality]
+                          ? `Auto (${qualityLabelMap[liveStreamQuality].split(" ")[0]})`
+                          : "Auto"
+                        : qualityLabelMap[activeQuality]?.split(" ")[0] ??
                           activeQuality}
                     </span>
                     <span className="text-neutral-400">· {playbackRate}x</span>
                   </button>
 
                   {settingsMenuOpen && (
-                    <div className="absolute right-0 bottom-10 z-30 grid w-[272px] max-w-[calc(100vw-2rem)] grid-cols-2 divide-x divide-white/10 rounded border border-white/15 bg-[#181818] py-2 shadow-2xl sm:w-72">
+                    <div className="absolute right-0 bottom-10 z-30 grid w-[288px] max-w-[calc(100vw-2rem)] grid-cols-2 divide-x divide-white/10 rounded border border-white/15 bg-[#181818] py-2 shadow-2xl sm:w-80">
                       {/* Resolution column */}
                       <div className="px-2">
-                        <p className="px-2 pb-1.5 text-[10px] font-bold tracking-wider text-neutral-400 uppercase">
-                          Resolution
-                        </p>
-                        <div className="max-h-48 space-y-0.5 overflow-y-auto">
+                        <div className="flex items-center justify-between px-2 pb-1.5">
+                          <p className="text-[10px] font-bold tracking-wider text-neutral-400 uppercase">
+                            Resolution
+                          </p>
+                          <span className="rounded bg-[#e50914]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff6b72]">
+                            Max {maxQualityBadge}
+                          </span>
+                        </div>
+                        <div className="max-h-52 space-y-0.5 overflow-y-auto">
                           {qualityLevels.map((q) => (
                             <button
                               key={q}
@@ -1955,7 +2064,7 @@ export function NetflixPlayer({
                               }`}
                             >
                               <span className="truncate">
-                                {QUALITY_LABELS[q] ?? q}
+                                {qualityLabelMap[q] ?? q}
                               </span>
                               {activeQuality === q && (
                                 <Check className="h-3 w-3 shrink-0 text-[#e50914]" />
