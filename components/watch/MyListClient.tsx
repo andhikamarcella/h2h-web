@@ -2,12 +2,14 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { Play, Trash2, Info, RotateCcw } from "lucide-react";
+import { Play, Trash2, Info, RotateCcw, Users } from "lucide-react";
 import type {
   WatchEpisode,
   WatchSeries,
   WatchShort,
 } from "@/lib/watch/catalog";
+import { WATCH_CAST_MEMBERS } from "@/lib/watch/cast";
+import { NetflixGridSkeleton } from "./NetflixSkeletons";
 import { useWatch } from "./WatchContext";
 import {
   formatLastWatchedRelative,
@@ -30,10 +32,13 @@ export function MyListClient() {
     removeFromWatchHistory,
     openInfoModal,
     getProgressForVideo,
+    activeProfileId,
+    setShowProfilePicker,
     hydrated,
   } = useWatch();
 
   const [activeTab, setActiveTab] = useState<ListTab>("all");
+  const activeMember = WATCH_CAST_MEMBERS.find((m) => m.id === activeProfileId);
 
   const savedSeries = useMemo(() => {
     const list: WatchSeries[] = [];
@@ -105,17 +110,56 @@ export function MyListClient() {
   return (
     <div className="mx-auto max-w-[1480px] px-4 pt-28 pb-20 sm:px-8 md:pt-24 lg:px-14">
       <div className="border-b border-white/10 pb-6">
-        <p className="text-xs font-bold tracking-[0.22em] text-[#e50914] uppercase">
-          Heartflix Activity &amp; Queue
-        </p>
-        <div className="mt-2 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        {/* Authentic Netflix App Profile Header Card */}
+        <div className="mb-5 flex items-center justify-between gap-2.5 rounded-xl border border-white/10 bg-[#1a1a1a] p-3.5 sm:gap-4 sm:p-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="h-13 w-13 shrink-0 overflow-hidden rounded-[6px] bg-gradient-to-br from-[#e50914] to-[#831010] ring-1 ring-white/20 sm:h-16 sm:w-16">
+              {activeMember ? (
+                <img
+                  src={activeMember.fandomPortraitUrl}
+                  alt={activeMember.name}
+                  referrerPolicy="no-referrer"
+                  draggable={false}
+                  className="pointer-events-none h-full w-full object-cover object-top select-none"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-sm font-black text-white">
+                  S2U
+                </div>
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="whitespace-nowrap text-[10px] font-bold tracking-[0.2em] text-[#e50914] uppercase">
+                My Heartflix
+              </p>
+              <h1 className="truncate text-lg font-bold tracking-tight text-white sm:text-2xl">
+                {activeMember ? activeMember.name : "S2U Guest"}
+              </h1>
+              <p className="truncate text-[11px] text-neutral-400 sm:text-xs">
+                {savedSeries.length + savedEpisodes.length + savedShorts.length} saved ·{" "}
+                {continueItems.length} in progress
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowProfilePicker(true)}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-white/20 sm:px-3.5 sm:py-2 sm:text-xs"
+          >
+            <Users className="h-3.5 w-3.5" />
+            <span className="sm:hidden">Switch</span>
+            <span className="hidden sm:inline">Switch Profile</span>
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              My List &amp; Watch History
-            </h1>
-            <p className="mt-1.5 text-sm text-neutral-400">
-              Your saved watchlist, exact resume timestamps from earlier
-              sessions, and completed Watch It Again episodes.
+            <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              Watchlist &amp; Activity
+            </h2>
+            <p className="mt-1 text-xs text-neutral-400 sm:text-sm">
+              Your saved watchlist, exact resume timestamps, and completed episodes.
             </p>
           </div>
 
@@ -141,10 +185,10 @@ export function MyListClient() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`rounded-sm px-3.5 py-1.5 text-xs font-medium transition ${
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                   activeTab === tab.id
                     ? "bg-white text-black"
-                    : "border border-white/15 bg-white/5 text-neutral-300 hover:border-white/35 hover:text-white"
+                    : "border border-white/15 bg-[#222222] text-neutral-300 hover:border-white/35 hover:text-white"
                 }`}
               >
                 {tab.label}
@@ -155,9 +199,7 @@ export function MyListClient() {
       </div>
 
       {!hydrated ? (
-        <div className="py-16 text-sm text-neutral-400">
-          Loading Heartflix watchlist...
-        </div>
+        <NetflixGridSkeleton embedded cards={8} />
       ) : nothingTracked ? (
         <div className="py-20 text-center">
           <p className="text-lg font-semibold text-white">

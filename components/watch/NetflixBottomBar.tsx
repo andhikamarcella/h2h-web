@@ -3,19 +3,19 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bookmark, Flame, Home, Laugh } from "lucide-react";
+import { Flame, Home, Laugh } from "lucide-react";
+import { WATCH_CAST_MEMBERS } from "@/lib/watch/cast";
 import { useWatch } from "./WatchContext";
 
 const TABS = [
   { href: "/watch", label: "Home", icon: Home, exact: true },
   { href: "/watch/episodes", label: "New & Hot", icon: Flame, exact: true },
   { href: "/watch/shorts", label: "Fast Laughs", icon: Laugh, exact: false },
-  { href: "/watch/my-list", label: "My Heartflix", icon: Bookmark, exact: true },
 ] as const;
 
 export function NetflixBottomBar() {
   const pathname = usePathname();
-  const { myList } = useWatch();
+  const { myList, activeProfileId } = useWatch();
 
   if (
     pathname.startsWith("/watch/player/") ||
@@ -23,6 +23,9 @@ export function NetflixBottomBar() {
   ) {
     return null;
   }
+
+  const activeMember = WATCH_CAST_MEMBERS.find((m) => m.id === activeProfileId);
+  const isMyHeartflixActive = pathname === "/watch/my-list";
 
   return (
     <nav
@@ -47,25 +50,12 @@ export function NetflixBottomBar() {
               }}
               className="relative flex h-full flex-col items-center justify-center gap-1 touch-manipulation select-none active:scale-95 transition-transform duration-100"
             >
-              {/* Active top indicator bar */}
-              {active && (
-                <span className="absolute top-0 inset-x-6 h-[2px] rounded-b-full bg-[#e50914]" />
-              )}
-
-              <div className="relative">
-                <Icon
-                  className={`h-[22px] w-[22px] transition-colors duration-150 ${
-                    active ? "text-white" : "text-[#808080]"
-                  }`}
-                  strokeWidth={active ? 2.2 : 1.6}
-                />
-                {tab.href === "/watch/my-list" && myList.length > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#e50914] px-1 text-[8px] font-black text-white leading-none">
-                    {myList.length > 9 ? "9+" : myList.length}
-                  </span>
-                )}
-              </div>
-
+              <Icon
+                className={`h-[22px] w-[22px] transition-colors duration-150 ${
+                  active ? "text-white" : "text-[#808080]"
+                }`}
+                strokeWidth={active ? 2.2 : 1.7}
+              />
               <span
                 className={`text-[10px] leading-none font-medium transition-colors duration-150 ${
                   active ? "text-white" : "text-[#808080]"
@@ -76,6 +66,53 @@ export function NetflixBottomBar() {
             </Link>
           );
         })}
+
+        {/* Authentic 2025 Netflix Mobile Tab 4: Active Profile Square for "My Heartflix" */}
+        <Link
+          href="/watch/my-list"
+          onClick={() => {
+            if (typeof window !== "undefined") {
+              window.sessionStorage.setItem("heartflix_intro_played", "1");
+            }
+          }}
+          className="relative flex h-full flex-col items-center justify-center gap-1 touch-manipulation select-none active:scale-95 transition-transform duration-100"
+        >
+          <div className="relative">
+            <div
+              className={`h-[22px] w-[22px] overflow-hidden rounded-[3px] bg-gradient-to-br from-[#e50914] to-[#831010] transition ${
+                isMyHeartflixActive
+                  ? "ring-[1.5px] ring-white"
+                  : "opacity-75"
+              }`}
+            >
+              {activeMember ? (
+                <img
+                  src={activeMember.fandomPortraitUrl}
+                  alt={activeMember.name}
+                  referrerPolicy="no-referrer"
+                  draggable={false}
+                  className="pointer-events-none h-full w-full object-cover object-top select-none"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-[8px] font-black text-white">
+                  S2U
+                </div>
+              )}
+            </div>
+            {myList.length > 0 && (
+              <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#e50914] px-1 text-[8px] font-black leading-none text-white">
+                {myList.length > 9 ? "9+" : myList.length}
+              </span>
+            )}
+          </div>
+          <span
+            className={`text-[10px] leading-none font-medium transition-colors duration-150 ${
+              isMyHeartflixActive ? "text-white" : "text-[#808080]"
+            }`}
+          >
+            My Heartflix
+          </span>
+        </Link>
       </div>
     </nav>
   );

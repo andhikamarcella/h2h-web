@@ -251,14 +251,19 @@ export function ShortsRail() {
                 }}
                 className="hf-short-card group relative w-[126px] shrink-0 overflow-hidden rounded-[4px] bg-[#181818] transition-transform duration-200 hover:scale-[1.03] hover:ring-1 hover:ring-white/45 active:scale-[0.98] sm:w-[158px] lg:w-[178px]"
               >
-                <div className="relative isolate aspect-[9/16] w-full overflow-hidden bg-black">
+                <div className="hf-skeleton relative isolate aspect-[9/16] w-full overflow-hidden bg-[#181818]">
                   <img
                     src={short.thumbnailPortrait}
                     decoding="async"
                     draggable={false}
+                    onLoad={(e) =>
+                      e.currentTarget.parentElement?.classList.remove("hf-skeleton")
+                    }
                     onError={(e) => {
                       if (e.currentTarget.src !== short.thumbnailFallback) {
                         e.currentTarget.src = short.thumbnailFallback;
+                      } else {
+                        e.currentTarget.parentElement?.classList.remove("hf-skeleton");
                       }
                     }}
                     alt={short.title}

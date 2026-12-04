@@ -120,10 +120,10 @@ export function EpisodesBrowseClient() {
               setSelectedSeries("all");
               setLimit(48);
             }}
-            className={`rounded-sm px-3.5 py-1.5 text-xs font-medium transition ${
+            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
               selectedSeries === "all"
                 ? "bg-white text-black"
-                : "border border-white/15 bg-white/5 text-neutral-300 hover:border-white/35 hover:text-white"
+                : "border border-white/15 bg-[#222222] text-neutral-300 hover:border-white/35 hover:text-white"
             }`}
           >
             All Series ({episodes.length})
@@ -136,10 +136,10 @@ export function EpisodesBrowseClient() {
                 setSelectedSeries(s.slug);
                 setLimit(48);
               }}
-              className={`rounded-sm px-3.5 py-1.5 text-xs font-medium transition ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 selectedSeries === s.slug
                   ? "bg-white text-black"
-                  : "border border-white/15 bg-white/5 text-neutral-300 hover:border-white/35 hover:text-white"
+                  : "border border-white/15 bg-[#222222] text-neutral-300 hover:border-white/35 hover:text-white"
               }`}
             >
               {s.title} ({s.episodes.length})

@@ -115,19 +115,25 @@ export function SeriesRankRail() {
                 </svg>
 
                 {/* Crisp 16:9 Artwork Card */}
-                <div className="relative z-0 -ml-3.5 aspect-video flex-1 overflow-hidden rounded-[4px] bg-[#181818] transition group-hover:ring-1 group-hover:ring-white/45">
+                <div className="hf-skeleton relative z-0 -ml-3.5 aspect-video flex-1 overflow-hidden rounded-[4px] bg-[#181818] transition group-hover:ring-1 group-hover:ring-white/45">
                   <img
                     src={`https://i.ytimg.com/vi/${s.heroVideoId}/maxresdefault.jpg`}
                     decoding="async"
+                    draggable={false}
+                    onLoad={(e) =>
+                      e.currentTarget.parentElement?.classList.remove("hf-skeleton")
+                    }
                     onError={(e) => {
                       const fallback = `https://i.ytimg.com/vi/${s.heroVideoId}/hqdefault.jpg`;
                       if (e.currentTarget.src !== fallback) {
                         e.currentTarget.src = fallback;
+                      } else {
+                        e.currentTarget.parentElement?.classList.remove("hf-skeleton");
                       }
                     }}
                     alt={s.title}
                     loading="lazy"
-                    className="h-full w-full object-cover"
+                    className="pointer-events-none h-full w-full object-cover select-none"
                   />
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-transparent" />
                   <span className="pointer-events-none absolute top-1.5 left-1.5">

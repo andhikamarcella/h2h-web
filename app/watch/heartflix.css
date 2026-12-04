@@ -35,6 +35,38 @@
   contain-intrinsic-size: 158px 281px;
 }
 
+/* Authentic Netflix dark shimmer skeleton (GPU transform only — lightweight on laptops & phones) */
+@keyframes hfSkeletonSweep {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.hf-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: #1f1f1f;
+}
+
+.hf-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.07) 50%,
+    transparent 100%
+  );
+  transform: translate3d(-100%, 0, 0);
+  animation: hfSkeletonSweep 1.35s ease-in-out infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+
 @keyframes heartflixPopIn {
   from {
     opacity: 0;
@@ -247,7 +279,8 @@
   .hf-intro-spectrum,
   .hf-cinema-glint,
   .hf-intro-curtain-exit,
-  .hf-float-reaction {
+  .hf-float-reaction,
+  .hf-skeleton::after {
     animation: none !important;
     transition: none !important;
   }

@@ -34,8 +34,10 @@ export function VideoCard({
   const cardRef = useRef<HTMLElement | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
   const [imgSrc, setImgSrc] = useState(episode.thumbnail);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
 
   const watched = isWatched(episode.videoId);
+  const imgLoaded = loadedSrc === imgSrc;
 
   useEffect(() => {
     return () => {
@@ -104,7 +106,11 @@ export function VideoCard({
       onMouseLeave={handleMouseLeave}
       className="group relative w-[164px] shrink-0 transition-transform duration-200 hover:z-20 sm:w-[218px] lg:w-[252px]"
     >
-      <div className="relative aspect-video w-full overflow-hidden rounded-[4px] bg-[#181818] transition duration-200 group-hover:ring-1 group-hover:ring-white/40">
+      <div
+        className={`relative aspect-video w-full overflow-hidden rounded-[4px] transition duration-200 group-hover:ring-1 group-hover:ring-white/40 ${
+          imgLoaded ? "bg-[#181818]" : "hf-skeleton"
+        }`}
+      >
         {/* Desktop goes straight to player on click (hover opens preview); mobile/touch opens floating hover preview cleanly in 1 tap without holding */}
         <Link
           href={`/watch/player/${episode.videoId}`}
@@ -129,12 +135,15 @@ export function VideoCard({
             draggable={false}
             loading="lazy"
             decoding="async"
+            onLoad={() => setLoadedSrc(imgSrc)}
             onError={() => {
               if (imgSrc !== episode.thumbnailFallback) {
                 setImgSrc(episode.thumbnailFallback);
               }
             }}
-            className="pointer-events-none h-full w-full object-cover select-none"
+            className={`pointer-events-none h-full w-full object-cover transition-opacity duration-300 select-none ${
+              imgLoaded ? "opacity-100" : "opacity-0"
+            }`}
           />
         </Link>
 

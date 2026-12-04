@@ -10,6 +10,7 @@ import { ContentRail, type RailItem } from "./ContentRail";
 import { SeriesRankRail } from "./SeriesRankRail";
 import { ShortsRail } from "./ShortsRail";
 import { CastRail } from "./CastRail";
+import { NetflixRailSkeleton } from "./NetflixSkeletons";
 import { useWatch } from "./WatchContext";
 
 /** Episode 1 & flagship series openers across all collections */
@@ -178,6 +179,7 @@ export function WatchHomeClient() {
       <FeaturedHero />
 
       <div className="relative z-20 mt-3 space-y-2 pb-10 md:-mt-16 md:space-y-4 lg:-mt-20">
+        {!hydrated && <NetflixRailSkeleton titleWidth="w-40" />}
         {continueWatchingItems.length > 0 && (
           <ContentRail
             title="Continue Watching"

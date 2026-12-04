@@ -71,19 +71,25 @@ export function CastRail() {
               onClick={() => openCastModal(member.id)}
               className="group relative w-[124px] shrink-0 cursor-pointer overflow-hidden rounded-[4px] bg-[#181818] text-left transition-transform duration-200 hover:scale-[1.03] hover:ring-1 hover:ring-white/45 active:scale-[0.98] sm:w-[152px] lg:w-[164px]"
             >
-              <div className="relative aspect-[3/4] w-full overflow-hidden bg-black">
+              <div className="hf-skeleton relative aspect-[3/4] w-full overflow-hidden bg-[#181818]">
                 <img
                   src={member.fandomPortraitUrl}
                   referrerPolicy="no-referrer"
                   decoding="async"
+                  draggable={false}
+                  onLoad={(e) =>
+                    e.currentTarget.parentElement?.classList.remove("hf-skeleton")
+                  }
                   onError={(e) => {
                     if (e.currentTarget.src !== member.portraitUrl) {
                       e.currentTarget.src = member.portraitUrl;
+                    } else {
+                      e.currentTarget.parentElement?.classList.remove("hf-skeleton");
                     }
                   }}
                   alt={`${member.name} ${member.emoji}`}
                   loading="lazy"
-                  className="h-full w-full object-cover object-top"
+                  className="pointer-events-none h-full w-full object-cover object-top select-none"
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/92 via-black/15 to-transparent" />
 

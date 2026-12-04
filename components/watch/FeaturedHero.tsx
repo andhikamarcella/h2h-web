@@ -102,6 +102,7 @@ export function FeaturedHero() {
   const [previewPlaying, setPreviewPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [videoHighlights, setVideoHighlights] = useState<VideoHighlightMoment[]>([]);
+  const [highlightsLoading, setHighlightsLoading] = useState(false);
   const [highlightIndex, setHighlightIndex] = useState(0);
   const highlightsCacheRef = useRef<Map<string, VideoHighlightMoment[]>>(new Map());
   const isMutedRef = useRef(true);
@@ -127,10 +128,12 @@ export function FeaturedHero() {
   const activeCutEpisode = getEpisode(activeCut.videoId) ?? featuredEpisode;
 
   const [failedThumbUrl, setFailedThumbUrl] = useState<string | null>(null);
+  const [loadedImgSrc, setLoadedImgSrc] = useState<string | null>(null);
   const imgSrc =
     failedThumbUrl === activeCutEpisode.thumbnail
       ? activeCutEpisode.thumbnailFallback
       : activeCutEpisode.thumbnail;
+  const heroImgLoaded = loadedImgSrc === imgSrc;
 
   const rebuildFreshReels = useCallback(
     (excludeSlug?: string | null) => {
@@ -278,16 +281,23 @@ export function FeaturedHero() {
       };
     }
 
-    const resetT = window.setTimeout(() => setVideoHighlights([]), 0);
+    const resetT = window.setTimeout(() => {
+      setVideoHighlights([]);
+      setHighlightsLoading(true);
+    }, 0);
     void fetch(`/api/watch/highlights?videoId=${encodeURIComponent(vid)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { moments?: VideoHighlightMoment[] } | null) => {
         const list = Array.isArray(data?.moments) ? data.moments : [];
         highlightsCacheRef.current.set(vid, list);
+        if (!cancelled) setHighlightsLoading(false);
         applyMoments(list);
       })
       .catch(() => {
-        if (!cancelled) setVideoHighlights([]);
+        if (!cancelled) {
+          setHighlightsLoading(false);
+          setVideoHighlights([]);
+        }
       });
 
     return () => {
@@ -612,19 +622,28 @@ export function FeaturedHero() {
         }
         className="group/hero relative isolate mx-4 flex min-h-[430px] flex-col justify-end overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl transition-transform duration-150 will-change-transform sm:mx-8 sm:min-h-[470px] md:mx-0 md:min-h-[76vh] md:rounded-none md:border-0 md:shadow-none lg:h-[85vh] lg:max-h-[860px]"
       >
-        {/* Full-bleed poster backdrop fallback */}
+        {/* Full-bleed poster backdrop fallback + Netflix skeletal shimmer while loading */}
+        {!heroImgLoaded && (
+          <div
+            className="hf-skeleton pointer-events-none absolute inset-0 z-0"
+            aria-hidden="true"
+          />
+        )}
         <img
           key={imgSrc}
           src={imgSrc}
           alt={featuredSeries.title}
           draggable={false}
           decoding="async"
+          onLoad={() => setLoadedImgSrc(imgSrc)}
           onError={() => {
             if (failedThumbUrl !== activeCutEpisode.thumbnail) {
               setFailedThumbUrl(activeCutEpisode.thumbnail);
             }
           }}
-          className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover object-center transition-opacity duration-500 select-none"
+          className={`pointer-events-none absolute inset-0 z-0 h-full w-full object-cover object-center transition-opacity duration-500 select-none ${
+            heroImgLoaded ? "opacity-100" : "opacity-0"
+          }`}
         />
 
         {/* True 16:9 trailer cut player (auto desktop; tap-to-preview on mobile; auto-unmounts when scrolled away) */}
@@ -748,8 +767,10 @@ export function FeaturedHero() {
               {featuredSeries.description}
             </p>
 
-            {/* Real YouTube Viewer-Comment Highlight Strip */}
-            {activeHighlight && (
+            {/* Real YouTube Viewer-Comment Highlight Strip or Skeletal Loader */}
+            {highlightsLoading && !activeHighlight ? (
+              <div className="hf-skeleton mt-2.5 h-7 w-64 max-w-full rounded-[4px] md:w-80" />
+            ) : activeHighlight ? (
               <div className="mt-2.5 flex max-w-full items-center gap-2 rounded-[4px] border border-white/15 bg-black/70 px-2.5 py-1.5 text-left text-[11px] text-neutral-200 md:max-w-lg">
                 <Flame className="h-3.5 w-3.5 shrink-0 text-[#e50914]" />
                 <span className="shrink-0 font-bold text-white tabular-nums">
@@ -770,7 +791,7 @@ export function FeaturedHero() {
                   </button>
                 )}
               </div>
-            )}
+            ) : null}
 
             {/* Continue Watching Quick Pill */}
             {resumeEpisode && latestResume && (
