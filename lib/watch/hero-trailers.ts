@@ -45,26 +45,26 @@ export const HERO_SERIES_REELS: HeroSeriesReel[] = [
         videoId: "pw83vg3mW-4",
         startSeconds: 52,
         label: "NEW · EP.9 Classroom Mochi Chaos",
-        durationMs: 6200,
+        durationMs: 88000,
         isLatest: true,
       },
       {
         videoId: "E9aYK1-8m04",
         startSeconds: 32,
         label: "EP.1 · Overnight Trip Surprise",
-        durationMs: 6000,
+        durationMs: 76000,
       },
       {
         videoId: "J3jGBOMU7oU",
         startSeconds: 210,
         label: "EP.4 · Superpower Name-Tag Race",
-        durationMs: 6000,
+        durationMs: 76000,
       },
       {
         videoId: "Dl23K3PGiI4",
         startSeconds: 185,
         label: "EP.8 · Classroom Snack Raid",
-        durationMs: 6000,
+        durationMs: 76000,
       },
     ],
   },
@@ -77,26 +77,26 @@ export const HERO_SERIES_REELS: HeroSeriesReel[] = [
         videoId: "XKo65ZqapTU",
         startSeconds: 45,
         label: "2026 MAMA Performance Practice",
-        durationMs: 6200,
+        durationMs: 88000,
         isLatest: true,
       },
       {
         videoId: "EwZosfbK5Ec",
         startSeconds: 90,
         label: "XOXO, GOS2IP GIRL Special",
-        durationMs: 6000,
+        durationMs: 76000,
       },
       {
         videoId: "lu9GinsuyUQ",
         startSeconds: 35,
         label: "Next Chapter Official MV",
-        durationMs: 6000,
+        durationMs: 76000,
       },
       {
         videoId: "7HgHpGrUJB8",
         startSeconds: 50,
         label: "2026 MMA Dance Break",
-        durationMs: 6000,
+        durationMs: 76000,
       },
     ],
   },
@@ -109,25 +109,25 @@ export const HERO_SERIES_REELS: HeroSeriesReel[] = [
         videoId: "R6Wz7CSLxTc",
         startSeconds: 26,
         label: "EP.1 · First Jeju Getaway",
-        durationMs: 6200,
+        durationMs: 88000,
       },
       {
         videoId: "DKV6oCq0aac",
         startSeconds: 140,
         label: "EP.2 · Night Sea Roommate Draft",
-        durationMs: 6000,
+        durationMs: 76000,
       },
       {
         videoId: "Xr1rwMKLe7A",
         startSeconds: 165,
         label: "EP.7 · Tokyo Pokémon Haul",
-        durationMs: 6000,
+        durationMs: 76000,
       },
       {
         videoId: "kmg3SEosPAs",
         startSeconds: 220,
         label: "EP.11 · Hong Kong Ferris Lights",
-        durationMs: 6000,
+        durationMs: 76000,
       },
     ],
   },
@@ -140,25 +140,25 @@ export const HERO_SERIES_REELS: HeroSeriesReel[] = [
         videoId: "iHNHdNlSWxA",
         startSeconds: 24,
         label: "EP.1 · The Chase Commentary",
-        durationMs: 6200,
+        durationMs: 88000,
       },
       {
         videoId: "p6usOMIf8zg",
         startSeconds: 95,
         label: "EP.3 · Carmen Bali Food Tour",
-        durationMs: 6000,
+        durationMs: 76000,
       },
       {
         videoId: "chGbnVaOtU4",
         startSeconds: 120,
         label: "EP.5 · Slime & Squishy ASMR",
-        durationMs: 6000,
+        durationMs: 76000,
       },
       {
         videoId: "yKsGhsb97u4",
         startSeconds: 180,
         label: "Special · Konbini Bowling Bet",
-        durationMs: 6000,
+        durationMs: 76000,
       },
     ],
   },
@@ -171,26 +171,26 @@ export const HERO_SERIES_REELS: HeroSeriesReel[] = [
         videoId: "uyHkwnkTVwU",
         startSeconds: 130,
         label: "NEW · Jakarta & T-POP Diary",
-        durationMs: 6200,
+        durationMs: 88000,
         isLatest: true,
       },
       {
         videoId: "F-qx8VX25Wk",
         startSeconds: 30,
         label: "Debut Showcase Backstage",
-        durationMs: 6000,
+        durationMs: 76000,
       },
       {
         videoId: "yRwImzwPuuA",
         startSeconds: 140,
         label: "Next Chapter MV Behind",
-        durationMs: 6000,
+        durationMs: 76000,
       },
       {
         videoId: "NIVIoNmurJs",
         startSeconds: 150,
         label: "ICONIC HEART Japan Promo",
-        durationMs: 6000,
+        durationMs: 76000,
       },
     ],
   },
@@ -203,26 +203,26 @@ export const HERO_SERIES_REELS: HeroSeriesReel[] = [
         videoId: "7bkcfXCRLrY",
         startSeconds: 95,
         label: "NEW · Ye-on Jeju Trip With Mom",
-        durationMs: 6200,
+        durationMs: 88000,
         isLatest: true,
       },
       {
         videoId: "E4eggaqtjr8",
         startSeconds: 28,
         label: "Carmen · I'm A Bali Girl Vlog",
-        durationMs: 6000,
+        durationMs: 76000,
       },
       {
         videoId: "O130JxSAJcE",
         startSeconds: 110,
         label: "Jiwoo · Berry Very Me in Guam",
-        durationMs: 6000,
+        durationMs: 76000,
       },
       {
         videoId: "QkglQRtsXCE",
         startSeconds: 120,
         label: "Juun · Jeju & Gangwon Food Vlog",
-        durationMs: 6000,
+        durationMs: 76000,
       },
     ],
   },
@@ -235,25 +235,25 @@ export const HERO_SERIES_REELS: HeroSeriesReel[] = [
         videoId: "Ay7nG31ayEM",
         startSeconds: 30,
         label: "EP.1 · Hearts Museum Grand Opening",
-        durationMs: 6200,
+        durationMs: 88000,
       },
       {
         videoId: "40gbowq0sD4",
         startSeconds: 120,
         label: "EP.2 · Music Quiz & Painting",
-        durationMs: 6000,
+        durationMs: 76000,
       },
       {
         videoId: "cUf-j5Nv_IM",
         startSeconds: 165,
         label: "EP.5 · Everland Spring Picnic",
-        durationMs: 6000,
+        durationMs: 76000,
       },
       {
         videoId: "sPlnx4uPHus",
         startSeconds: 190,
         label: "EP.17 · Running Dead Survival",
-        durationMs: 6000,
+        durationMs: 76000,
       },
     ],
   },
@@ -266,6 +266,17 @@ function shuffleArray<T>(input: T[]): T[] {
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
+}
+
+/** Netflix-length preview duration: 60-95s so viewers enjoy the full exciting scene */
+export function computeNetflixPreviewDurationMs(
+  durationSeconds?: number,
+  startSeconds = 0,
+): number {
+  if (!durationSeconds || durationSeconds <= 0) return 85_000;
+  const remainingMs = Math.max(0, (durationSeconds - startSeconds) * 1000);
+  if (remainingMs < 40_000) return Math.max(25_000, remainingMs);
+  return Math.min(95_000, Math.max(55_000, remainingMs));
 }
 
 export function pickRandomPreviewStart(
@@ -281,7 +292,7 @@ export function pickRandomPreviewStart(
   const minStart = Math.min(28, Math.max(12, Math.floor(durationSeconds * 0.12)));
   const maxStart = Math.max(
     minStart + 12,
-    Math.min(durationSeconds - 24, Math.floor(durationSeconds * 0.72)),
+    Math.min(durationSeconds - 55, Math.floor(durationSeconds * 0.68)),
   );
   return minStart + Math.floor(Math.random() * (maxStart - minStart + 1));
 }
@@ -351,11 +362,15 @@ export function buildDynamicHeroReels(
           ep.publishedAt &&
             Date.now() - Date.parse(ep.publishedAt) < 10 * 86400000,
         );
+      const startSec = pickRandomPreviewStart(ep.durationSeconds);
       return {
         videoId: ep.videoId,
-        startSeconds: pickRandomPreviewStart(ep.durationSeconds),
+        startSeconds: startSec,
         label: formatCutLabel(ep, isLatest),
-        durationMs: idx === 0 ? 6400 : 5800,
+        durationMs:
+          idx === 0
+            ? computeNetflixPreviewDurationMs(ep.durationSeconds, startSec)
+            : Math.min(75_000, computeNetflixPreviewDurationMs(ep.durationSeconds, startSec)),
         isLatest,
       };
     });

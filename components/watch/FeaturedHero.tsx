@@ -12,8 +12,11 @@ import {
   Clock,
   ChevronLeft,
   ChevronRight,
+  Flame,
   Shuffle,
+  SkipForward,
 } from "lucide-react";
+import type { VideoHighlightMoment } from "@/lib/watch/highlights-server";
 import {
   buildDynamicHeroReels,
   HERO_SERIES_REELS,
@@ -94,12 +97,13 @@ export function FeaturedHero() {
 
   const [heroVisible, setHeroVisible] = useState(true);
   const [tabVisible, setTabVisible] = useState(true);
-  const [isDesktopViewport, setIsDesktopViewport] = useState(false);
-  const [mobilePreviewActive, setMobilePreviewActive] = useState(false);
   const [dragOffset, setDragOffset] = useState(0);
   const [pageSettled, setPageSettled] = useState(false);
   const [previewPlaying, setPreviewPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
+  const [videoHighlights, setVideoHighlights] = useState<VideoHighlightMoment[]>([]);
+  const [highlightIndex, setHighlightIndex] = useState(0);
+  const highlightsCacheRef = useRef<Map<string, VideoHighlightMoment[]>>(new Map());
   const isMutedRef = useRef(true);
   const swipeRef = useRef<{
     startX: number;
@@ -191,19 +195,10 @@ export function FeaturedHero() {
   );
 
   useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (reduced.matches) return;
-    const mqDesktop = window.matchMedia("(min-width: 768px)");
-    const syncDesktop = () => setIsDesktopViewport(mqDesktop.matches);
-    syncDesktop();
-    mqDesktop.addEventListener("change", syncDesktop);
     const timer = window.setTimeout(() => {
       setPageSettled(true);
-    }, 1350);
-    return () => {
-      window.clearTimeout(timer);
-      mqDesktop.removeEventListener("change", syncDesktop);
-    };
+    }, 850);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -233,7 +228,6 @@ export function FeaturedHero() {
 
   const shouldBootPlayer =
     settings.heroPreview &&
-    (isDesktopViewport || mobilePreviewActive) &&
     pageSettled &&
     hydrated &&
     profileSelected &&
@@ -245,11 +239,83 @@ export function FeaturedHero() {
     shouldBootPlayer &&
     !cardPreviewClaimed;
 
+  const activeHighlight = videoHighlights[highlightIndex] ?? null;
+
+  // Fetch authentic viewer-comment / chapter timestamp highlights for the active hero video
+  useEffect(() => {
+    const vid = activeCut?.videoId;
+    if (!vid || !shouldBootPlayer) return;
+
+    let cancelled = false;
+    const applyMoments = (moments: VideoHighlightMoment[]) => {
+      if (cancelled) return;
+      setVideoHighlights(moments);
+      if (moments.length > 0) {
+        const pick = Math.floor(Math.random() * Math.min(4, moments.length));
+        setHighlightIndex(pick);
+        const chosen = moments[pick];
+        const targetSec = Math.max(2, chosen.startSeconds - 3);
+        const player = ytPlayerRef.current;
+        if (player && currentVideoIdRef.current === vid) {
+          try {
+            player.seekTo(targetSec, true);
+            player.playVideo();
+          } catch {
+            // Ignore seek timing race before player ready.
+          }
+        }
+      } else {
+        setHighlightIndex(0);
+      }
+    };
+
+    const cached = highlightsCacheRef.current.get(vid);
+    if (cached) {
+      const t = window.setTimeout(() => applyMoments(cached), 0);
+      return () => {
+        cancelled = true;
+        window.clearTimeout(t);
+      };
+    }
+
+    const resetT = window.setTimeout(() => setVideoHighlights([]), 0);
+    void fetch(`/api/watch/highlights?videoId=${encodeURIComponent(vid)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { moments?: VideoHighlightMoment[] } | null) => {
+        const list = Array.isArray(data?.moments) ? data.moments : [];
+        highlightsCacheRef.current.set(vid, list);
+        applyMoments(list);
+      })
+      .catch(() => {
+        if (!cancelled) setVideoHighlights([]);
+      });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(resetT);
+    };
+  }, [activeCut?.videoId, shouldBootPlayer]);
+
+  const jumpToNextHighlight = () => {
+    if (videoHighlights.length === 0) return;
+    const nextIdx = (highlightIndex + 1) % videoHighlights.length;
+    setHighlightIndex(nextIdx);
+    const chosen = videoHighlights[nextIdx];
+    const player = ytPlayerRef.current;
+    if (chosen && player) {
+      try {
+        player.seekTo(Math.max(2, chosen.startSeconds - 3), true);
+        player.playVideo();
+      } catch {
+        // Ignore seek error.
+      }
+    }
+  };
+
   const advanceToSeriesIndex = useCallback(
     (nextIndex: number) => {
       setCutTransitioning(true);
       setPreviewPlaying(false);
-      setMobilePreviewActive(false);
       window.setTimeout(() => {
         if (nextIndex >= heroOrder.length) {
           rebuildFreshReels(featuredSeries.slug);
@@ -391,6 +457,13 @@ export function FeaturedHero() {
                 evt.target.unMute();
                 evt.target.setVolume(60);
               }
+              const cached = highlightsCacheRef.current.get(
+                firstCutOfReel.videoId,
+              );
+              if (cached && cached.length > 0) {
+                const chosen = cached[0];
+                evt.target.seekTo(Math.max(2, chosen.startSeconds - 3), true);
+              }
               evt.target.playVideo();
             },
             onStateChange: (evt) => {
@@ -437,7 +510,7 @@ export function FeaturedHero() {
   useEffect(() => {
     if (!shouldRunPreview || !activeCut) return;
 
-    const cutDuration = activeCut.durationMs || 6200;
+    const cutDuration = activeCut.durationMs || 85_000;
     const timer = window.setTimeout(() => {
       const nextCut = cutIndex + 1;
       if (nextCut < activeReel.cuts.length) {
@@ -573,19 +646,20 @@ export function FeaturedHero() {
         <div className="pointer-events-none absolute inset-0 z-10 hidden bg-gradient-to-r from-[#141414] via-[#141414]/45 to-transparent md:block" />
         <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#141414] via-[#141414]/45 to-black/20 md:via-[#141414]/20 md:to-black/30" />
 
-        {/* Mobile Top-Right Controls: Swipe / Preview toggle + Mute */}
+        {/* Mobile Top-Right Auto-Preview Mute/Unmute Toggle & Highlight Skip */}
         <div className="absolute top-3 right-3 z-30 flex items-center gap-2 md:hidden">
-          {!mobilePreviewActive ? (
+          {previewPlaying && shouldRunPreview && videoHighlights.length > 1 && (
             <button
               type="button"
-              onClick={() => setMobilePreviewActive(true)}
-              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-white/30 bg-black/70 px-2.5 text-[11px] font-semibold text-white transition active:scale-95"
-              aria-label="Play trailer preview"
+              onClick={jumpToNextHighlight}
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-white/30 bg-black/70 px-2.5 text-[10px] font-semibold text-white transition active:scale-95"
+              aria-label="Jump to next highlight moment"
             >
-              <Play className="h-3 w-3 fill-white" />
-              Preview
+              <SkipForward className="h-3 w-3 text-[#e50914]" />
+              Moment
             </button>
-          ) : (
+          )}
+          {previewPlaying && shouldRunPreview && (
             <button
               type="button"
               onClick={toggleHeroMute}
@@ -673,6 +747,30 @@ export function FeaturedHero() {
             <p className="mt-3 hidden line-clamp-3 max-w-lg text-sm leading-snug font-normal text-[#e5e5e5] md:block">
               {featuredSeries.description}
             </p>
+
+            {/* Real YouTube Viewer-Comment Highlight Strip */}
+            {activeHighlight && (
+              <div className="mt-2.5 flex max-w-full items-center gap-2 rounded-[4px] border border-white/15 bg-black/70 px-2.5 py-1.5 text-left text-[11px] text-neutral-200 md:max-w-lg">
+                <Flame className="h-3.5 w-3.5 shrink-0 text-[#e50914]" />
+                <span className="shrink-0 font-bold text-white tabular-nums">
+                  {activeHighlight.timestampLabel}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-neutral-300">
+                  {activeHighlight.quote}
+                </span>
+                {videoHighlights.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={jumpToNextHighlight}
+                    className="hidden shrink-0 cursor-pointer items-center gap-1 rounded-xs bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-white transition hover:bg-white/25 sm:inline-flex"
+                    aria-label="Skip to next fan highlight"
+                  >
+                    <SkipForward className="h-2.5 w-2.5" />
+                    Next Moment
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Continue Watching Quick Pill */}
             {resumeEpisode && latestResume && (
