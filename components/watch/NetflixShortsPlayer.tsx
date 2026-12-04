@@ -9,15 +9,17 @@ import {
   ChevronDown,
   ChevronUp,
   ExternalLink,
+  Grid3X3,
   Heart,
   Pause,
   Play,
   Plus,
   RefreshCw,
+  Search,
   Shuffle,
-  Sparkles,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import type { WatchShort } from "@/lib/watch/catalog";
 import { getWatchCastMember } from "@/lib/watch/cast";
@@ -69,6 +71,9 @@ export function NetflixShortsPlayer() {
   const [videoReady, setVideoReady] = useState(false);
   const [progressPct, setProgressPct] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerQuery, setDrawerQuery] = useState("");
+  const [drawerLimit, setDrawerLimit] = useState(60);
   const [tapFeedback, setTapFeedback] = useState<"play" | "pause" | "like" | null>(
     null,
   );
@@ -89,6 +94,16 @@ export function NetflixShortsPlayer() {
     const order = shuffleOrder(shorts.length, pinIdx);
     return order.map((idx) => shorts[idx]);
   }, [shorts, initialVideoParam, shuffleMode]);
+
+  const filteredDrawerShorts = useMemo(() => {
+    const q = drawerQuery.trim().toLowerCase();
+    if (!q) return orderedShorts;
+    return orderedShorts.filter(
+      (s) =>
+        s.title.toLowerCase().includes(q) ||
+        s.members.some((m) => m.toLowerCase().includes(q)),
+    );
+  }, [orderedShorts, drawerQuery]);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const safeIndex = Math.min(activeIndex, Math.max(0, orderedShorts.length - 1));
@@ -142,9 +157,9 @@ export function NetflixShortsPlayer() {
     return () => container.removeEventListener("scroll", handleScroll);
   }, [orderedShorts.length, safeIndex]);
 
-  // Mount clean zero-HUD YouTube player only for currently active Short
+  // Mount clean zero-HUD YouTube player only for currently active Short (unmounted while archive drawer is open)
   useEffect(() => {
-    if (!activeShort) return;
+    if (!activeShort || drawerOpen) return;
     let cancelled = false;
     const host = playerHostRef.current;
     if (!host) return;
@@ -246,7 +261,7 @@ export function NetflixShortsPlayer() {
       }
       host.replaceChildren();
     };
-  }, [activeShort, safeIndex, orderedShorts.length, scrollToIndex]);
+  }, [activeShort, drawerOpen, safeIndex, orderedShorts.length, scrollToIndex]);
 
   // Smooth thin Netflix progress tracker for active Short
   useEffect(() => {
@@ -371,13 +386,13 @@ export function NetflixShortsPlayer() {
   };
 
   return (
-    <div className="relative h-[100dvh] w-full overflow-hidden bg-black text-white select-none">
+    <div className="relative h-screen h-[100dvh] w-full overflow-hidden bg-black text-white select-none">
       {/* Top Floating Netflix Fast-Laughs / Shorts Theater Bar */}
       <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-2 bg-gradient-to-b from-black/85 via-black/45 to-transparent px-3 pt-3 pb-6 sm:px-6 sm:pt-4">
-        <div className="pointer-events-auto flex items-center gap-2.5 sm:gap-3">
+        <div className="pointer-events-auto flex items-center gap-2 sm:gap-3">
           <Link
             href="/watch"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-black/65 text-white ring-1 ring-white/25 backdrop-blur-md transition hover:bg-white hover:text-black"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-black/75 text-white ring-1 ring-white/25 transition hover:bg-white hover:text-black"
             aria-label="Back to Heartflix Home"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -388,21 +403,34 @@ export function NetflixShortsPlayer() {
               SHORTS
             </span>
           </div>
-          <span className="hidden items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-neutral-300 backdrop-blur-xs md:inline-flex">
-            <Sparkles className="h-3 w-3 text-[#46d369]" />
-            Live · @hearts2hearts.official
+          <span className="hidden rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-neutral-300 md:inline-flex">
+            All {orderedShorts.length.toLocaleString()} clips
           </span>
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-2">
+        <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setDrawerLimit(60);
+              setDrawerOpen(true);
+            }}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/25 bg-black/75 px-2.5 py-1.5 text-[11px] font-semibold text-neutral-100 transition hover:bg-white/15 sm:gap-1.5 sm:px-3 sm:text-xs"
+            aria-label="Browse all Shorts"
+          >
+            <Grid3X3 className="h-3.5 w-3.5 text-[#e50914]" />
+            <span>{orderedShorts.length.toLocaleString()}</span>
+          </button>
+
           <button
             type="button"
             onClick={handleShufflePlay}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold backdrop-blur-md transition ${
+            className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition sm:gap-1.5 sm:px-3 sm:text-xs ${
               shuffleMode
                 ? "border-[#e50914] bg-[#e50914] text-white"
-                : "border-white/25 bg-black/60 text-neutral-100 hover:bg-white/15"
+                : "border-white/25 bg-black/75 text-neutral-100 hover:bg-white/15"
             }`}
+            aria-label="Shuffle Shorts"
           >
             <Shuffle className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Shuffle</span>
@@ -411,10 +439,10 @@ export function NetflixShortsPlayer() {
           <button
             type="button"
             onClick={() => setAutoAdvance((v) => !v)}
-            className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold backdrop-blur-md transition ${
+            className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition sm:px-3 sm:text-xs ${
               autoAdvance
                 ? "border-white bg-white text-black"
-                : "border-white/25 bg-black/60 text-neutral-200 hover:bg-white/15"
+                : "border-white/25 bg-black/75 text-neutral-200 hover:bg-white/15"
             }`}
           >
             <span className="hidden sm:inline">Auto-Next</span>
@@ -425,24 +453,36 @@ export function NetflixShortsPlayer() {
             type="button"
             onClick={() => void handleManualRefresh()}
             disabled={refreshing}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/60 text-white backdrop-blur-md transition hover:bg-white/20 disabled:opacity-60"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/75 text-white transition hover:bg-white/20 disabled:opacity-60 sm:h-9 sm:w-9"
             title="Sync latest YouTube Shorts"
             aria-label="Sync latest YouTube Shorts"
           >
             <RefreshCw
-              className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+              className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${refreshing ? "animate-spin" : ""}`}
             />
           </button>
         </div>
       </header>
 
-      {/* Vertical Snap-Scroll Reel */}
+      {/* Vertical Snap-Scroll Reel (Lightweight windowed slides so ALL 1000+ Shorts scroll smoothly) */}
       <div
         ref={scrollerRef}
-        className="h-[100dvh] w-full snap-y snap-mandatory overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="h-screen h-[100dvh] w-full snap-y snap-mandatory overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {orderedShorts.map((short, idx) => {
           const isActive = idx === safeIndex;
+          const isNear = Math.abs(idx - safeIndex) <= 3;
+
+          if (!isNear) {
+            return (
+              <section
+                key={short.videoId}
+                className="h-screen h-[100dvh] w-full snap-start bg-black"
+                aria-hidden="true"
+              />
+            );
+          }
+
           const liked = isShortLiked(short.videoId);
           const inList = isInMyList("episode", short.videoId);
           const { headline, tags } = cleanShortHeadline(short.title);
@@ -450,35 +490,29 @@ export function NetflixShortsPlayer() {
           return (
             <section
               key={short.videoId}
-              className="relative flex h-[100dvh] w-full snap-start items-center justify-center px-0 sm:px-6 sm:pt-14 sm:pb-5"
+              className="relative flex h-screen h-[100dvh] w-full snap-start items-center justify-center px-0 sm:px-6 sm:pt-14 sm:pb-5"
             >
-              {/* Subtle Ambient Blurred Aura Behind Centered 9:16 Card on Desktop */}
-              <img
-                src={short.thumbnailPortrait}
-                alt=""
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 hidden h-full w-full scale-110 object-cover opacity-20 blur-3xl sm:block"
-              />
-
               {/* Centered Netflix 9:16 Shorts Theater Card */}
-              <div className="relative h-full w-full overflow-hidden bg-black sm:aspect-[9/16] sm:h-full sm:max-h-[calc(100dvh-76px)] sm:w-auto sm:rounded-xl sm:ring-1 sm:ring-white/20 sm:shadow-[0_24px_80px_rgba(0,0,0,0.95)]">
+              <div className="relative isolate h-full w-full overflow-hidden bg-black sm:aspect-[9/16] sm:h-full sm:max-h-[calc(100dvh-76px)] sm:w-auto sm:rounded-xl sm:ring-1 sm:ring-white/20">
                 {/* Crisp Portrait Thumbnail Backdrop */}
                 <img
                   src={short.thumbnailPortrait}
+                  draggable={false}
+                  decoding="async"
                   onError={(e) => {
                     if (e.currentTarget.src !== short.thumbnailFallback) {
                       e.currentTarget.src = short.thumbnailFallback;
                     }
                   }}
                   alt={short.title}
-                  className="h-full w-full object-cover"
+                  className="pointer-events-none relative z-0 h-full w-full object-cover select-none"
                 />
 
                 {/* Active Zero-HUD YouTube Player Container */}
                 {isActive && (
                   <div
                     ref={playerHostRef}
-                    className={`pointer-events-none absolute inset-0 h-full w-full scale-[1.03] transition-opacity duration-300 ${
+                    className={`pointer-events-none absolute inset-0 z-0 h-full w-full transition-opacity duration-300 ${
                       videoReady ? "opacity-100" : "opacity-0"
                     }`}
                     aria-hidden="true"
@@ -486,7 +520,7 @@ export function NetflixShortsPlayer() {
                 )}
 
                 {/* Bottom & Top Cinema Gradients */}
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/92 via-transparent to-black/45" />
+                <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-black/92 via-transparent to-black/45" />
 
                 {/* Full-Canvas Tap/Double-Tap Hit Area */}
                 <button
@@ -502,7 +536,7 @@ export function NetflixShortsPlayer() {
                     {tapFeedback === "like" ? (
                       <Heart className="h-20 w-20 animate-ping fill-[#e50914] text-[#e50914]" />
                     ) : (
-                      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/70 text-white ring-1 ring-white/30 backdrop-blur-md">
+                      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-black/75 text-white ring-1 ring-white/30">
                         {paused || tapFeedback === "pause" ? (
                           <Pause className="h-7 w-7 fill-white" />
                         ) : (
@@ -533,17 +567,17 @@ export function NetflixShortsPlayer() {
                     aria-label={liked ? "Unlike Short" : "Like Short"}
                   >
                     <span
-                      className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition active:scale-90 ${
+                      className={`flex h-11 w-11 items-center justify-center rounded-full border transition active:scale-90 ${
                         liked
                           ? "border-[#e50914] bg-[#e50914] text-white"
-                          : "border-white/30 bg-black/55 text-white hover:bg-black/80"
+                          : "border-white/30 bg-black/70 text-white hover:bg-black/90"
                       }`}
                     >
                       <Heart
                         className={`h-5 w-5 ${liked ? "fill-white" : ""}`}
                       />
                     </span>
-                    <span className="text-[10px] font-semibold text-neutral-200 drop-shadow">
+                    <span className="text-[10px] font-semibold text-neutral-200">
                       {liked ? "Liked" : "Laugh"}
                     </span>
                   </button>
@@ -555,10 +589,10 @@ export function NetflixShortsPlayer() {
                     aria-label={inList ? "Saved in My List" : "Save Short"}
                   >
                     <span
-                      className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition active:scale-90 ${
+                      className={`flex h-11 w-11 items-center justify-center rounded-full border transition active:scale-90 ${
                         inList
                           ? "border-white bg-white text-black"
-                          : "border-white/30 bg-black/55 text-white hover:bg-black/80"
+                          : "border-white/30 bg-black/70 text-white hover:bg-black/90"
                       }`}
                     >
                       {inList ? (
@@ -567,7 +601,7 @@ export function NetflixShortsPlayer() {
                         <Plus className="h-5 w-5" />
                       )}
                     </span>
-                    <span className="text-[10px] font-semibold text-neutral-200 drop-shadow">
+                    <span className="text-[10px] font-semibold text-neutral-200">
                       My List
                     </span>
                   </button>
@@ -578,14 +612,14 @@ export function NetflixShortsPlayer() {
                     className="flex flex-col items-center gap-1"
                     aria-label={muted ? "Unmute Short" : "Mute Short"}
                   >
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-black/55 text-white backdrop-blur-md transition hover:bg-black/80 active:scale-90">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-black/70 text-white transition hover:bg-black/90 active:scale-90">
                       {muted ? (
                         <VolumeX className="h-5 w-5" />
                       ) : (
                         <Volume2 className="h-5 w-5" />
                       )}
                     </span>
-                    <span className="text-[10px] font-semibold text-neutral-200 drop-shadow">
+                    <span className="text-[10px] font-semibold text-neutral-200">
                       {muted ? "Muted" : "Sound"}
                     </span>
                   </button>
@@ -597,7 +631,7 @@ export function NetflixShortsPlayer() {
                     className="flex flex-col items-center gap-1"
                     aria-label="Open on YouTube"
                   >
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-black/55 text-white backdrop-blur-md transition hover:bg-black/80 active:scale-90">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-black/70 text-white transition hover:bg-black/90 active:scale-90">
                       <ExternalLink className="h-4 w-4" />
                     </span>
                     <span className="text-[10px] font-semibold text-neutral-200 drop-shadow">
@@ -679,7 +713,7 @@ export function NetflixShortsPlayer() {
           onClick={() => scrollToIndex(safeIndex - 1)}
           disabled={safeIndex <= 0}
           aria-label="Previous Short"
-          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/70 text-white backdrop-blur-md transition hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-30"
+          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/75 text-white transition hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-30"
         >
           <ChevronUp className="h-5 w-5" />
         </button>
@@ -688,11 +722,121 @@ export function NetflixShortsPlayer() {
           onClick={() => scrollToIndex(safeIndex + 1)}
           disabled={safeIndex >= orderedShorts.length - 1}
           aria-label="Next Short"
-          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/70 text-white backdrop-blur-md transition hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-30"
+          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/75 text-white transition hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-30"
         >
           <ChevronDown className="h-5 w-5" />
         </button>
       </div>
+
+      {/* All Shorts Complete Archive Browser Drawer */}
+      {drawerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex w-full max-w-full flex-col overflow-x-hidden bg-[#141414]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="All H2H YouTube Shorts"
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:px-6">
+            <div>
+              <h2 className="text-base font-bold text-white sm:text-lg">
+                All @hearts2hearts.official Shorts ({filteredDrawerShorts.length.toLocaleString()})
+              </h2>
+              <p className="text-[11px] text-neutral-400">
+                Tap any Short to jump straight into playback
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white hover:text-black"
+              aria-label="Close all Shorts drawer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="border-b border-white/10 px-4 py-2.5 sm:px-6">
+            <div className="flex items-center gap-2 rounded-[4px] border border-white/15 bg-[#1d1d1d] px-3 py-2">
+              <Search className="h-4 w-4 text-neutral-400" />
+              <input
+                type="search"
+                value={drawerQuery}
+                onChange={(e) => {
+                  setDrawerQuery(e.target.value);
+                  setDrawerLimit(60);
+                }}
+                placeholder="Filter by title or member (Jiwoo, Carmen, Ian...)"
+                className="w-full bg-transparent text-xs text-white placeholder-neutral-500 focus:outline-none sm:text-sm"
+              />
+            </div>
+          </div>
+
+          <div
+            className="flex-1 overflow-y-auto px-4 py-4 sm:px-6"
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              if (el.scrollTop + el.clientHeight >= el.scrollHeight - 400) {
+                setDrawerLimit((prev) =>
+                  prev < filteredDrawerShorts.length
+                    ? Math.min(filteredDrawerShorts.length, prev + 60)
+                    : prev,
+                );
+              }
+            }}
+          >
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7">
+              {filteredDrawerShorts.slice(0, drawerLimit).map((s) => (
+                <button
+                  key={s.videoId}
+                  type="button"
+                  onClick={() => {
+                    const targetIdx = orderedShorts.findIndex(
+                      (item) => item.videoId === s.videoId,
+                    );
+                    setDrawerOpen(false);
+                    if (targetIdx >= 0) {
+                      scrollToIndex(targetIdx);
+                    }
+                  }}
+                  className="group relative aspect-[9/16] overflow-hidden rounded-[4px] bg-black text-left ring-1 ring-white/10 transition hover:ring-white/60"
+                >
+                  <img
+                    src={s.thumbnailPortrait}
+                    draggable={false}
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                      if (e.currentTarget.src !== s.thumbnailFallback) {
+                        e.currentTarget.src = s.thumbnailFallback;
+                      }
+                    }}
+                    alt={s.title}
+                    className="pointer-events-none h-full w-full object-cover select-none"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent" />
+                  <div className="pointer-events-none absolute inset-x-1.5 bottom-1.5">
+                    <p className="line-clamp-2 text-[10px] leading-tight font-semibold text-white">
+                      {cleanShortHeadline(s.title).headline}
+                    </p>
+                  </div>
+                </button>
+              ))}
+            </div>
+            {drawerLimit < filteredDrawerShorts.length && (
+              <div className="mt-4 text-center">
+                <button
+                  type="button"
+                  onClick={() => setDrawerLimit(filteredDrawerShorts.length)}
+                  className="cursor-pointer rounded-[4px] border border-white/25 px-5 py-2 text-xs font-semibold text-white hover:bg-white/15"
+                >
+                  Show All Remaining (
+                  {(filteredDrawerShorts.length - drawerLimit).toLocaleString()} more)
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

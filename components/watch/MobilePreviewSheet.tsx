@@ -211,20 +211,21 @@ export function MobilePreviewSheet() {
         </div>
 
         {/* Live Muted Preview Header (YouTube UI cropped & masked) */}
-        <div className="relative aspect-video w-full overflow-hidden bg-black">
+        <div className="relative isolate aspect-video w-full overflow-hidden bg-black">
           <img
             src={ep.thumbnailFallback}
             alt={ep.title}
-            className="h-full w-full object-cover"
+            draggable={false}
+            className="pointer-events-none relative z-0 h-full w-full object-cover select-none"
           />
           <div
             ref={sheetVideoRef}
-            className={`pointer-events-none absolute inset-0 h-full w-full scale-[1.02] transition-opacity duration-500 ${
+            className={`pointer-events-none absolute inset-0 z-0 h-full w-full transition-opacity duration-500 ${
               videoReady ? "opacity-100" : "opacity-0"
             }`}
             aria-hidden="true"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#181818] via-transparent to-black/25" />
+          <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#181818] via-transparent to-black/25" />
 
           <button
             type="button"

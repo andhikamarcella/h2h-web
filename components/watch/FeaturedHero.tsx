@@ -95,10 +95,18 @@ export function FeaturedHero() {
   const [heroVisible, setHeroVisible] = useState(true);
   const [tabVisible, setTabVisible] = useState(true);
   const [isDesktopViewport, setIsDesktopViewport] = useState(false);
+  const [mobilePreviewActive, setMobilePreviewActive] = useState(false);
+  const [dragOffset, setDragOffset] = useState(0);
   const [pageSettled, setPageSettled] = useState(false);
   const [previewPlaying, setPreviewPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const isMutedRef = useRef(true);
+  const swipeRef = useRef<{
+    startX: number;
+    startY: number;
+    lastX: number;
+    axis: "none" | "h" | "v";
+  }>({ startX: 0, startY: 0, lastX: 0, axis: "none" });
 
   const activeReel = heroOrder[heroIndex] ?? HERO_SERIES_REELS[0];
   const featuredSeries =
@@ -225,7 +233,7 @@ export function FeaturedHero() {
 
   const shouldBootPlayer =
     settings.heroPreview &&
-    isDesktopViewport &&
+    (isDesktopViewport || mobilePreviewActive) &&
     pageSettled &&
     hydrated &&
     profileSelected &&
@@ -241,13 +249,16 @@ export function FeaturedHero() {
     (nextIndex: number) => {
       setCutTransitioning(true);
       setPreviewPlaying(false);
+      setMobilePreviewActive(false);
       window.setTimeout(() => {
-        if (nextIndex >= heroOrder.length || nextIndex < 0) {
+        if (nextIndex >= heroOrder.length) {
           rebuildFreshReels(featuredSeries.slug);
           window.setTimeout(() => setCutTransitioning(false), 240);
           return;
         }
-        const targetReel = heroOrder[nextIndex];
+        const resolvedIndex =
+          nextIndex < 0 ? (heroOrder.length - 1) : nextIndex;
+        const targetReel = heroOrder[resolvedIndex];
         if (targetReel) {
           try {
             window.sessionStorage.setItem(
@@ -258,13 +269,55 @@ export function FeaturedHero() {
             // Ignore storage write errors.
           }
         }
-        setHeroIndex(nextIndex);
+        setHeroIndex(resolvedIndex);
         setCutIndex(0);
         window.setTimeout(() => setCutTransitioning(false), 240);
       }, 200);
     },
     [featuredSeries.slug, heroOrder, rebuildFreshReels],
   );
+
+  const handleHeroTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    if (!t) return;
+    swipeRef.current = {
+      startX: t.clientX,
+      startY: t.clientY,
+      lastX: t.clientX,
+      axis: "none",
+    };
+  };
+
+  const handleHeroTouchMove = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    if (!t) return;
+    const dx = t.clientX - swipeRef.current.startX;
+    const dy = t.clientY - swipeRef.current.startY;
+    swipeRef.current.lastX = t.clientX;
+
+    if (swipeRef.current.axis === "none") {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      swipeRef.current.axis = Math.abs(dx) > Math.abs(dy) * 1.15 ? "h" : "v";
+    }
+
+    if (swipeRef.current.axis === "h") {
+      const clamped = Math.max(-56, Math.min(56, dx * 0.35));
+      setDragOffset(clamped);
+    }
+  };
+
+  const handleHeroTouchEnd = () => {
+    const dx = swipeRef.current.lastX - swipeRef.current.startX;
+    const axis = swipeRef.current.axis;
+    swipeRef.current.axis = "none";
+    setDragOffset(0);
+    if (axis !== "h") return;
+    if (dx < -40) {
+      advanceToSeriesIndex(heroIndex + 1);
+    } else if (dx > 40) {
+      advanceToSeriesIndex(heroIndex - 1);
+    }
+  };
 
   const handleShuffleNow = () => {
     setCutTransitioning(true);
@@ -475,25 +528,35 @@ export function FeaturedHero() {
       <section
         ref={heroRef}
         aria-label="Featured Heartflix Spotlight"
-        className="group/hero relative isolate mx-4 flex min-h-[430px] flex-col justify-end overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl sm:mx-8 sm:min-h-[470px] md:mx-0 md:min-h-[76vh] md:rounded-none md:border-0 md:shadow-none lg:h-[85vh] lg:max-h-[860px]"
+        onTouchStart={handleHeroTouchStart}
+        onTouchMove={handleHeroTouchMove}
+        onTouchEnd={handleHeroTouchEnd}
+        onTouchCancel={handleHeroTouchEnd}
+        style={
+          dragOffset !== 0
+            ? { transform: `translate3d(${dragOffset}px, 0, 0)` }
+            : undefined
+        }
+        className="group/hero relative isolate mx-4 flex min-h-[430px] flex-col justify-end overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl transition-transform duration-150 will-change-transform sm:mx-8 sm:min-h-[470px] md:mx-0 md:min-h-[76vh] md:rounded-none md:border-0 md:shadow-none lg:h-[85vh] lg:max-h-[860px]"
       >
         {/* Full-bleed poster backdrop fallback */}
         <img
           key={imgSrc}
           src={imgSrc}
           alt={featuredSeries.title}
+          draggable={false}
           decoding="async"
           onError={() => {
             if (failedThumbUrl !== activeCutEpisode.thumbnail) {
               setFailedThumbUrl(activeCutEpisode.thumbnail);
             }
           }}
-          className="absolute inset-0 z-0 h-full w-full object-cover object-center transition-opacity duration-500"
+          className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover object-center transition-opacity duration-500 select-none"
         />
 
-        {/* True 16:9 trailer cut player (Desktop only; lightweight auto-unmount when scrolled away) */}
+        {/* True 16:9 trailer cut player (auto desktop; tap-to-preview on mobile; auto-unmounts when scrolled away) */}
         <div
-          className={`pointer-events-none absolute inset-0 z-0 hidden items-center justify-center overflow-hidden transition-opacity duration-500 md:flex ${
+          className={`pointer-events-none absolute inset-0 z-0 flex items-center justify-center overflow-hidden transition-opacity duration-500 ${
             previewPlaying && shouldRunPreview && !cutTransitioning
               ? "opacity-100"
               : "opacity-0"
@@ -510,21 +573,51 @@ export function FeaturedHero() {
         <div className="pointer-events-none absolute inset-0 z-10 hidden bg-gradient-to-r from-[#141414] via-[#141414]/45 to-transparent md:block" />
         <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#141414] via-[#141414]/45 to-black/20 md:via-[#141414]/20 md:to-black/30" />
 
-        {/* Subtle Mobile Mute Pill in Top Corner when preview plays */}
-        {previewPlaying && shouldRunPreview && (
-          <button
-            type="button"
-            onClick={toggleHeroMute}
-            className="absolute top-3 right-3 z-30 flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-black/60 text-white md:hidden"
-            aria-label={isMuted ? "Unmute hero preview" : "Mute hero preview"}
-          >
-            {isMuted ? (
-              <VolumeX className="h-3.5 w-3.5" />
-            ) : (
-              <Volume2 className="h-3.5 w-3.5" />
-            )}
-          </button>
-        )}
+        {/* Mobile Top-Right Controls: Swipe / Preview toggle + Mute */}
+        <div className="absolute top-3 right-3 z-30 flex items-center gap-2 md:hidden">
+          {!mobilePreviewActive ? (
+            <button
+              type="button"
+              onClick={() => setMobilePreviewActive(true)}
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-white/30 bg-black/70 px-2.5 text-[11px] font-semibold text-white transition active:scale-95"
+              aria-label="Play trailer preview"
+            >
+              <Play className="h-3 w-3 fill-white" />
+              Preview
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={toggleHeroMute}
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-black/70 text-white transition active:scale-95"
+              aria-label={isMuted ? "Unmute hero preview" : "Mute hero preview"}
+            >
+              {isMuted ? (
+                <VolumeX className="h-3.5 w-3.5" />
+              ) : (
+                <Volume2 className="h-3.5 w-3.5" />
+              )}
+            </button>
+          )}
+        </div>
+
+        {/* Mobile Subtle Edge Prev/Next Tap Arrows */}
+        <button
+          type="button"
+          onClick={() => advanceToSeriesIndex(heroIndex - 1)}
+          aria-label="Previous featured series"
+          className="absolute top-1/2 left-1 z-30 flex h-10 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 text-white/80 active:scale-90 md:hidden"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => advanceToSeriesIndex(heroIndex + 1)}
+          aria-label="Next featured series"
+          className="absolute top-1/2 right-1 z-30 flex h-10 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 text-white/80 active:scale-90 md:hidden"
+        >
+          <ChevronRight className="h-5 w-5" />
+        </button>
 
         {/* Netflix Desktop Billboard Prev/Next Arrows */}
         <button

@@ -59,7 +59,7 @@ export function WatchSearchOverlay() {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md transition-opacity duration-200"
+      className="fixed inset-0 z-50 bg-black/90 transition-opacity duration-200"
       role="dialog"
       aria-modal="true"
       aria-label="Search Heartflix catalog"

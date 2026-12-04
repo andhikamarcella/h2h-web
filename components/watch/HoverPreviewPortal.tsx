@@ -10,6 +10,7 @@ import {
   Plus,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import {
   ensureYouTubeIframeAPI,
@@ -41,12 +42,13 @@ export function HoverPreviewPortal() {
 
   const [muted, setMuted] = useState(true);
   const [videoReady, setVideoReady] = useState(false);
-  const [viewportWidth, setViewportWidth] = useState(1280);
+  const [viewport, setViewport] = useState({ width: 1280, height: 800 });
   const previewHostRef = useRef<HTMLDivElement | null>(null);
   const ytRef = useRef<YTPlayerInstance | null>(null);
 
   useEffect(() => {
-    const syncViewport = () => setViewportWidth(window.innerWidth);
+    const syncViewport = () =>
+      setViewport({ width: window.innerWidth, height: window.innerHeight });
     syncViewport();
     const dismiss = () => {
       setHoverPreview(null);
@@ -156,13 +158,18 @@ export function HoverPreviewPortal() {
   const inMyList = isInMyList("episode", episode.videoId);
   const watched = isWatched(episode.videoId);
 
-  const popupWidth = Math.min(344, Math.max(300, Math.round(rect.width * 1.32)));
+  const popupWidth = Math.min(
+    344,
+    Math.max(248, Math.min(viewport.width - 24, Math.round(rect.width * 1.32))),
+  );
   const rawLeft = rect.left + rect.width / 2 - popupWidth / 2;
   const clampedLeft = Math.max(
-    16,
-    Math.min(viewportWidth - popupWidth - 16, rawLeft),
+    12,
+    Math.min(viewport.width - popupWidth - 12, rawLeft),
   );
-  const topPos = Math.max(74, rect.top - 40);
+  const estimatedHeight = 320;
+  const maxTop = Math.max(70, viewport.height - estimatedHeight - 68);
+  const topPos = Math.max(68, Math.min(maxTop, rect.top - 40));
 
   const progressPct =
     progress && progress.durationSeconds > 0
@@ -194,72 +201,92 @@ export function HoverPreviewPortal() {
     }
   };
 
+  const closePreview = () => {
+    setHoverPreview(null);
+    setActivePreviewId(null);
+    setMuted(true);
+    setVideoReady(false);
+  };
+
   return (
-    <div
-      style={{
-        position: "fixed",
-        top: `${topPos}px`,
-        left: `${clampedLeft}px`,
-        width: `${popupWidth}px`,
-      }}
-      onMouseLeave={() => {
-        setHoverPreview(null);
-        setActivePreviewId(null);
-        setMuted(true);
-        setVideoReady(false);
-      }}
-      className="heartflix-pop-in z-50 hidden overflow-hidden rounded-md bg-[#181818] shadow-[0_22px_52px_rgba(0,0,0,0.94)] ring-1 ring-white/20 lg:block"
-      role="dialog"
-      aria-label={`Quick preview for ${episode.title}`}
-    >
-      {/* 16:9 Live Preview Area (YouTube HUD cropped & masked cleanly) */}
-      <div className="relative aspect-video w-full overflow-hidden bg-black">
-        <img
-          src={episode.thumbnail}
-          onError={(e) => {
-            if (e.currentTarget.src !== episode.thumbnailFallback) {
-              e.currentTarget.src = episode.thumbnailFallback;
-            }
-          }}
-          alt={episode.title}
-          className="h-full w-full object-cover"
-        />
+    <>
+      {/* Touch tap-outside backdrop on mobile & tablet */}
+      <div
+        onClick={closePreview}
+        className="fixed inset-0 z-40 bg-black/55 lg:hidden"
+        aria-hidden="true"
+      />
 
-        <div
-          ref={previewHostRef}
-          className={`pointer-events-none absolute inset-0 h-full w-full scale-[1.02] transition-opacity duration-500 ${
-            videoReady ? "opacity-100" : "opacity-0"
-          }`}
-          aria-hidden="true"
-        />
+      <div
+        style={{
+          position: "fixed",
+          top: `${topPos}px`,
+          left: `${clampedLeft}px`,
+          width: `${popupWidth}px`,
+        }}
+        onMouseLeave={closePreview}
+        className="heartflix-pop-in isolate z-50 overflow-hidden rounded-[6px] bg-[#181818] shadow-[0_22px_52px_rgba(0,0,0,0.94)] ring-1 ring-white/20"
+        role="dialog"
+        aria-label={`Quick preview for ${episode.title}`}
+      >
+        {/* 16:9 Live Preview Area (YouTube HUD cropped & masked cleanly) */}
+        <div className="relative isolate aspect-video w-full overflow-hidden bg-black">
+          <img
+            src={episode.thumbnail}
+            draggable={false}
+            onError={(e) => {
+              if (e.currentTarget.src !== episode.thumbnailFallback) {
+                e.currentTarget.src = episode.thumbnailFallback;
+              }
+            }}
+            alt={episode.title}
+            className="pointer-events-none relative z-0 h-full w-full object-cover select-none"
+          />
 
-        <Link
-          href={`/watch/player/${episode.videoId}`}
-          onClick={() => {
-            triggerMobilePlayFullscreen();
-            setHoverPreview(null);
-          }}
-          className="absolute inset-0 z-10"
-          aria-label={`Open full player for ${episode.title}`}
-        />
+          <div
+            ref={previewHostRef}
+            className={`pointer-events-none absolute inset-0 z-0 h-full w-full transition-opacity duration-500 ${
+              videoReady ? "opacity-100" : "opacity-0"
+            }`}
+            aria-hidden="true"
+          />
 
-        <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#181818] via-transparent to-black/25" />
+          <Link
+            href={`/watch/player/${episode.videoId}`}
+            onClick={() => {
+              triggerMobilePlayFullscreen();
+              setHoverPreview(null);
+            }}
+            className="absolute inset-0 z-10"
+            aria-label={`Open full player for ${episode.title}`}
+          />
 
-        {settings.hoverPreview && (
+          <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#181818] via-transparent to-black/25" />
+
           <button
             type="button"
-            onClick={togglePreviewMute}
-            className="absolute right-2.5 bottom-2.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-black/65 text-white backdrop-blur-xs transition hover:border-white hover:bg-black/90"
-            aria-label={muted ? "Unmute preview" : "Mute preview"}
-            title={muted ? "Unmute preview" : "Mute preview"}
+            onClick={closePreview}
+            className="absolute top-2 right-2 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-black/75 text-white ring-1 ring-white/30 transition hover:bg-white hover:text-black lg:hidden"
+            aria-label="Close preview"
           >
-            {muted ? (
-              <VolumeX className="h-3.5 w-3.5" />
-            ) : (
-              <Volume2 className="h-3.5 w-3.5" />
-            )}
+            <X className="h-4 w-4" />
           </button>
-        )}
+
+          {settings.hoverPreview && (
+            <button
+              type="button"
+              onClick={togglePreviewMute}
+              className="absolute right-2.5 bottom-2.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/40 bg-black/75 text-white transition hover:border-white hover:bg-black/95"
+              aria-label={muted ? "Unmute preview" : "Mute preview"}
+              title={muted ? "Unmute preview" : "Mute preview"}
+            >
+              {muted ? (
+                <VolumeX className="h-3.5 w-3.5" />
+              ) : (
+                <Volume2 className="h-3.5 w-3.5" />
+              )}
+            </button>
+          )}
 
         {progressPct > 0 && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[3px] bg-white/25">
@@ -385,5 +412,6 @@ export function HoverPreviewPortal() {
         )}
       </div>
     </div>
+    </>
   );
 }

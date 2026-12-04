@@ -385,6 +385,53 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // Block right-click / long-press image saving, drag-saving, and Ctrl/Cmd+S across all devices
+  useEffect(() => {
+    const onContextMenu = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (
+        target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA"
+      ) {
+        return;
+      }
+      if (
+        target.tagName === "IMG" ||
+        target.closest(".heartflix-shell")
+      ) {
+        e.preventDefault();
+      }
+    };
+
+    const onDragStart = (e: DragEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.tagName === "IMG" ||
+        target?.closest(".heartflix-shell")
+      ) {
+        e.preventDefault();
+      }
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+      }
+    };
+
+    document.addEventListener("contextmenu", onContextMenu, { capture: true });
+    document.addEventListener("dragstart", onDragStart, { capture: true });
+    document.addEventListener("keydown", onKeyDown, { capture: true });
+    return () => {
+      document.removeEventListener("contextmenu", onContextMenu, {
+        capture: true,
+      });
+      document.removeEventListener("dragstart", onDragStart, { capture: true });
+      document.removeEventListener("keydown", onKeyDown, { capture: true });
+    };
+  }, []);
+
   // Merge live YouTube RSS / Shorts / Data API v3 catalog on mount.
   useEffect(() => {
     const timer = window.setTimeout(() => {

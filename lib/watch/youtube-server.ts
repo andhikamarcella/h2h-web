@@ -161,6 +161,23 @@ interface YtGridTabItem {
       };
     };
   };
+  continuationItemRenderer?: {
+    continuationEndpoint?: {
+      continuationCommand?: { token?: string };
+    };
+  };
+}
+
+function extractInnertubeConfig(html: string): {
+  apiKey?: string;
+  clientVersion: string;
+} {
+  const keyMatch = html.match(/"INNERTUBE_API_KEY":"([^"]+)"/);
+  const verMatch = html.match(/"INNERTUBE_CLIENT_VERSION":"([^"]+)"/);
+  return {
+    apiKey: keyMatch?.[1],
+    clientVersion: verMatch?.[1] || "2.20260101.00.00",
+  };
 }
 
 function extractRichGridContents(data: Record<string, unknown> | null): YtGridTabItem[] {
@@ -183,6 +200,67 @@ function extractRichGridContents(data: Record<string, unknown> | null): YtGridTa
   return tab?.tabRenderer?.content?.richGridRenderer?.contents ?? [];
 }
 
+function extractContinuationItems(json: unknown): YtGridTabItem[] {
+  const actions = (
+    json as {
+      onResponseReceivedActions?: {
+        appendContinuationItemsAction?: {
+          continuationItems?: YtGridTabItem[];
+        };
+      }[];
+    } | null
+  )?.onResponseReceivedActions;
+  if (!Array.isArray(actions)) return [];
+  for (const act of actions) {
+    const items = act.appendContinuationItemsAction?.continuationItems;
+    if (Array.isArray(items)) return items;
+  }
+  return [];
+}
+
+function extractNextContinuationToken(items: YtGridTabItem[]): string | undefined {
+  for (let i = items.length - 1; i >= 0; i--) {
+    const token =
+      items[i]?.continuationItemRenderer?.continuationEndpoint?.continuationCommand
+        ?.token;
+    if (token) return token;
+  }
+  return undefined;
+}
+
+async function fetchInnertubeContinuation(
+  apiKey: string,
+  clientVersion: string,
+  token: string,
+): Promise<YtGridTabItem[]> {
+  const res = await fetch(
+    `https://www.youtube.com/youtubei/v1/browse?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      },
+      body: JSON.stringify({
+        context: {
+          client: {
+            clientName: "WEB",
+            clientVersion,
+            hl: "en",
+            gl: "US",
+          },
+        },
+        continuation: token,
+      }),
+      signal: AbortSignal.timeout(5000),
+    },
+  );
+  if (!res.ok) return [];
+  const json = await res.json();
+  return extractContinuationItems(json);
+}
+
 async function fetchChannelTabShorts(forceRefresh: boolean): Promise<DiscoveredFeedVideo[]> {
   try {
     const res = await fetch(
@@ -198,20 +276,50 @@ async function fetchChannelTabShorts(forceRefresh: boolean): Promise<DiscoveredF
     );
     if (!res.ok) return [];
     const html = await res.text();
-    const items = extractRichGridContents(extractYtInitialData(html));
+    const { apiKey, clientVersion } = extractInnertubeConfig(html);
+    let pageItems = extractRichGridContents(extractYtInitialData(html));
     const list: DiscoveredFeedVideo[] = [];
-    items.forEach((item, idx) => {
-      const svm = item.richItemRenderer?.content?.shortsLockupViewModel;
-      const videoId = svm?.onTap?.innertubeCommand?.reelWatchEndpoint?.videoId?.trim();
-      if (!videoId) return;
-      list.push({
-        videoId,
-        title: svm?.overlayMetadata?.primaryText?.content?.trim() || undefined,
-        viewCountText: svm?.overlayMetadata?.secondaryText?.content?.trim() || undefined,
-        isShort: true,
-        orderIndex: idx,
-      });
-    });
+    const seenIds = new Set<string>();
+
+    const collectPage = (items: YtGridTabItem[]) => {
+      for (const item of items) {
+        const svm = item.richItemRenderer?.content?.shortsLockupViewModel;
+        const videoId =
+          svm?.onTap?.innertubeCommand?.reelWatchEndpoint?.videoId?.trim();
+        if (!videoId || seenIds.has(videoId)) continue;
+        seenIds.add(videoId);
+        list.push({
+          videoId,
+          title: svm?.overlayMetadata?.primaryText?.content?.trim() || undefined,
+          viewCountText:
+            svm?.overlayMetadata?.secondaryText?.content?.trim() || undefined,
+          isShort: true,
+          orderIndex: list.length,
+        });
+      }
+    };
+
+    collectPage(pageItems);
+
+    let nextToken = extractNextContinuationToken(pageItems);
+    let pageCount = 1;
+    // Paginate through all Shorts pages on YouTube without artificial caps
+    while (nextToken && apiKey && pageCount < 60) {
+      try {
+        pageItems = await fetchInnertubeContinuation(
+          apiKey,
+          clientVersion,
+          nextToken,
+        );
+        if (pageItems.length === 0) break;
+        collectPage(pageItems);
+        nextToken = extractNextContinuationToken(pageItems);
+        pageCount += 1;
+      } catch {
+        break;
+      }
+    }
+
     return list;
   } catch {
     return [];
@@ -360,7 +468,7 @@ export async function getLiveShorts(forceRefresh = false): Promise<{
     }
   }
 
-  // Preserve exact channel recency order: RSS order first (newest -> older), then tabShorts order
+  // Preserve exact channel recency order: RSS (newest -> older), then ALL paginated tabShorts, plus baseline curated fallbacks
   const orderedIds: string[] = [];
   const seen = new Set<string>();
   for (const item of [...rssShorts, ...tabShorts]) {
@@ -369,8 +477,21 @@ export async function getLiveShorts(forceRefresh = false): Promise<{
       orderedIds.push(item.videoId);
     }
   }
+  for (const base of INITIAL_WATCH_SHORTS) {
+    if (!seen.has(base.videoId)) {
+      seen.add(base.videoId);
+      byId.set(base.videoId, {
+        videoId: base.videoId,
+        title: base.title,
+        publishedAt: base.publishedAt,
+        viewCountText: base.viewCountText,
+        isShort: true,
+      });
+      orderedIds.push(base.videoId);
+    }
+  }
 
-  const shorts: WatchShort[] = orderedIds.slice(0, 36).map((videoId) => {
+  const shorts: WatchShort[] = orderedIds.map((videoId) => {
     const meta = byId.get(videoId);
     const title = meta?.title || "Hearts2Hearts Official Short";
     return {

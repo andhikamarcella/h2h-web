@@ -4,8 +4,19 @@
   color: #ffffff;
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+.heartflix-shell img {
+  pointer-events: none;
+  -webkit-touch-callout: none !important;
+  -webkit-user-drag: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
 }
 
 .heartflix-display {
@@ -13,40 +24,45 @@
   letter-spacing: 0.03em;
 }
 
-/* Laptop & mobile scroll optimizer: skip layout/paint on off-screen rails */
+/* Laptop & mobile scroll optimizer: skip layout/paint on off-screen rails & cards */
 .hf-rail-section {
   content-visibility: auto;
   contain-intrinsic-size: auto 240px;
 }
 
+.hf-short-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 158px 281px;
+}
+
 @keyframes heartflixPopIn {
   from {
     opacity: 0;
-    transform: scale(0.92) translateY(8px);
+    transform: translate3d(0, 8px, 0) scale(0.94);
   }
   to {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .heartflix-pop-in {
-  animation: heartflixPopIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: heartflixPopIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes heartflixSheetUp {
   from {
     opacity: 0;
-    transform: translateY(32px);
+    transform: translate3d(0, 28px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 .heartflix-sheet-up {
-  animation: heartflixSheetUp 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: heartflixSheetUp 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Netflix App-Exact HD Entry Ribbon, Dramatic Pause & Optical Light-Beam Spectrum */
@@ -219,4 +235,20 @@
   height: 100dvw;
   transform: translate(-50%, -50%) rotate(90deg);
   transform-origin: center center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heartflix-pop-in,
+  .heartflix-sheet-up,
+  .hf-intro-ribbon,
+  .hf-intro-wordmark,
+  .hf-intro-wordmark-dissolve,
+  .hf-intro-vector-zoom,
+  .hf-intro-spectrum,
+  .hf-cinema-glint,
+  .hf-intro-curtain-exit,
+  .hf-float-reaction {
+    animation: none !important;
+    transition: none !important;
+  }
 }

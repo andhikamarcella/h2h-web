@@ -26,27 +26,40 @@ export function ShortsRail() {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
+  const [visibleCount, setVisibleCount] = useState(36);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [hoverPlayingId, setHoverPlayingId] = useState<string | null>(null);
   const previewHostRef = useRef<HTMLDivElement | null>(null);
   const hoverPlayerRef = useRef<YTPlayerInstance | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
+  const touchHoldRef = useRef<{ timer: number | null; x: number; y: number }>({
+    timer: null,
+    x: 0,
+    y: 0,
+  });
 
-  const updateScrollButtons = useCallback(() => {
+  const updateScrollState = useCallback(() => {
     const el = scrollerRef.current;
     if (!el) return;
     setCanScrollLeft(el.scrollLeft > 12);
     setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 12);
-  }, []);
+
+    // Seamless progressive append so ALL YouTube Shorts load smoothly without caps
+    if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 750) {
+      setVisibleCount((prev) =>
+        prev < shorts.length ? Math.min(shorts.length, prev + 48) : prev,
+      );
+    }
+  }, [shorts.length]);
 
   useEffect(() => {
-    const t = window.setTimeout(updateScrollButtons, 60);
-    window.addEventListener("resize", updateScrollButtons);
+    const t = window.setTimeout(updateScrollState, 60);
+    window.addEventListener("resize", updateScrollState);
     return () => {
       window.clearTimeout(t);
-      window.removeEventListener("resize", updateScrollButtons);
+      window.removeEventListener("resize", updateScrollState);
     };
-  }, [updateScrollButtons, shorts.length]);
+  }, [updateScrollState, shorts.length, visibleCount]);
 
   useEffect(() => {
     if (!hoveredId) {
@@ -107,7 +120,7 @@ export function ShortsRail() {
               if (evt.data === 1) {
                 window.setTimeout(() => {
                   if (!cancelled) setHoverPlayingId(hoveredId);
-                }, 380);
+                }, 360);
               }
             },
           },
@@ -135,6 +148,11 @@ export function ShortsRail() {
   const scrollByDirection = (dir: "left" | "right") => {
     const el = scrollerRef.current;
     if (!el) return;
+    if (dir === "right") {
+      setVisibleCount((prev) =>
+        prev < shorts.length ? Math.min(shorts.length, prev + 48) : prev,
+      );
+    }
     const distance = Math.max(280, Math.round(el.clientWidth * 0.72));
     el.scrollBy({
       left: dir === "left" ? -distance : distance,
@@ -148,7 +166,16 @@ export function ShortsRail() {
     router.push(`/watch/shorts?v=${pick.videoId}`);
   };
 
+  const cancelTouchHold = () => {
+    if (touchHoldRef.current.timer !== null) {
+      window.clearTimeout(touchHoldRef.current.timer);
+      touchHoldRef.current.timer = null;
+    }
+  };
+
   if (shorts.length === 0) return null;
+
+  const displayedShorts = shorts.slice(0, visibleCount);
 
   return (
     <section className="hf-rail-section relative">
@@ -157,7 +184,9 @@ export function ShortsRail() {
           href="/watch/shorts"
           className="group/title inline-flex items-baseline gap-2 text-[16px] font-semibold tracking-tight text-[#e5e5e5] transition hover:text-white sm:text-[18px] lg:text-[21px]"
         >
-          <span>Fast Laughs · H2H Shorts</span>
+          <span>
+            Fast Laughs · H2H Shorts ({shorts.length.toLocaleString()})
+          </span>
           <span className="hidden items-center text-xs font-semibold text-[#54b9c5] opacity-0 transition-opacity duration-200 group-hover/title:opacity-100 md:inline-flex">
             Explore All <ChevronRight className="h-3.5 w-3.5" />
           </span>
@@ -176,7 +205,7 @@ export function ShortsRail() {
             href="/watch/shorts"
             className="inline-flex items-center gap-0.5 text-xs font-medium text-neutral-400 transition hover:text-white md:hidden"
           >
-            See All
+            All ({shorts.length})
             <ChevronRight className="h-3.5 w-3.5" />
           </Link>
         </div>
@@ -198,11 +227,11 @@ export function ShortsRail() {
 
         <div
           ref={scrollerRef}
-          onScroll={updateScrollButtons}
+          onScroll={updateScrollState}
           className="flex gap-2 overflow-x-auto px-4 pt-2 pb-5 [scrollbar-width:none] sm:gap-2.5 sm:px-8 lg:px-14 [&::-webkit-scrollbar]:hidden"
         >
-          {shorts.slice(0, 16).map((short: WatchShort, idx) => {
-            const isRecent = idx < 3;
+          {displayedShorts.map((short: WatchShort, idx) => {
+            const isRecent = idx < 5;
             const isActiveHover = hoveredId === short.videoId;
             const isPlaying = hoverPlayingId === short.videoId;
             const displayTitle = cleanShortTitle(short.title);
@@ -221,7 +250,7 @@ export function ShortsRail() {
                   hoverTimerRef.current = window.setTimeout(() => {
                     setActivePreviewId(`short-${short.videoId}`);
                     setHoveredId(short.videoId);
-                  }, 420);
+                  }, 380);
                 }}
                 onMouseLeave={() => {
                   if (hoverTimerRef.current) {
@@ -232,12 +261,36 @@ export function ShortsRail() {
                     setActivePreviewId(null);
                   }
                 }}
-                className="group relative w-[126px] shrink-0 overflow-hidden rounded-[4px] bg-[#181818] transition-transform duration-200 hover:scale-[1.03] hover:ring-1 hover:ring-white/45 active:scale-[0.98] sm:w-[158px] lg:w-[178px]"
+                onTouchStart={(e) => {
+                  const touch = e.touches[0];
+                  if (!touch) return;
+                  cancelTouchHold();
+                  touchHoldRef.current.x = touch.clientX;
+                  touchHoldRef.current.y = touch.clientY;
+                  touchHoldRef.current.timer = window.setTimeout(() => {
+                    setActivePreviewId(`short-${short.videoId}`);
+                    setHoveredId(short.videoId);
+                  }, 260);
+                }}
+                onTouchMove={(e) => {
+                  const touch = e.touches[0];
+                  if (!touch) return;
+                  if (
+                    Math.abs(touch.clientX - touchHoldRef.current.x) > 8 ||
+                    Math.abs(touch.clientY - touchHoldRef.current.y) > 8
+                  ) {
+                    cancelTouchHold();
+                  }
+                }}
+                onTouchEnd={cancelTouchHold}
+                onTouchCancel={cancelTouchHold}
+                className="hf-short-card group relative w-[126px] shrink-0 overflow-hidden rounded-[4px] bg-[#181818] transition-transform duration-200 hover:scale-[1.03] hover:ring-1 hover:ring-white/45 active:scale-[0.98] sm:w-[158px] lg:w-[178px]"
               >
                 <div className="relative isolate aspect-[9/16] w-full overflow-hidden bg-black">
                   <img
                     src={short.thumbnailPortrait}
                     decoding="async"
+                    draggable={false}
                     onError={(e) => {
                       if (e.currentTarget.src !== short.thumbnailFallback) {
                         e.currentTarget.src = short.thumbnailFallback;
@@ -245,13 +298,13 @@ export function ShortsRail() {
                     }}
                     alt={short.title}
                     loading="lazy"
-                    className="relative z-0 h-full w-full object-cover"
+                    className="pointer-events-none relative z-0 h-full w-full object-cover select-none"
                   />
 
                   {isActiveHover && (
                     <div
                       ref={previewHostRef}
-                      className={`pointer-events-none absolute inset-0 z-0 h-full w-full scale-[1.03] transition-opacity duration-300 ${
+                      className={`pointer-events-none absolute inset-0 z-0 h-full w-full transition-opacity duration-300 ${
                         isPlaying ? "opacity-100" : "opacity-0"
                       }`}
                       aria-hidden="true"
@@ -284,6 +337,24 @@ export function ShortsRail() {
               </Link>
             );
           })}
+
+          {visibleCount < shorts.length && (
+            <button
+              type="button"
+              onClick={() => setVisibleCount(shorts.length)}
+              className="flex w-[126px] shrink-0 cursor-pointer flex-col items-center justify-center gap-2 rounded-[4px] border border-white/15 bg-[#1b1b1b] p-3 text-center transition hover:border-white/40 hover:bg-[#242424] sm:w-[158px] lg:w-[178px]"
+            >
+              <span className="text-lg font-bold text-[#e50914]">
+                +{(shorts.length - visibleCount).toLocaleString()}
+              </span>
+              <span className="text-xs font-semibold text-white">
+                Load All Shorts
+              </span>
+              <span className="text-[10px] text-neutral-400">
+                Total {shorts.length.toLocaleString()} clips
+              </span>
+            </button>
+          )}
         </div>
 
         <button
