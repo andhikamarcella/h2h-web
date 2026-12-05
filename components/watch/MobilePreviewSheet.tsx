@@ -21,6 +21,8 @@ import { pickRandomPreviewStart } from "@/lib/watch/hero-trailers";
 import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
 import { getWatchCastMember } from "@/lib/watch/cast";
 import { useWatch } from "./WatchContext";
+import { useNetflixCaptions } from "./useNetflixCaptions";
+import { NetflixSubtitleOverlay } from "./NetflixSubtitleOverlay";
 import {
   formatLastWatchedRelative,
   formatRemainingTime,
@@ -39,10 +41,13 @@ export function MobilePreviewSheet() {
     toggleWatched,
     openInfoModal,
     openCastModal,
+    settings,
+    hydrated,
   } = useWatch();
 
   const [muted, setMuted] = useState(true);
   const [videoReady, setVideoReady] = useState(false);
+  const [sheetCurrentTime, setSheetCurrentTime] = useState(0);
   const sheetVideoRef = useRef<HTMLDivElement | null>(null);
   const ytRef = useRef<YTPlayerInstance | null>(null);
 
@@ -72,9 +77,44 @@ export function MobilePreviewSheet() {
     if (!sheetVideoId) return;
     const t = window.setTimeout(() => {
       setStartAt(pickRandomPreviewStart(sheetDuration, savedSheetTime));
+      setSheetCurrentTime(0);
     }, 0);
     return () => window.clearTimeout(t);
   }, [sheetVideoId, sheetDuration, savedSheetTime]);
+
+  const sheetCaptionsEnabled =
+    hydrated && settings.captionLang !== "off" && Boolean(sheetVideoId);
+  const {
+    activeLines: sheetCaptionLines,
+    syncPlayerCaptionEngine: syncSheetCaptions,
+  } = useNetflixCaptions({
+    videoId: sheetVideoId,
+    captionLang: settings.captionLang || "auto",
+    enabled: sheetCaptionsEnabled,
+    currentTimeSeconds: sheetCurrentTime,
+  });
+
+  const syncSheetCaptionsRef = useRef(syncSheetCaptions);
+  useEffect(() => {
+    syncSheetCaptionsRef.current = syncSheetCaptions;
+    if (videoReady && ytRef.current) {
+      syncSheetCaptions(ytRef.current);
+    }
+  }, [videoReady, syncSheetCaptions]);
+
+  useEffect(() => {
+    if (!videoReady || !sheetCaptionsEnabled) return;
+    const poll = window.setInterval(() => {
+      const player = ytRef.current;
+      if (!player) return;
+      try {
+        setSheetCurrentTime(player.getCurrentTime?.() ?? 0);
+      } catch {
+        // Ignore poll error.
+      }
+    }, 180);
+    return () => window.clearInterval(poll);
+  }, [videoReady, sheetCaptionsEnabled, sheetVideoId]);
 
   // Mount muted YouTube preview inside sheet while masking initial YT title/HUD flash.
   useEffect(() => {
@@ -113,6 +153,7 @@ export function MobilePreviewSheet() {
             modestbranding: 1,
             start: startAt,
             enablejsapi: 1,
+            cc_load_policy: 0,
             origin,
           },
           events: {
@@ -123,10 +164,15 @@ export function MobilePreviewSheet() {
               }
               ytRef.current = evt.target;
               evt.target.mute();
+              syncSheetCaptionsRef.current(evt.target);
               evt.target.playVideo();
+            },
+            onApiChange: (evt) => {
+              syncSheetCaptionsRef.current(evt.target);
             },
             onStateChange: (evt) => {
               if (evt.data === 1) {
+                syncSheetCaptionsRef.current(evt.target);
                 window.setTimeout(() => {
                   if (!cancelled) setVideoReady(true);
                 }, 450);
@@ -226,6 +272,14 @@ export function MobilePreviewSheet() {
             aria-hidden="true"
           />
           <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#181818] via-transparent to-black/25" />
+
+          {videoReady && sheetCaptionsEnabled && (
+            <NetflixSubtitleOverlay
+              lines={sheetCaptionLines}
+              size="compact"
+              className="absolute inset-x-12 bottom-3 z-20"
+            />
+          )}
 
           <button
             type="button"

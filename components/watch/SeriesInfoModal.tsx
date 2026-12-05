@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  Captions,
   Play,
   Plus,
   Check,
@@ -24,6 +25,8 @@ import {
 import { SERIES_VIBES, type SeriesFunMoment } from "@/lib/watch/series-vibes";
 import { HeartflixLogo } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
+import { useNetflixCaptions } from "./useNetflixCaptions";
+import { NetflixSubtitleOverlay } from "./NetflixSubtitleOverlay";
 import {
   formatDurationVerbose,
   formatLastWatchedRelative,
@@ -51,6 +54,9 @@ export function SeriesInfoModal() {
     toggleWatched,
     getProgressForVideo,
     openCastModal,
+    settings,
+    updateSettings,
+    hydrated,
   } = useWatch();
 
   const [selectedCollection, setSelectedCollection] = useState<string>("all");
@@ -62,6 +68,7 @@ export function SeriesInfoModal() {
   );
   const [muted, setMuted] = useState(true);
   const [previewReady, setPreviewReady] = useState(false);
+  const [previewCurrentTime, setPreviewCurrentTime] = useState(0);
   const [floatingBursts, setFloatingBursts] = useState<FloatingBurst[]>([]);
 
   const previewHostRef = useRef<HTMLDivElement | null>(null);
@@ -126,6 +133,48 @@ export function SeriesInfoModal() {
   const previewVideoId =
     activeMoment?.videoId ?? baseMomentVideoId;
   const previewStartSeconds = activeMoment?.startSeconds ?? 22;
+
+  const modalCaptionsEnabled =
+    hydrated && Boolean(infoModal) && settings.captionLang !== "off" && Boolean(previewVideoId);
+  const {
+    activeLines: modalCaptionLines,
+    resolvedLang: modalResolvedLang,
+    effectiveLang: modalEffectiveLang,
+    syncPlayerCaptionEngine: syncModalCaptions,
+  } = useNetflixCaptions({
+    videoId: previewVideoId,
+    captionLang: settings.captionLang || "auto",
+    enabled: modalCaptionsEnabled,
+    currentTimeSeconds: previewCurrentTime,
+  });
+
+  const syncModalCaptionsRef = useRef(syncModalCaptions);
+  useEffect(() => {
+    syncModalCaptionsRef.current = syncModalCaptions;
+    if (previewReady && ytRef.current) {
+      syncModalCaptions(ytRef.current);
+    }
+  }, [previewReady, syncModalCaptions]);
+
+  useEffect(() => {
+    if (!previewReady || !modalCaptionsEnabled) return;
+    const poll = window.setInterval(() => {
+      const player = ytRef.current;
+      if (!player) return;
+      try {
+        setPreviewCurrentTime(player.getCurrentTime?.() ?? 0);
+      } catch {
+        // Ignore poll error.
+      }
+    }, 180);
+    return () => window.clearInterval(poll);
+  }, [previewReady, modalCaptionsEnabled, previewVideoId]);
+
+  const toggleModalCaptions = () => {
+    updateSettings({
+      captionLang: modalCaptionsEnabled ? "off" : "auto",
+    });
+  };
 
   const combinedMoments = useMemo<SeriesFunMoment[]>(() => {
     const curated = seriesVibe?.funMoments ?? [];
@@ -210,6 +259,7 @@ export function SeriesInfoModal() {
             modestbranding: 1,
             start: previewStartSeconds,
             enablejsapi: 1,
+            cc_load_policy: 0,
             origin,
           },
           events: {
@@ -225,10 +275,15 @@ export function SeriesInfoModal() {
                 evt.target.unMute();
                 evt.target.setVolume(70);
               }
+              syncModalCaptionsRef.current(evt.target);
               evt.target.playVideo();
+            },
+            onApiChange: (evt) => {
+              syncModalCaptionsRef.current(evt.target);
             },
             onStateChange: (evt) => {
               if (evt.data === 1) {
+                syncModalCaptionsRef.current(evt.target);
                 window.setTimeout(() => {
                   if (!cancelled) setPreviewReady(true);
                 }, 420);
@@ -411,20 +466,48 @@ export function SeriesInfoModal() {
             )}
           </div>
 
-          {/* Mute / Unmute Toggle inside Banner */}
-          <button
-            type="button"
-            onClick={toggleBannerMute}
-            className="absolute right-4 bottom-5 z-30 flex h-10 w-10 items-center justify-center rounded-full border border-white/45 bg-black/70 text-white backdrop-blur-xs touch-manipulation transition hover:border-white hover:bg-black active:scale-90 sm:right-8 sm:bottom-8"
-            aria-label={muted ? "Unmute series preview" : "Mute series preview"}
-            title={muted ? "Unmute preview" : "Mute preview"}
-          >
-            {muted ? (
-              <VolumeX className="h-4 w-4" />
-            ) : (
-              <Volume2 className="h-4 w-4" />
-            )}
-          </button>
+          {previewReady && modalCaptionsEnabled && (
+            <NetflixSubtitleOverlay
+              lines={modalCaptionLines}
+              size="small"
+              className="absolute inset-x-4 bottom-36 z-[25] sm:bottom-44"
+            />
+          )}
+
+          {/* CC & Mute Toggles inside Banner */}
+          <div className="absolute right-4 bottom-5 z-30 flex items-center gap-2 sm:right-8 sm:bottom-8">
+            <button
+              type="button"
+              onClick={toggleModalCaptions}
+              className={`flex h-10 cursor-pointer items-center justify-center gap-1 rounded-full border px-2.5 text-[11px] font-bold uppercase backdrop-blur-xs touch-manipulation transition active:scale-90 ${
+                modalCaptionsEnabled
+                  ? "border-white bg-white text-black hover:bg-neutral-200"
+                  : "border-white/45 bg-black/70 text-white hover:border-white hover:bg-black"
+              }`}
+              aria-label={modalCaptionsEnabled ? "Disable preview subtitles" : "Enable preview subtitles"}
+              title="Toggle Subtitles / CC"
+            >
+              <Captions className="h-4 w-4" />
+              <span>
+                {modalCaptionsEnabled
+                  ? (modalResolvedLang || modalEffectiveLang)
+                  : "CC"}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={toggleBannerMute}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/45 bg-black/70 text-white backdrop-blur-xs touch-manipulation transition hover:border-white hover:bg-black active:scale-90"
+              aria-label={muted ? "Unmute series preview" : "Mute series preview"}
+              title={muted ? "Unmute preview" : "Mute preview"}
+            >
+              {muted ? (
+                <VolumeX className="h-4 w-4" />
+              ) : (
+                <Volume2 className="h-4 w-4" />
+              )}
+            </button>
+          </div>
 
           {/* Series Title + Primary CTA */}
           <div className="absolute right-16 bottom-4 left-4 z-20 sm:right-24 sm:bottom-8 sm:left-10">

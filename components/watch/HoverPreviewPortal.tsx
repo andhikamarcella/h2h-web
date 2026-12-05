@@ -20,6 +20,8 @@ import { pickRandomPreviewStart } from "@/lib/watch/hero-trailers";
 import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
 import { getWatchCastMember } from "@/lib/watch/cast";
 import { useWatch } from "./WatchContext";
+import { useNetflixCaptions } from "./useNetflixCaptions";
+import { NetflixSubtitleOverlay } from "./NetflixSubtitleOverlay";
 import {
   formatLastWatchedRelative,
   formatRemainingTime,
@@ -38,10 +40,12 @@ export function HoverPreviewPortal() {
     openInfoModal,
     openCastModal,
     settings,
+    hydrated,
   } = useWatch();
 
   const [muted, setMuted] = useState(true);
   const [videoReady, setVideoReady] = useState(false);
+  const [previewCurrentTime, setPreviewCurrentTime] = useState(0);
   const [viewport, setViewport] = useState({ width: 1280, height: 800 });
   const previewHostRef = useRef<HTMLDivElement | null>(null);
   const ytRef = useRef<YTPlayerInstance | null>(null);
@@ -78,12 +82,47 @@ export function HoverPreviewPortal() {
   const [startAt, setStartAt] = useState(14);
 
   useEffect(() => {
-    if (!activeVideoId) return;
+    if (!activeVideoId || !settings.hoverPreview) return;
     const t = window.setTimeout(() => {
       setStartAt(pickRandomPreviewStart(activeDuration, savedTime));
+      setPreviewCurrentTime(0);
     }, 0);
     return () => window.clearTimeout(t);
-  }, [activeVideoId, activeDuration, savedTime]);
+  }, [activeVideoId, activeDuration, savedTime, settings.hoverPreview]);
+
+  const hoverCaptionsEnabled =
+    hydrated && settings.hoverPreview && settings.captionLang !== "off" && Boolean(activeVideoId);
+  const {
+    activeLines: hoverCaptionLines,
+    syncPlayerCaptionEngine: syncHoverCaptions,
+  } = useNetflixCaptions({
+    videoId: activeVideoId,
+    captionLang: settings.captionLang || "auto",
+    enabled: hoverCaptionsEnabled,
+    currentTimeSeconds: previewCurrentTime,
+  });
+
+  const syncHoverCaptionsRef = useRef(syncHoverCaptions);
+  useEffect(() => {
+    syncHoverCaptionsRef.current = syncHoverCaptions;
+    if (videoReady && ytRef.current) {
+      syncHoverCaptions(ytRef.current);
+    }
+  }, [videoReady, syncHoverCaptions]);
+
+  useEffect(() => {
+    if (!videoReady || !hoverCaptionsEnabled) return;
+    const poll = window.setInterval(() => {
+      const player = ytRef.current;
+      if (!player) return;
+      try {
+        setPreviewCurrentTime(player.getCurrentTime?.() ?? 0);
+      } catch {
+        // Ignore poll error.
+      }
+    }, 180);
+    return () => window.clearInterval(poll);
+  }, [videoReady, hoverCaptionsEnabled, activeVideoId]);
 
   // Mount muted YouTube preview and keep thumbnail visible until video frame actually starts (0 YouTube HUD flash).
   useEffect(() => {
@@ -119,6 +158,7 @@ export function HoverPreviewPortal() {
             modestbranding: 1,
             start: startAt,
             enablejsapi: 1,
+            cc_load_policy: 0,
             origin,
           },
           events: {
@@ -129,10 +169,15 @@ export function HoverPreviewPortal() {
               }
               ytRef.current = evt.target;
               evt.target.mute();
+              syncHoverCaptionsRef.current(evt.target);
               evt.target.playVideo();
+            },
+            onApiChange: (evt) => {
+              syncHoverCaptionsRef.current(evt.target);
             },
             onStateChange: (evt) => {
               if (evt.data === 1) {
+                syncHoverCaptionsRef.current(evt.target);
                 window.setTimeout(() => {
                   if (!cancelled) setVideoReady(true);
                 }, 450);
@@ -294,6 +339,14 @@ export function HoverPreviewPortal() {
           />
 
           <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#181818] via-transparent to-black/25" />
+
+          {videoReady && hoverCaptionsEnabled && (
+            <NetflixSubtitleOverlay
+              lines={hoverCaptionLines}
+              size="compact"
+              className="absolute inset-x-12 bottom-2.5 z-20"
+            />
+          )}
 
           {settings.hoverPreview && (
             <button

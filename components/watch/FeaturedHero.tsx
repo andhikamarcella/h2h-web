@@ -776,7 +776,7 @@ export function FeaturedHero() {
         {/* Hero Preview Netflix Sans Subtitle Overlay */}
         {previewPlaying && shouldRunPreview && heroCaptionsEnabled && heroCaptionLines.length > 0 && (
           <div
-            className="pointer-events-none absolute inset-x-4 bottom-48 z-[25] flex flex-col items-center text-center md:inset-x-auto md:right-14 md:bottom-28 md:max-w-xl md:items-end md:text-right"
+            className="pointer-events-none absolute inset-x-4 bottom-[268px] z-[25] flex flex-col items-center text-center sm:bottom-[284px] md:inset-x-auto md:bottom-8 md:left-1/2 md:w-full md:max-w-2xl md:-translate-x-1/2"
             style={{
               fontFamily:
                 'var(--font-netflix-sans), "Netflix Sans", "Helvetica Neue", Helvetica, Arial, sans-serif',
@@ -786,7 +786,7 @@ export function FeaturedHero() {
             {heroCaptionLines.map((lineText, idx) => (
               <p
                 key={`${idx}-${lineText.slice(0, 20)}`}
-                className="whitespace-pre-line text-sm font-semibold leading-snug text-white sm:text-base lg:text-lg"
+                className="max-w-[92%] whitespace-pre-line rounded-[3px] bg-black/50 px-2.5 py-0.5 text-sm font-semibold leading-snug text-white sm:text-base lg:text-xl"
                 style={{
                   textShadow:
                     "0 2px 5px rgba(0,0,0,0.98), 0 0 14px rgba(0,0,0,0.95), -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000",

@@ -56,6 +56,7 @@ export interface WatchSettings {
   hoverPreview: boolean;
   heroPreview: boolean;
   captionLang: string;
+  captionDefaultV2?: boolean;
   preferredQuality: string;
 }
 
@@ -151,6 +152,7 @@ const DEFAULT_SETTINGS: WatchSettings = {
   hoverPreview: true,
   heroPreview: true,
   captionLang: "auto",
+  captionDefaultV2: true,
   preferredQuality: "auto",
 };
 
@@ -342,7 +344,15 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
           : [],
       );
 
-      setSettings({
+      const upgradedCaptionLang =
+        savedSettings.captionDefaultV2 !== true &&
+        (!savedSettings.captionLang || savedSettings.captionLang === "off")
+          ? "auto"
+          : typeof savedSettings.captionLang === "string"
+            ? savedSettings.captionLang
+            : DEFAULT_SETTINGS.captionLang;
+
+      const hydratedSettings: WatchSettings = {
         autoplayNext:
           typeof savedSettings.autoplayNext === "boolean"
             ? savedSettings.autoplayNext
@@ -355,15 +365,17 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
           typeof savedSettings.heroPreview === "boolean"
             ? savedSettings.heroPreview
             : DEFAULT_SETTINGS.heroPreview,
-        captionLang:
-          typeof savedSettings.captionLang === "string"
-            ? savedSettings.captionLang
-            : DEFAULT_SETTINGS.captionLang,
+        captionLang: upgradedCaptionLang,
+        captionDefaultV2: true,
         preferredQuality:
           typeof savedSettings.preferredQuality === "string"
             ? savedSettings.preferredQuality
             : DEFAULT_SETTINGS.preferredQuality,
-      });
+      };
+      setSettings(hydratedSettings);
+      if (savedSettings.captionDefaultV2 !== true) {
+        safeWriteJson(SETTINGS_STORAGE_KEY, hydratedSettings);
+      }
       setHydrated(true);
     }, 0);
 
