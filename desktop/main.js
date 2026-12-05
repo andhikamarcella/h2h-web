@@ -123,7 +123,19 @@ async function startEmbeddedServer() {
   return `${baseUrl}/watch`;
 }
 
-function createWindow(startUrl) {
+function createSplashHtml() {
+  return `data:text/html;charset=utf-8,${encodeURIComponent(`<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Heartflix</title></head>
+<body style="margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#141414;color:#fff;font-family:Segoe UI,Helvetica Neue,Arial,sans-serif;user-select:none;">
+  <div style="font-size:44px;font-weight:900;letter-spacing:4px;color:#e50914;">HEARTFLIX</div>
+  <div style="margin-top:18px;width:32px;height:32px;border:3px solid rgba(255,255,255,0.15);border-top-color:#e50914;border-radius:50%;animation:spin .8s linear infinite;"></div>
+  <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+</body>
+</html>`)}`;
+}
+
+function createWindow() {
   const iconPath = path.join(__dirname, "icon.png");
 
   mainWindow = new BrowserWindow({
@@ -136,7 +148,7 @@ function createWindow(startUrl) {
     darkTheme: true,
     autoHideMenuBar: true,
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
-    show: false,
+    show: true,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
@@ -149,6 +161,7 @@ function createWindow(startUrl) {
   });
 
   mainWindow.removeMenu();
+  mainWindow.loadURL(createSplashHtml());
 
   // Open purely external target=_blank non-app links in OS default browser; keep Heartflix & YouTube embeds inside
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -173,15 +186,9 @@ function createWindow(startUrl) {
     }
   });
 
-  mainWindow.once("ready-to-show", () => {
-    mainWindow?.show();
-  });
-
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
-
-  mainWindow.loadURL(startUrl);
 }
 
 ipcMain.on("hf:toggle-fullscreen", () => {
@@ -206,12 +213,13 @@ if (!singleLock) {
   });
 
   app.whenReady().then(async () => {
+    createWindow();
     try {
       const customUrl = parseCustomUrlArg();
       const targetUrl = customUrl
         ? `${customUrl.replace(/\/$/, "")}/watch`
         : await startEmbeddedServer();
-      createWindow(targetUrl);
+      mainWindow?.loadURL(targetUrl);
 
       // Register hardware media play/pause & track keys for Desktop keyboards
       try {
@@ -225,8 +233,12 @@ if (!singleLock) {
         // Ignore if another media app holds the global shortcut
       }
     } catch (err) {
-      console.error("Failed to launch Heartflix Desktop:", err);
-      app.quit();
+      const msg = err instanceof Error ? err.message : String(err);
+      mainWindow?.loadURL(
+        `data:text/html;charset=utf-8,${encodeURIComponent(
+          `<body style="background:#141414;color:#fff;font-family:Segoe UI,sans-serif;padding:40px;"><h2 style="color:#e50914;">Heartflix failed to start</h2><pre style="white-space:pre-wrap;color:#ccc;">${msg}</pre></body>`,
+        )}`,
+      );
     }
   });
 }

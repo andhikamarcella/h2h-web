@@ -18,7 +18,7 @@ const eslintConfig = defineConfig([
     "android/**",
   ]),
   {
-    files: ["desktop/**/*.js"],
+    files: ["desktop/**/*.{js,cjs}"],
     rules: {
       "@typescript-eslint/no-require-imports": "off",
     },

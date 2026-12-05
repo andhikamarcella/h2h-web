@@ -1,6 +1,6 @@
 {
   "name": "heartflix-desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Heartflix Desktop App for Windows, macOS, and Linux — 100% identical Netflix UI powered by embedded Next.js",
   "main": "main.js",
   "private": true,
@@ -15,6 +15,7 @@
   "build": {
     "appId": "com.h2huniverse.heartflix.desktop",
     "productName": "Heartflix",
+    "afterPack": "scripts/after-pack.cjs",
     "directories": {
       "output": "dist"
     },
@@ -33,14 +34,25 @@
     "win": {
       "target": [
         {
-          "target": "portable",
+          "target": "nsis",
           "arch": [
             "x64"
           ]
         }
       ],
       "icon": "icon.png",
-      "artifactName": "Heartflix-${version}-Windows-Portable.${ext}"
+      "artifactName": "Heartflix-Setup-${version}-Windows.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Heartflix",
+      "uninstallDisplayName": "Heartflix",
+      "runAfterFinish": true
     },
     "mac": {
       "target": [

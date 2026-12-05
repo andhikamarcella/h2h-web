@@ -11,14 +11,14 @@ val releaseStorePath = System.getenv("HEARTFLIX_KEYSTORE_PATH")
 
 android {
     namespace = "com.h2huniverse.heartflix"
-    compileSdk = 36
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.h2huniverse.heartflix"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         buildConfigField("String", "DEFAULT_SERVER_URL", "\"$defaultServerUrl\"")
     }
@@ -30,6 +30,9 @@ android {
                 storePassword = System.getenv("HEARTFLIX_STORE_PASS") ?: "heartflix-s2u-2026"
                 keyAlias = System.getenv("HEARTFLIX_KEY_ALIAS") ?: "heartflix"
                 keyPassword = System.getenv("HEARTFLIX_KEY_PASS") ?: "heartflix-s2u-2026"
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
