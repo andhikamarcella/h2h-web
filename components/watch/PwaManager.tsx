@@ -35,7 +35,12 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
+    const nativeAppCheck =
+      Boolean((window as { HeartflixDesktop?: unknown }).HeartflixDesktop) ||
+      Boolean((window as { HeartflixAndroid?: unknown }).HeartflixAndroid);
+
     const standaloneCheck =
+      nativeAppCheck ||
       window.matchMedia("(display-mode: standalone)").matches ||
       Boolean((window.navigator as { standalone?: boolean }).standalone);
     if (standaloneCheck) {
@@ -43,7 +48,8 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     }
 
     const ua = window.navigator.userAgent || "";
-    const iosDevice = /iPad|iPhone|iPod/.test(ua) && !("MSStream" in window);
+    const iosDevice =
+      !nativeAppCheck && /iPad|iPhone|iPod/.test(ua) && !("MSStream" in window);
 
     const initTimer = window.setTimeout(() => {
       setIsStandalone(standaloneCheck);

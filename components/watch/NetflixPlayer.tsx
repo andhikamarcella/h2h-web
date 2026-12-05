@@ -1061,22 +1061,47 @@ export function NetflixPlayer({
         return;
       }
 
-      if (e.key === " " || e.key === "k" || e.key === "K") {
+      if (
+        e.key === " " ||
+        e.key === "k" ||
+        e.key === "K" ||
+        e.key === "MediaPlayPause" ||
+        e.key === "MediaPlay" ||
+        e.key === "MediaPause"
+      ) {
         e.preventDefault();
         togglePlayPause();
-      } else if (e.key === "ArrowLeft" || e.key === "j" || e.key === "J") {
+      } else if (
+        e.key === "ArrowLeft" ||
+        e.key === "j" ||
+        e.key === "J" ||
+        e.key === "MediaRewind"
+      ) {
+        if (target?.closest("[data-hf-player-hud='true']")) return;
         e.preventDefault();
         seekBy(-10);
-      } else if (e.key === "ArrowRight" || e.key === "l" || e.key === "L") {
+      } else if (
+        e.key === "ArrowRight" ||
+        e.key === "l" ||
+        e.key === "L" ||
+        e.key === "MediaFastForward"
+      ) {
+        if (target?.closest("[data-hf-player-hud='true']")) return;
         e.preventDefault();
         seekBy(10);
+      } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        scheduleAutoHide();
       } else if (e.key === "m" || e.key === "M") {
         e.preventDefault();
         toggleMute();
       } else if (e.key === "f" || e.key === "F") {
         e.preventDefault();
         void toggleFullscreen();
-      } else if (e.key === "Escape") {
+      } else if (
+        e.key === "Escape" ||
+        e.key === "GoBack" ||
+        e.key === "BrowserBack"
+      ) {
         if (episodeDrawerOpen) {
           setEpisodeDrawerOpen(false);
         } else if (captionMenuOpen) {
@@ -1623,7 +1648,13 @@ export function NetflixPlayer({
         {/* Netflix Top Chrome (Heartflix Logo visible on both mobile & desktop HUD) */}
         {!screenLocked && (
         <div
-          className={`pointer-events-none absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/90 via-black/45 to-transparent px-4 pt-3.5 pb-10 transition-opacity duration-300 sm:px-7 ${
+          data-hf-player-hud="true"
+          style={{
+            paddingTop: "max(0.875rem, env(safe-area-inset-top, 0px))",
+            paddingLeft: "max(1rem, env(safe-area-inset-left, 0px))",
+            paddingRight: "max(1rem, env(safe-area-inset-right, 0px))",
+          }}
+          className={`pointer-events-none absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/90 via-black/45 to-transparent pb-10 transition-opacity duration-300 sm:px-7 ${
             hudVisible ? "opacity-100" : "opacity-0"
           }`}
         >
@@ -1718,7 +1749,13 @@ export function NetflixPlayer({
         {/* Netflix Compact Bottom Control HUD */}
         {!screenLocked && (
         <div
-          className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black via-black/75 to-transparent px-4 pt-12 pb-3.5 transition-opacity duration-300 sm:px-7 sm:pb-4 ${
+          data-hf-player-hud="true"
+          style={{
+            paddingBottom: "max(0.875rem, env(safe-area-inset-bottom, 0px))",
+            paddingLeft: "max(1rem, env(safe-area-inset-left, 0px))",
+            paddingRight: "max(1rem, env(safe-area-inset-right, 0px))",
+          }}
+          className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black via-black/75 to-transparent pt-12 transition-opacity duration-300 sm:px-7 sm:pb-4 ${
             hudVisible ? "opacity-100" : "opacity-0"
           }`}
         >
@@ -1937,7 +1974,10 @@ export function NetflixPlayer({
                   </button>
 
                   {captionMenuOpen && (
-                    <div className="absolute right-0 bottom-10 z-30 w-60 max-w-[calc(100vw-2rem)] rounded border border-white/15 bg-[#181818] py-1.5 shadow-2xl">
+                    <div
+                      data-hf-hud-menu="true"
+                      className="absolute right-0 bottom-10 z-30 w-60 max-w-[calc(100vw-2rem)] rounded border border-white/15 bg-[#181818] py-1.5 shadow-2xl"
+                    >
                       <div className="flex items-center justify-between border-b border-white/10 px-3 pb-1.5">
                         <p className="text-[10px] font-bold tracking-wider text-neutral-400 uppercase">
                           Subtitles · Netflix Sans
@@ -2040,14 +2080,17 @@ export function NetflixPlayer({
                   </button>
 
                   {settingsMenuOpen && (
-                    <div className="absolute right-0 bottom-10 z-30 grid w-[288px] max-w-[calc(100vw-2rem)] grid-cols-2 divide-x divide-white/10 rounded border border-white/15 bg-[#181818] py-2 shadow-2xl sm:w-80">
+                    <div
+                      data-hf-hud-menu="true"
+                      className="absolute right-0 bottom-10 z-30 grid w-[288px] max-w-[calc(100vw-2rem)] grid-cols-2 divide-x divide-white/10 rounded border border-white/15 bg-[#181818] py-2 shadow-2xl sm:w-80"
+                    >
                       {/* Resolution column */}
                       <div className="px-2">
-                        <div className="flex items-center justify-between px-2 pb-1.5">
+                        <div className="flex items-center justify-between gap-1.5 px-2 pb-1.5">
                           <p className="text-[10px] font-bold tracking-wider text-neutral-400 uppercase">
                             Resolution
                           </p>
-                          <span className="rounded bg-[#e50914]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff6b72]">
+                          <span className="shrink-0 whitespace-nowrap rounded bg-[#e50914]/20 px-1.5 py-0.5 text-[9px] font-bold text-[#ff6b72]">
                             Max {maxQualityBadge}
                           </span>
                         </div>
@@ -2146,7 +2189,12 @@ export function NetflixPlayer({
 
       {/* Slide-over Episodes Drawer */}
       {episodeDrawerOpen && series && (
-        <aside className="fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col border-l border-white/15 bg-[#161616] shadow-2xl">
+        <aside
+          role="dialog"
+          aria-modal="true"
+          aria-label="Up Next in Series"
+          className="fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col border-l border-white/15 bg-[#161616] shadow-2xl"
+        >
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
             <div>
               <p className="text-[11px] text-neutral-400">Up Next in Series</p>

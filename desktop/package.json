@@ -1,0 +1,66 @@
+{
+  "name": "heartflix-desktop",
+  "version": "1.0.0",
+  "description": "Heartflix Desktop App for Windows, macOS, and Linux — 100% identical Netflix UI powered by embedded Next.js",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "prepare-bundle": "node scripts/prepare-standalone.mjs",
+    "start": "electron .",
+    "build": "npm run prepare-bundle && electron-builder",
+    "build:win": "npm run prepare-bundle && electron-builder --win",
+    "build:mac": "npm run prepare-bundle && electron-builder --mac",
+    "build:linux": "npm run prepare-bundle && electron-builder --linux"
+  },
+  "build": {
+    "appId": "com.h2huniverse.heartflix.desktop",
+    "productName": "Heartflix",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "app-bundle",
+        "to": "app-bundle"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.png",
+      "artifactName": "Heartflix-${version}-Windows-Portable.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.entertainment",
+      "icon": "icon.png"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "AudioVideo",
+      "icon": "icon.png"
+    }
+  },
+  "devDependencies": {
+    "electron": "^35.2.0",
+    "electron-builder": "^26.0.12"
+  }
+}

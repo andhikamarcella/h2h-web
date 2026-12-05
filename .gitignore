@@ -40,3 +40,16 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# native desktop & android build artifacts
+/desktop/node_modules/
+/desktop/app-bundle/
+/desktop/dist/
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Heartflix" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/heartflix_bg</item>
+        <item name="android:colorBackground">@color/heartflix_bg</item>
+        <item name="android:statusBarColor">@color/heartflix_bg</item>
+        <item name="android:navigationBarColor">@color/heartflix_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <color name="heartflix_bg">#141414</color>
+</resources>

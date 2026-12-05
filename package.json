@@ -5,8 +5,11 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
+    "start": "node desktop/scripts/start-standalone.mjs",
+    "lint": "eslint",
+    "app:desktop": "npm run build && npm --prefix desktop run prepare-bundle && npm --prefix desktop start",
+    "app:desktop:build": "npm run build && npm --prefix desktop run build:win",
+    "app:android:apk": "powershell -ExecutionPolicy Bypass -File android/build-apk.ps1"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

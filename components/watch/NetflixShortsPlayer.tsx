@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   Check,
@@ -72,6 +72,7 @@ export function NetflixShortsPlayer() {
   const [progressPct, setProgressPct] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const router = useRouter();
   const [drawerQuery, setDrawerQuery] = useState("");
   const [drawerLimit, setDrawerLimit] = useState(60);
   const [tapFeedback, setTapFeedback] = useState<"play" | "pause" | "like" | null>(
@@ -334,16 +335,40 @@ export function NetflixShortsPlayer() {
     [isShortLiked, toggleShortLike],
   );
 
-  // Keyboard shortcuts: Up / Down / Space / M
+  // Keyboard & Google TV Remote shortcuts: Up / Down / Space / M / Media / Back
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "ArrowDown" || e.key === "j") {
+      const target = e.target as HTMLElement | null;
+      const isTextInput = Boolean(
+        target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.isContentEditable),
+      );
+      if (e.key === "Escape" || e.key === "GoBack" || e.key === "BrowserBack") {
+        e.preventDefault();
+        if (drawerOpen) {
+          setDrawerOpen(false);
+        } else {
+          router.push("/watch");
+        }
+        return;
+      }
+      if (isTextInput || drawerOpen) return;
+
+      if (e.key === "ArrowDown" || e.key === "j" || e.key === "J") {
         e.preventDefault();
         scrollToIndex(safeIndex + 1);
-      } else if (e.key === "ArrowUp" || e.key === "k") {
+      } else if (e.key === "ArrowUp" || e.key === "k" || e.key === "K") {
         e.preventDefault();
         scrollToIndex(safeIndex - 1);
-      } else if (e.key === " " || e.key === "Enter") {
+      } else if (
+        e.key === " " ||
+        e.key === "Enter" ||
+        e.key === "MediaPlayPause" ||
+        e.key === "MediaPlay" ||
+        e.key === "MediaPause"
+      ) {
         e.preventDefault();
         togglePlayPause();
       } else if (e.key.toLowerCase() === "m") {
@@ -353,7 +378,7 @@ export function NetflixShortsPlayer() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [safeIndex, scrollToIndex, toggleMute, togglePlayPause]);
+  }, [drawerOpen, router, safeIndex, scrollToIndex, toggleMute, togglePlayPause]);
 
   const handleVideoTap = (videoId: string) => {
     const now = Date.now();
@@ -388,7 +413,10 @@ export function NetflixShortsPlayer() {
   return (
     <div className="relative h-screen h-[100dvh] w-full overflow-hidden bg-black text-white select-none">
       {/* Top Floating Netflix Fast-Laughs / Shorts Theater Bar */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-2 bg-gradient-to-b from-black/85 via-black/45 to-transparent px-3 pt-3 pb-6 sm:px-6 sm:pt-4">
+      <header
+        style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top, 0px))" }}
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-2 bg-gradient-to-b from-black/85 via-black/45 to-transparent px-3 pb-6 sm:px-6 sm:pt-4"
+      >
         <div className="pointer-events-auto flex items-center gap-2 sm:gap-3">
           <Link
             href="/watch"

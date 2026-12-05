@@ -12,7 +12,17 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "desktop/app-bundle/**",
+    "desktop/dist/**",
+    "desktop/node_modules/**",
+    "android/**",
   ]),
+  {
+    files: ["desktop/**/*.js"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
+  },
 ]);
 
 export default eslintConfig;
