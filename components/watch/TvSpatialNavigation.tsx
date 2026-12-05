@@ -17,6 +17,7 @@ declare global {
       configureServer?: () => void;
     };
     __heartflixHandleBack?: () => boolean;
+    __heartflixActivateFocused?: () => boolean;
   }
 }
 
@@ -157,7 +158,7 @@ function findNextElement(
 
     // Heavily weight staying within the same horizontal rail for left/right,
     // and nearest vertical band for up/down — matching Netflix TV 10-foot navigation.
-    const orthoPenalty = dir === "left" || dir === "right" ? 3.2 : 1.75;
+    const orthoPenalty = dir === "left" || dir === "right" ? 3.2 : 1.15;
     // Slight tie-breaker bonus for overlapping orthogonal bands
     const overlapsRow =
       (dir === "left" || dir === "right") &&
@@ -226,6 +227,28 @@ export function TvSpatialNavigation() {
     };
 
     window.__heartflixHandleBack = handleGlobalBack;
+
+    window.__heartflixActivateFocused = (): boolean => {
+      const scope = getActiveScopeRoot();
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (
+        activeEl &&
+        activeEl !== document.body &&
+        scope.contains(activeEl) &&
+        isElementVisible(activeEl)
+      ) {
+        activeEl.click();
+        return true;
+      }
+      const candidates = getFocusableElements(scope);
+      const fallback = findNextElement(null, "down", candidates);
+      if (fallback) {
+        fallback.focus({ preventScroll: true });
+        fallback.click();
+        return true;
+      }
+      return false;
+    };
 
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;

@@ -396,6 +396,18 @@ class MainActivity : AppCompatActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
+            if (
+                offlineOverlay.visibility != View.VISIBLE &&
+                (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+                    event.keyCode == KeyEvent.KEYCODE_ENTER ||
+                    event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)
+            ) {
+                webView.evaluateJavascript(
+                    "(function(){ if(window.__heartflixActivateFocused){ return window.__heartflixActivateFocused(); } var el = document.activeElement; if(el && el !== document.body){ el.click(); return true; } return false; })()",
+                    null
+                )
+                return true
+            }
             val jsKey = when (event.keyCode) {
                 KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> "MediaPlayPause"
                 KeyEvent.KEYCODE_MEDIA_PLAY -> "MediaPlay"

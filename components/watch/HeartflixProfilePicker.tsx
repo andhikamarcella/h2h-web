@@ -67,30 +67,46 @@ function ProfileCard({
   onSelect: (profile: ProfileEntry) => void;
 }) {
   const [imgErr, setImgErr] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
 
   return (
     <button
       type="button"
       onClick={() => onSelect(profile)}
-      className="group flex cursor-pointer flex-col items-center gap-2 focus:outline-none sm:gap-3"
+      className="group flex cursor-pointer flex-col items-center gap-1.5 focus:outline-none sm:gap-2.5"
       aria-label={
         managing
           ? `Edit ${profile.name} profile`
           : `Select ${profile.name} profile`
       }
     >
-      <div className="relative h-[86px] w-[86px] overflow-hidden rounded-[4px] bg-[#222222] ring-0 transition-transform duration-150 group-hover:ring-[3px] group-hover:ring-[#e5e5e5] group-focus-visible:ring-[3px] group-focus-visible:ring-white active:scale-95 sm:h-28 sm:w-28 md:h-[136px] md:w-[136px]">
+      <div className="hf-tv-picker-tile relative h-[86px] w-[86px] overflow-hidden rounded-[4px] bg-[#222222] ring-0 transition-transform duration-150 group-hover:ring-[3px] group-hover:ring-[#e5e5e5] group-focus-visible:ring-[3px] group-focus-visible:ring-white active:scale-95 sm:h-28 sm:w-28 md:h-[136px] md:w-[136px]">
         {profile.isGuest || imgErr || !profile.avatarUrl ? (
           <NetflixSmileAvatar />
         ) : (
-          <img
-            src={profile.avatarUrl}
-            alt={profile.name}
-            referrerPolicy="no-referrer"
-            decoding="async"
-            onError={() => setImgErr(true)}
-            className="h-full w-full object-cover object-top"
-          />
+          <>
+            {!imgLoaded && (
+              <div
+                aria-hidden="true"
+                className="hf-skeleton absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#2a1518] via-[#1c1c1c] to-[#141414]"
+              >
+                <span className="text-lg font-black tracking-wider text-white/75 uppercase sm:text-2xl">
+                  {profile.name.slice(0, 2)}
+                </span>
+              </div>
+            )}
+            <img
+              src={profile.avatarUrl}
+              alt={profile.name}
+              referrerPolicy="no-referrer"
+              decoding="async"
+              onLoad={() => setImgLoaded(true)}
+              onError={() => setImgErr(true)}
+              className={`h-full w-full object-cover object-top transition-opacity duration-150 ${
+                imgLoaded ? "opacity-100" : "opacity-0"
+              }`}
+            />
+          </>
         )}
 
         {managing && (
@@ -253,7 +269,7 @@ export function HeartflixProfilePicker({
       }`}
     >
       {/* Top-left authentic Netflix Logo Bar */}
-      <header className="flex h-16 shrink-0 items-center justify-between px-5 sm:h-[68px] sm:px-12">
+      <header className="hf-tv-picker-header flex h-16 shrink-0 items-center justify-between px-5 sm:h-[68px] sm:px-12">
         <HeartflixLogo className="h-[22px] w-auto sm:h-[26px]" />
       </header>
 
@@ -370,12 +386,12 @@ export function HeartflixProfilePicker({
           </div>
         </main>
       ) : (
-        <main className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 pb-10">
-          <h1 className="mb-6 text-center text-[28px] font-normal tracking-normal text-white sm:mb-9 sm:text-[42px] lg:text-[52px]">
+        <main className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 pb-6">
+          <h1 className="hf-tv-picker-title mb-6 text-center text-[28px] font-normal tracking-normal text-white sm:mb-9 sm:text-[42px] lg:text-[52px]">
             {managing ? "Manage Profiles:" : "Who\u0027s watching?"}
           </h1>
 
-          <div className="grid grid-cols-3 justify-items-center gap-x-4 gap-y-5 sm:flex sm:max-w-[920px] sm:flex-wrap sm:justify-center sm:gap-6 md:gap-7">
+          <div className="grid grid-cols-3 justify-items-center gap-x-4 gap-y-4 sm:flex sm:max-w-[920px] sm:flex-wrap sm:justify-center sm:gap-5 md:gap-6">
             {profiles.map((p) => (
               <ProfileCard
                 key={p.id}
@@ -386,7 +402,7 @@ export function HeartflixProfilePicker({
             ))}
           </div>
 
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-3 sm:mt-12">
+          <div className="hf-tv-picker-actions mt-9 flex flex-wrap items-center justify-center gap-3 sm:mt-12">
             <button
               type="button"
               onClick={() => setManaging((v) => !v)}

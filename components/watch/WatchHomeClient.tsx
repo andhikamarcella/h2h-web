@@ -178,7 +178,7 @@ export function WatchHomeClient() {
     <div className="min-h-screen bg-[#141414]">
       <FeaturedHero />
 
-      <div className="relative z-20 mt-3 space-y-2 pb-10 md:-mt-16 md:space-y-4 lg:-mt-20">
+      <div className="hf-tv-rails-wrap relative z-20 mt-3 space-y-2 pb-10 md:-mt-16 md:space-y-4 lg:-mt-20">
         {!hydrated && <NetflixRailSkeleton titleWidth="w-40" />}
         {continueWatchingItems.length > 0 && (
           <ContentRail

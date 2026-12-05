@@ -632,7 +632,7 @@ export function FeaturedHero() {
             ? { transform: `translate3d(${dragOffset}px, 0, 0)` }
             : undefined
         }
-        className="group/hero relative isolate mx-4 flex min-h-[430px] flex-col justify-end overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl transition-transform duration-150 will-change-transform sm:mx-8 sm:min-h-[470px] md:mx-0 md:min-h-[76vh] md:rounded-none md:border-0 md:shadow-none lg:h-[85vh] lg:max-h-[860px]"
+        className="hf-tv-hero group/hero relative isolate mx-4 flex min-h-[430px] flex-col justify-end overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl transition-transform duration-150 will-change-transform sm:mx-8 sm:min-h-[470px] md:mx-0 md:min-h-[76vh] md:rounded-none md:border-0 md:shadow-none lg:h-[85vh] lg:max-h-[860px]"
       >
         {/* Full-bleed poster backdrop fallback + Netflix skeletal shimmer while loading */}
         {!heroImgLoaded && (
@@ -742,8 +742,8 @@ export function FeaturedHero() {
           <ChevronRight className="h-8 w-8" />
         </button>
 
-        {/* Hero Foreground Container: Mobile Centered Netflix Card vs Desktop Left Netflix Billboard */}
-        <div className="relative z-20 mx-auto flex w-full max-w-[1600px] items-end justify-between gap-4 px-4 pb-4 sm:px-8 sm:pb-6 md:pb-24 lg:px-14 lg:pb-28">
+        {/* Hero Foreground Container: Mobile Centered Netflix Card vs Desktop/TV Left Netflix Billboard */}
+        <div className="hf-tv-hero-body relative z-20 mx-auto flex w-full max-w-[1600px] items-end justify-between gap-4 px-4 pt-20 pb-4 sm:px-8 sm:pb-6 md:pt-24 md:pb-16 lg:px-14 lg:pb-24">
           <div className="flex w-full flex-col items-center text-center md:max-w-xl md:items-start md:text-left">
             {/* Iconic Netflix "[H] SERIES" Lockup */}
             <div className="flex items-center gap-2">
