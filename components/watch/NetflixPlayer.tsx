@@ -41,6 +41,7 @@ import {
 import { HeartflixLogo } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
 import {
+  SUBTITLE_LANG_OPTIONS,
   suppressYtBuiltinCaptions,
   useNetflixCaptions,
 } from "./useNetflixCaptions";
@@ -59,15 +60,7 @@ interface NetflixPlayerProps {
 
 const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
-const CURATED_CAPTION_LANGS: { code: string; label: string }[] = [
-  { code: "en", label: "English" },
-  { code: "ko", label: "Korean (한국어)" },
-  { code: "id", label: "Indonesian" },
-  { code: "ja", label: "Japanese (日本語)" },
-  { code: "zh", label: "Chinese (中文)" },
-  { code: "es", label: "Spanish" },
-  { code: "th", label: "Thai (ไทย)" },
-];
+const CURATED_CAPTION_LANGS = SUBTITLE_LANG_OPTIONS;
 
 const CAPTION_SIZE_OPTIONS: {
   id: "small" | "medium" | "large";

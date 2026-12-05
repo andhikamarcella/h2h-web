@@ -31,6 +31,7 @@ import {
 import { HeartflixLogo } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
 import { useNetflixCaptions } from "./useNetflixCaptions";
+import { NetflixQuickCaptionMenu } from "./NetflixSubtitleOverlay";
 
 function cleanShortHeadline(title: string): { headline: string; tags: string[] } {
   const tags = title.match(/#[\w가-힣]+/g) ?? [];
@@ -185,11 +186,19 @@ export function NetflixShortsPlayer() {
     }
   }, [videoReady, syncShortCaptions]);
 
+  const [shortCaptionMenuOpen, setShortCaptionMenuOpen] = useState(false);
+
   const toggleShortCaptions = useCallback(() => {
-    updateSettings({
-      captionLang: captionsEnabled ? "off" : "auto",
-    });
-  }, [captionsEnabled, updateSettings]);
+    setShortCaptionMenuOpen((v) => !v);
+  }, []);
+
+  const handleShortCaptionSelect = useCallback(
+    (code: string) => {
+      updateSettings({ captionLang: code });
+      setShortCaptionMenuOpen(false);
+    },
+    [updateSettings],
+  );
 
   // Mount clean zero-HUD YouTube player only for currently active Short (unmounted while archive drawer is open)
   useEffect(() => {
@@ -693,28 +702,39 @@ export function NetflixShortsPlayer() {
                     </span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={toggleShortCaptions}
-                    className="flex flex-col items-center gap-1"
-                    aria-label={captionsEnabled ? "Disable Subtitles" : "Enable Subtitles"}
-                    title="Toggle Netflix Sans Subtitles"
-                  >
-                    <span
-                      className={`flex h-11 w-11 items-center justify-center rounded-full border transition active:scale-90 ${
-                        captionsEnabled
-                          ? "border-white bg-white text-black"
-                          : "border-white/30 bg-black/70 text-white hover:bg-black/90"
-                      }`}
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={toggleShortCaptions}
+                      className="flex flex-col items-center gap-1"
+                      aria-label="Choose subtitle language"
+                      aria-expanded={shortCaptionMenuOpen}
+                      title="Subtitle Language"
                     >
-                      <Captions className="h-5 w-5" />
-                    </span>
-                    <span className="text-[10px] font-semibold uppercase text-neutral-200">
-                      {captionsEnabled
-                        ? (resolvedShortCaptionLang || effectiveShortCaptionLang)
-                        : "CC Off"}
-                    </span>
-                  </button>
+                      <span
+                        className={`flex h-11 w-11 items-center justify-center rounded-full border transition active:scale-90 ${
+                          captionsEnabled
+                            ? "border-white bg-white text-black"
+                            : "border-white/30 bg-black/70 text-white hover:bg-black/90"
+                        }`}
+                      >
+                        <Captions className="h-5 w-5" />
+                      </span>
+                      <span className="text-[10px] font-semibold uppercase text-neutral-200">
+                        {captionsEnabled
+                          ? (resolvedShortCaptionLang || effectiveShortCaptionLang)
+                          : "CC Off"}
+                      </span>
+                    </button>
+                    {shortCaptionMenuOpen && (
+                      <NetflixQuickCaptionMenu
+                        value={settings.captionLang || "auto"}
+                        effectiveLang={effectiveShortCaptionLang}
+                        onSelect={handleShortCaptionSelect}
+                        className="absolute right-14 bottom-0"
+                      />
+                    )}
+                  </div>
 
                   <a
                     href={short.youtubeUrl}

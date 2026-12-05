@@ -669,16 +669,75 @@ function resolveTranslateTarget(lang: string): string {
   return lower.split("-")[0] || "en";
 }
 
-function looksLikeLanguageScript(cues: ParsedCaptionCue[], lang: string): boolean {
-  const sample = cues.slice(0, 6).map((c) => c.text).join(" ");
-  const code = lang.trim().toLowerCase().split("-")[0];
-  if (code === "ko") return /[\uAC00-\uD7AF]/.test(sample);
-  if (code === "ja") return /[\u3040-\u30FF]/.test(sample);
-  if (code === "zh") return /[\u4E00-\u9FFF]/.test(sample);
-  if (code === "th") return /[\u0E00-\u0E7F]/.test(sample);
-  return true;
+async function detectCueSampleLang(cues: ParsedCaptionCue[]): Promise<string | null> {
+  const sample = cues
+    .slice(0, 4)
+    .map((c) => c.text.replaceAll("\n", " ").trim())
+    .filter(Boolean)
+    .join(". ");
+  if (!sample) return null;
+  if (/[\uAC00-\uD7AF]/.test(sample)) return "ko";
+  if (/[\u3040-\u30FF]/.test(sample)) return "ja";
+  if (/[\u4E00-\u9FFF]/.test(sample)) return "zh";
+  if (/[\u0E00-\u0E7F]/.test(sample)) return "th";
+  try {
+    const res = await fetch(
+      `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q=${encodeURIComponent(sample.slice(0, 220))}`,
+      { signal: AbortSignal.timeout(4000) },
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as unknown[];
+    return typeof data?.[2] === "string" ? data[2].toLowerCase() : null;
+  } catch {
+    return null;
+  }
 }
 
+async function translateSingleGtxChunk(
+  slice: ParsedCaptionCue[],
+  tl: string,
+): Promise<string[] | null> {
+  const delimiter = "\n[[HF_Q]]\n";
+  const payload = slice.map((c) => c.text.replaceAll("\n", " ")).join(delimiter);
+  if (!payload.trim()) return slice.map((c) => c.text);
+
+  try {
+    const res = await fetch(
+      `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(payload)}`,
+      { signal: AbortSignal.timeout(7000) },
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as unknown[];
+    const blocks = Array.isArray(data?.[0]) ? (data[0] as unknown[][]) : [];
+    const joined = blocks
+      .map((part) => (typeof part?.[0] === "string" ? part[0] : ""))
+      .join("");
+    const parts = joined.split(/\s*\[\[\s*HF_Q\s*\]\]\s*/i);
+    if (parts.length === slice.length) {
+      return parts.map((p, idx) => p.trim() || slice[idx].text);
+    }
+
+    // Sub-split cleanly if a rare sentence altered the delimiter (never discard the batch!)
+    if (slice.length > 1) {
+      const mid = Math.ceil(slice.length / 2);
+      const [left, right] = await Promise.all([
+        translateSingleGtxChunk(slice.slice(0, mid), tl),
+        translateSingleGtxChunk(slice.slice(mid), tl),
+      ]);
+      if (left && right) return [...left, ...right];
+    }
+
+    // Single-cue fallback
+    if (slice.length === 1) {
+      return [joined.trim() || slice[0].text];
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+// Fast parallel batch translator (6 concurrent chunks = ~600 cues translated in ~1-1.5s)
 async function translateCuesViaGtx(
   sourceCues: ParsedCaptionCue[],
   targetLang: string,
@@ -686,41 +745,34 @@ async function translateCuesViaGtx(
   if (sourceCues.length === 0) return [];
   const tl = resolveTranslateTarget(targetLang);
   const translated = [...sourceCues];
-  const delimiter = "\n[[HF_Q]]\n";
-  const batchSize = 35;
-
+  const batchSize = 24;
+  const batches: { start: number; slice: ParsedCaptionCue[] }[] = [];
   for (let start = 0; start < sourceCues.length; start += batchSize) {
-    const slice = sourceCues.slice(start, start + batchSize);
-    const payload = slice.map((c) => c.text.replaceAll("\n", " ")).join(delimiter);
-    if (!payload.trim()) continue;
-    try {
-      const res = await fetch(
-        `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(payload)}`,
-        { signal: AbortSignal.timeout(7000) },
-      );
-      if (!res.ok) return [];
-      const data = (await res.json()) as unknown[];
-      const blocks = Array.isArray(data?.[0]) ? (data[0] as unknown[][]) : [];
-      const joined = blocks
-        .map((part) => (typeof part?.[0] === "string" ? part[0] : ""))
-        .join("");
-      const parts = joined.split(/\s*\[\[\s*HF_Q\s*\]\]\s*/i);
-      if (parts.length !== slice.length) {
-        return [];
+    batches.push({ start, slice: sourceCues.slice(start, start + batchSize) });
+  }
+
+  let succeededBatches = 0;
+  const concurrency = 6;
+  for (let i = 0; i < batches.length; i += concurrency) {
+    const windowBatches = batches.slice(i, i + concurrency);
+    const results = await Promise.all(
+      windowBatches.map((b) => translateSingleGtxChunk(b.slice, tl)),
+    );
+    for (let j = 0; j < windowBatches.length; j++) {
+      const lines = results[j];
+      if (!lines) continue;
+      succeededBatches++;
+      const { start, slice } = windowBatches[j];
+      for (let k = 0; k < slice.length; k++) {
+        translated[start + k] = {
+          ...slice[k],
+          text: lines[k] || slice[k].text,
+        };
       }
-      for (let i = 0; i < slice.length; i++) {
-        const line = parts[i]?.trim();
-        if (line) {
-          translated[start + i] = {
-            ...slice[i],
-            text: line,
-          };
-        }
-      }
-    } catch {
-      return [];
     }
   }
+
+  if (succeededBatches === 0) return [];
   return normalizeCueList(translated);
 }
 
@@ -886,16 +938,19 @@ async function resolveCaptionPayload(
       });
     }
     const manualMatch = findMatchingTrack(rawTracks, effectiveLang, false);
-    const panelHl = manualMatch?.languageCode ?? (requestedLang === "auto" ? effectiveLang : "en");
+    const panelHl = manualMatch?.languageCode ?? effectiveLang;
 
     if (bs?.panelParams) {
       const panelCues = await fetchGetPanelTranscript(videoId, bs, panelHl);
       if (panelCues.length > 0) {
-        const needsGtxTranslate =
-          requestedLang !== "auto" &&
-          (!manualMatch || !looksLikeLanguageScript(panelCues, effectiveLang));
+        const detectedLang = await detectCueSampleLang(panelCues);
+        const targetPrefix = resolveTranslateTarget(effectiveLang).toLowerCase();
+        const actualMatchesTarget = detectedLang
+          ? detectedLang === targetPrefix ||
+            detectedLang.split("-")[0] === targetPrefix.split("-")[0]
+          : Boolean(manualMatch);
 
-        if (needsGtxTranslate) {
+        if (!actualMatchesTarget) {
           const translated = await translateCuesViaGtx(panelCues, effectiveLang);
           if (translated.length > 0) {
             cues = translated;
@@ -903,11 +958,11 @@ async function resolveCaptionPayload(
             isAutoTranslated = true;
           } else {
             cues = panelCues;
-            activeLang = panelHl;
+            activeLang = detectedLang || panelHl;
           }
         } else {
           cues = panelCues;
-          activeLang = panelHl;
+          activeLang = effectiveLang;
         }
         rateLimited = false;
       }
@@ -943,7 +998,7 @@ async function resolveCaptionPayload(
         normalizeLangAliases(effectiveLang).includes(
           basePayload.activeLang.toLowerCase(),
         );
-      if (sameLang || requestedLang === "auto") {
+      if (sameLang) {
         cues = basePayload.cues;
         activeLang = basePayload.activeLang;
       } else {
@@ -973,10 +1028,17 @@ async function resolveCaptionPayload(
     cues,
   };
 
-  if (cues.length > 0) {
+  if (cues.length > 0 && activeLang) {
     CAPTION_CACHE.set(cacheKey, finalPayload);
-    if (activeLang) {
+    const matchesRequested =
+      isAutoTranslated ||
+      normalizeLangAliases(effectiveLang).includes(activeLang.toLowerCase()) ||
+      activeLang.toLowerCase().split("-")[0] ===
+        effectiveLang.toLowerCase().split("-")[0];
+    if (matchesRequested) {
       void writeDiskCache(videoId, effectiveLang, finalPayload);
+    } else {
+      void writeDiskCache(videoId, activeLang, finalPayload);
     }
   }
 

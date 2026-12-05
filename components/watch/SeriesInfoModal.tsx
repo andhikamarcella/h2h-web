@@ -26,7 +26,10 @@ import { SERIES_VIBES, type SeriesFunMoment } from "@/lib/watch/series-vibes";
 import { HeartflixLogo } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
 import { useNetflixCaptions } from "./useNetflixCaptions";
-import { NetflixSubtitleOverlay } from "./NetflixSubtitleOverlay";
+import {
+  NetflixQuickCaptionMenu,
+  NetflixSubtitleOverlay,
+} from "./NetflixSubtitleOverlay";
 import {
   formatDurationVerbose,
   formatLastWatchedRelative,
@@ -170,10 +173,15 @@ export function SeriesInfoModal() {
     return () => window.clearInterval(poll);
   }, [previewReady, modalCaptionsEnabled, previewVideoId]);
 
+  const [modalCaptionMenuOpen, setModalCaptionMenuOpen] = useState(false);
+
   const toggleModalCaptions = () => {
-    updateSettings({
-      captionLang: modalCaptionsEnabled ? "off" : "auto",
-    });
+    setModalCaptionMenuOpen((v) => !v);
+  };
+
+  const handleModalCaptionSelect = (code: string) => {
+    updateSettings({ captionLang: code });
+    setModalCaptionMenuOpen(false);
   };
 
   const combinedMoments = useMemo<SeriesFunMoment[]>(() => {
@@ -476,24 +484,35 @@ export function SeriesInfoModal() {
 
           {/* CC & Mute Toggles inside Banner */}
           <div className="absolute right-4 bottom-5 z-30 flex items-center gap-2 sm:right-8 sm:bottom-8">
-            <button
-              type="button"
-              onClick={toggleModalCaptions}
-              className={`flex h-10 cursor-pointer items-center justify-center gap-1 rounded-full border px-2.5 text-[11px] font-bold uppercase backdrop-blur-xs touch-manipulation transition active:scale-90 ${
-                modalCaptionsEnabled
-                  ? "border-white bg-white text-black hover:bg-neutral-200"
-                  : "border-white/45 bg-black/70 text-white hover:border-white hover:bg-black"
-              }`}
-              aria-label={modalCaptionsEnabled ? "Disable preview subtitles" : "Enable preview subtitles"}
-              title="Toggle Subtitles / CC"
-            >
-              <Captions className="h-4 w-4" />
-              <span>
-                {modalCaptionsEnabled
-                  ? (modalResolvedLang || modalEffectiveLang)
-                  : "CC"}
-              </span>
-            </button>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={toggleModalCaptions}
+                className={`flex h-10 cursor-pointer items-center justify-center gap-1 rounded-full border px-2.5 text-[11px] font-bold uppercase backdrop-blur-xs touch-manipulation transition active:scale-90 ${
+                  modalCaptionsEnabled
+                    ? "border-white bg-white text-black hover:bg-neutral-200"
+                    : "border-white/45 bg-black/70 text-white hover:border-white hover:bg-black"
+                }`}
+                aria-label="Choose preview subtitle language"
+                aria-expanded={modalCaptionMenuOpen}
+                title="Subtitle Language"
+              >
+                <Captions className="h-4 w-4" />
+                <span>
+                  {modalCaptionsEnabled
+                    ? (modalResolvedLang || modalEffectiveLang)
+                    : "CC"}
+                </span>
+              </button>
+              {modalCaptionMenuOpen && (
+                <NetflixQuickCaptionMenu
+                  value={settings.captionLang || "auto"}
+                  effectiveLang={modalEffectiveLang}
+                  onSelect={handleModalCaptionSelect}
+                  className="absolute right-0 bottom-12"
+                />
+              )}
+            </div>
             <button
               type="button"
               onClick={toggleBannerMute}

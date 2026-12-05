@@ -16,6 +16,18 @@ export interface ApiCaptionTrack {
   isTranslatable: boolean;
 }
 
+export const SUBTITLE_LANG_OPTIONS: { code: string; label: string }[] = [
+  { code: "id", label: "Indonesian" },
+  { code: "en", label: "English" },
+  { code: "ko", label: "Korean (한국어)" },
+  { code: "ja", label: "Japanese (日本語)" },
+  { code: "zh", label: "Chinese (中文)" },
+  { code: "es", label: "Spanish" },
+  { code: "th", label: "Thai (ไทย)" },
+  { code: "fr", label: "French" },
+  { code: "ms", label: "Malay" },
+];
+
 interface CachedCaptionClientEntry {
   tracks: ApiCaptionTrack[];
   cues: CaptionCue[];
@@ -25,9 +37,17 @@ interface CachedCaptionClientEntry {
 
 const CLIENT_CAPTION_CACHE = new Map<string, CachedCaptionClientEntry>();
 
-export function detectBrowserCaptionPreference(): string {
-  if (typeof navigator === "undefined") return "en";
-  const lang = (navigator.language || "en").toLowerCase();
+const INDONESIA_TZ = new Set([
+  "asia/jakarta",
+  "asia/pontianak",
+  "asia/makassar",
+  "asia/ujung_pandang",
+  "asia/jayapura",
+]);
+
+function mapLocaleToCaptionCode(raw: string): string | null {
+  const lang = raw.trim().toLowerCase();
+  if (!lang || lang === "auto") return null;
   if (lang.startsWith("id") || lang.startsWith("in")) return "id";
   if (lang.startsWith("ko")) return "ko";
   if (lang.startsWith("ja")) return "ja";
@@ -35,7 +55,49 @@ export function detectBrowserCaptionPreference(): string {
   if (lang.startsWith("zh")) return "zh-Hans";
   if (lang.startsWith("es")) return "es";
   if (lang.startsWith("th")) return "th";
-  return "en";
+  if (lang.startsWith("fr")) return "fr";
+  if (lang.startsWith("ms")) return "ms";
+  if (lang.startsWith("en")) return "en";
+  return null;
+}
+
+export function detectBrowserCaptionPreference(): string {
+  if (typeof window === "undefined" || typeof navigator === "undefined") {
+    return "en";
+  }
+
+  // 1. Honor explicit language choice saved on H2H Universe if not "auto"
+  try {
+    const rawPrefs = window.localStorage.getItem("h2h-universe-prefs-v1");
+    if (rawPrefs) {
+      const parsed = JSON.parse(rawPrefs) as { language?: string };
+      const mapped = parsed?.language ? mapLocaleToCaptionCode(parsed.language) : null;
+      if (mapped) return mapped;
+    }
+  } catch {
+    // Ignore storage read errors.
+  }
+
+  // 2. Check navigator.languages (Indonesia users often have en-US first + id-ID second)
+  const locales = Array.isArray(navigator.languages) && navigator.languages.length > 0
+    ? navigator.languages
+    : [navigator.language || "en"];
+
+  for (const loc of locales) {
+    const lower = loc.toLowerCase();
+    if (lower.startsWith("id") || lower.startsWith("in")) return "id";
+  }
+
+  // 3. Check Indonesian timezone when Chrome/Windows UI is set to generic en-US
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone?.toLowerCase() ?? "";
+    if (INDONESIA_TZ.has(tz)) return "id";
+  } catch {
+    // Ignore Intl errors.
+  }
+
+  const primary = mapLocaleToCaptionCode(locales[0] || "en");
+  return primary ?? "en";
 }
 
 export function resolveEffectiveCaptionLang(
@@ -83,7 +145,14 @@ export function useNetflixCaptions({
   enabled = true,
   currentTimeSeconds,
 }: UseNetflixCaptionsOptions) {
-  const prefLang = useMemo(() => detectBrowserCaptionPreference(), []);
+  const [prefLang, setPrefLang] = useState<string>("en");
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setPrefLang(detectBrowserCaptionPreference());
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [captionLang]);
+
   const requestedLang = !enabled ? "off" : captionLang || "auto";
   const effectiveLang = useMemo(
     () => resolveEffectiveCaptionLang(requestedLang, prefLang),
@@ -120,6 +189,10 @@ export function useNetflixCaptions({
         return;
       }
       if (!isOff) {
+        // Clear previous language cues immediately so stale text doesn't stay on screen while translating
+        setCues([]);
+        setResolvedLang(null);
+        setIsAutoTranslated(false);
         setLoading(true);
         setRateLimited(false);
       }
@@ -214,9 +287,6 @@ export function useNetflixCaptions({
     return Array.from(new Set(matching.map((c) => c.text))).slice(0, 2);
   }, [isOff, enabled, cues, currentTimeSeconds]);
 
-  // Synchronize YouTube IFrame caption engine:
-  // Always suppress native YT box when Netflix Sans cues are loaded;
-  // fall back to native YT IFrame caption stream if custom server cues were rate-limited/empty.
   const syncPlayerCaptionEngine = useCallback(
     (player: YTPlayerInstance | null) => {
       if (!player) return;

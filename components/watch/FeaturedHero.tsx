@@ -32,6 +32,7 @@ import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
 import { HeartflixRibbon } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
 import { useNetflixCaptions } from "./useNetflixCaptions";
+import { NetflixQuickCaptionMenu } from "./NetflixSubtitleOverlay";
 import {
   formatDurationVerbose,
   formatLastWatchedRelative,
@@ -113,6 +114,7 @@ export function FeaturedHero() {
   const [pageSettled, setPageSettled] = useState(false);
   const [previewPlaying, setPreviewPlaying] = useState(false);
   const [heroCurrentTime, setHeroCurrentTime] = useState(0);
+  const [heroCaptionMenuOpen, setHeroCaptionMenuOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [videoHighlights, setVideoHighlights] = useState<VideoHighlightMoment[]>([]);
   const [highlightsLoading, setHighlightsLoading] = useState(false);
@@ -456,10 +458,13 @@ export function FeaturedHero() {
     return () => window.clearInterval(poll);
   }, [previewPlaying, shouldRunPreview, activeCutEpisode.videoId]);
 
+  const handleHeroCaptionSelect = (code: string) => {
+    updateSettings({ captionLang: code });
+    setHeroCaptionMenuOpen(false);
+  };
+
   const toggleHeroCaptions = () => {
-    updateSettings({
-      captionLang: heroCaptionsEnabled ? "off" : "auto",
-    });
+    setHeroCaptionMenuOpen((v) => !v);
   };
 
   const firstCutOfReel = activeReel.cuts[0];
@@ -744,19 +749,30 @@ export function FeaturedHero() {
           )}
           {previewPlaying && shouldRunPreview && (
             <>
-              <button
-                type="button"
-                onClick={toggleHeroCaptions}
-                className={`flex h-8 cursor-pointer items-center justify-center gap-1 rounded-full border px-2 text-[10px] font-bold uppercase transition active:scale-95 ${
-                  heroCaptionsEnabled
-                    ? "border-white bg-white text-black"
-                    : "border-white/40 bg-black/70 text-white"
-                }`}
-                aria-label={heroCaptionsEnabled ? "Disable hero subtitles" : "Enable hero subtitles"}
-              >
-                <Captions className="h-3.5 w-3.5" />
-                <span>{heroCaptionsEnabled ? (heroResolvedLang || heroEffectiveLang) : "CC"}</span>
-              </button>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={toggleHeroCaptions}
+                  className={`flex h-8 cursor-pointer items-center justify-center gap-1 rounded-full border px-2 text-[10px] font-bold uppercase transition active:scale-95 ${
+                    heroCaptionsEnabled
+                      ? "border-white bg-white text-black"
+                      : "border-white/40 bg-black/70 text-white"
+                  }`}
+                  aria-label="Choose hero subtitle language"
+                  aria-expanded={heroCaptionMenuOpen}
+                >
+                  <Captions className="h-3.5 w-3.5" />
+                  <span>{heroCaptionsEnabled ? (heroResolvedLang || heroEffectiveLang) : "CC"}</span>
+                </button>
+                {heroCaptionMenuOpen && (
+                  <NetflixQuickCaptionMenu
+                    value={settings.captionLang || "auto"}
+                    effectiveLang={heroEffectiveLang}
+                    onSelect={handleHeroCaptionSelect}
+                    className="absolute top-10 right-0"
+                  />
+                )}
+              </div>
               <button
                 type="button"
                 onClick={toggleHeroMute}
@@ -1035,20 +1051,31 @@ export function FeaturedHero() {
           <div className="-mr-8 hidden items-center gap-3 md:flex lg:-mr-14">
             {previewPlaying && shouldRunPreview && (
               <>
-                <button
-                  type="button"
-                  onClick={toggleHeroCaptions}
-                  className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-2.5 text-[11px] font-bold uppercase transition ${
-                    heroCaptionsEnabled
-                      ? "border-white bg-white text-black hover:bg-neutral-200"
-                      : "border-white/70 bg-black/30 text-white hover:border-white hover:bg-white/15"
-                  }`}
-                  aria-label={heroCaptionsEnabled ? "Disable hero subtitles" : "Enable hero subtitles"}
-                  title="Toggle Subtitles / CC"
-                >
-                  <Captions className="h-4 w-4" />
-                  <span>{heroCaptionsEnabled ? (heroResolvedLang || heroEffectiveLang) : "CC"}</span>
-                </button>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={toggleHeroCaptions}
+                    className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-2.5 text-[11px] font-bold uppercase transition ${
+                      heroCaptionsEnabled
+                        ? "border-white bg-white text-black hover:bg-neutral-200"
+                        : "border-white/70 bg-black/30 text-white hover:border-white hover:bg-white/15"
+                    }`}
+                    aria-label="Choose hero subtitle language"
+                    aria-expanded={heroCaptionMenuOpen}
+                    title="Subtitle Language"
+                  >
+                    <Captions className="h-4 w-4" />
+                    <span>{heroCaptionsEnabled ? (heroResolvedLang || heroEffectiveLang) : "CC"}</span>
+                  </button>
+                  {heroCaptionMenuOpen && (
+                    <NetflixQuickCaptionMenu
+                      value={settings.captionLang || "auto"}
+                      effectiveLang={heroEffectiveLang}
+                      onSelect={handleHeroCaptionSelect}
+                      className="absolute right-0 bottom-11"
+                    />
+                  )}
+                </div>
                 <button
                   type="button"
                   onClick={toggleHeroMute}
