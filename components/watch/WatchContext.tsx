@@ -150,7 +150,7 @@ const DEFAULT_SETTINGS: WatchSettings = {
   autoplayNext: true,
   hoverPreview: true,
   heroPreview: true,
-  captionLang: "off",
+  captionLang: "auto",
   preferredQuality: "auto",
 };
 

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
+  Captions,
   Play,
   Info,
   Plus,
@@ -30,6 +31,7 @@ import {
 import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
 import { HeartflixRibbon } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
+import { useNetflixCaptions } from "./useNetflixCaptions";
 import {
   formatDurationVerbose,
   formatLastWatchedRelative,
@@ -87,6 +89,7 @@ export function FeaturedHero() {
     continueWatching,
     getProgressForVideo,
     settings,
+    updateSettings,
     activePreviewId,
     profileSelected,
     showProfilePicker,
@@ -109,6 +112,7 @@ export function FeaturedHero() {
   const [dragOffset, setDragOffset] = useState(0);
   const [pageSettled, setPageSettled] = useState(false);
   const [previewPlaying, setPreviewPlaying] = useState(false);
+  const [heroCurrentTime, setHeroCurrentTime] = useState(0);
   const [isMuted, setIsMuted] = useState(true);
   const [videoHighlights, setVideoHighlights] = useState<VideoHighlightMoment[]>([]);
   const [highlightsLoading, setHighlightsLoading] = useState(false);
@@ -416,6 +420,48 @@ export function FeaturedHero() {
     }, 160);
   };
 
+  const heroCaptionsEnabled = hydrated && settings.captionLang !== "off";
+  const {
+    activeLines: heroCaptionLines,
+    resolvedLang: heroResolvedLang,
+    effectiveLang: heroEffectiveLang,
+    syncPlayerCaptionEngine: syncHeroCaptions,
+  } = useNetflixCaptions({
+    videoId: activeCutEpisode.videoId,
+    captionLang: settings.captionLang || "auto",
+    enabled: hydrated && shouldBootPlayer && Boolean(activeCutEpisode.videoId),
+    currentTimeSeconds: heroCurrentTime,
+  });
+
+  const syncHeroCaptionsRef = useRef(syncHeroCaptions);
+  useEffect(() => {
+    syncHeroCaptionsRef.current = syncHeroCaptions;
+    if (previewPlaying && ytPlayerRef.current) {
+      syncHeroCaptions(ytPlayerRef.current);
+    }
+  }, [previewPlaying, syncHeroCaptions]);
+
+  useEffect(() => {
+    if (!previewPlaying || !shouldRunPreview) return;
+    const poll = window.setInterval(() => {
+      const player = ytPlayerRef.current;
+      if (!player) return;
+      try {
+        const cur = player.getCurrentTime?.() ?? 0;
+        setHeroCurrentTime(cur);
+      } catch {
+        // Ignore timing poll errors.
+      }
+    }, 180);
+    return () => window.clearInterval(poll);
+  }, [previewPlaying, shouldRunPreview, activeCutEpisode.videoId]);
+
+  const toggleHeroCaptions = () => {
+    updateSettings({
+      captionLang: heroCaptionsEnabled ? "off" : "auto",
+    });
+  };
+
   const firstCutOfReel = activeReel.cuts[0];
   useEffect(() => {
     if (!shouldBootPlayer || !firstCutOfReel) {
@@ -464,6 +510,7 @@ export function FeaturedHero() {
             modestbranding: 1,
             start: firstCutOfReel.startSeconds,
             enablejsapi: 1,
+            cc_load_policy: 0,
             origin,
           },
           events: {
@@ -486,10 +533,15 @@ export function FeaturedHero() {
                 const chosen = cached[0];
                 evt.target.seekTo(Math.max(2, chosen.startSeconds - 3), true);
               }
+              syncHeroCaptionsRef.current(evt.target);
               evt.target.playVideo();
+            },
+            onApiChange: (evt) => {
+              syncHeroCaptionsRef.current(evt.target);
             },
             onStateChange: (evt) => {
               if (evt.data === 1) {
+                syncHeroCaptionsRef.current(evt.target);
                 window.setTimeout(() => {
                   if (!cancelled) {
                     setCutTransitioning(false);
@@ -691,20 +743,60 @@ export function FeaturedHero() {
             </button>
           )}
           {previewPlaying && shouldRunPreview && (
-            <button
-              type="button"
-              onClick={toggleHeroMute}
-              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-black/70 text-white transition active:scale-95"
-              aria-label={isMuted ? "Unmute hero preview" : "Mute hero preview"}
-            >
-              {isMuted ? (
-                <VolumeX className="h-3.5 w-3.5" />
-              ) : (
-                <Volume2 className="h-3.5 w-3.5" />
-              )}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={toggleHeroCaptions}
+                className={`flex h-8 cursor-pointer items-center justify-center gap-1 rounded-full border px-2 text-[10px] font-bold uppercase transition active:scale-95 ${
+                  heroCaptionsEnabled
+                    ? "border-white bg-white text-black"
+                    : "border-white/40 bg-black/70 text-white"
+                }`}
+                aria-label={heroCaptionsEnabled ? "Disable hero subtitles" : "Enable hero subtitles"}
+              >
+                <Captions className="h-3.5 w-3.5" />
+                <span>{heroCaptionsEnabled ? (heroResolvedLang || heroEffectiveLang) : "CC"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={toggleHeroMute}
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-black/70 text-white transition active:scale-95"
+                aria-label={isMuted ? "Unmute hero preview" : "Mute hero preview"}
+              >
+                {isMuted ? (
+                  <VolumeX className="h-3.5 w-3.5" />
+                ) : (
+                  <Volume2 className="h-3.5 w-3.5" />
+                )}
+              </button>
+            </>
           )}
         </div>
+
+        {/* Hero Preview Netflix Sans Subtitle Overlay */}
+        {previewPlaying && shouldRunPreview && heroCaptionsEnabled && heroCaptionLines.length > 0 && (
+          <div
+            className="pointer-events-none absolute inset-x-4 bottom-48 z-[25] flex flex-col items-center text-center md:inset-x-auto md:right-14 md:bottom-28 md:max-w-xl md:items-end md:text-right"
+            style={{
+              fontFamily:
+                'var(--font-netflix-sans), "Netflix Sans", "Helvetica Neue", Helvetica, Arial, sans-serif',
+            }}
+            aria-live="polite"
+          >
+            {heroCaptionLines.map((lineText, idx) => (
+              <p
+                key={`${idx}-${lineText.slice(0, 20)}`}
+                className="whitespace-pre-line text-sm font-semibold leading-snug text-white sm:text-base lg:text-lg"
+                style={{
+                  textShadow:
+                    "0 2px 5px rgba(0,0,0,0.98), 0 0 14px rgba(0,0,0,0.95), -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000",
+                }}
+              >
+                {lineText}
+              </p>
+            ))}
+          </div>
+        )}
 
         {/* Mobile Subtle Edge Prev/Next Tap Arrows */}
         <button
@@ -939,22 +1031,38 @@ export function FeaturedHero() {
             </div>
           </div>
 
-          {/* Right Edge Authentic Netflix Mute Button + Flush Maturity Rating Bar */}
+          {/* Right Edge Authentic Netflix CC + Mute Buttons + Flush Maturity Rating Bar */}
           <div className="-mr-8 hidden items-center gap-3 md:flex lg:-mr-14">
             {previewPlaying && shouldRunPreview && (
-              <button
-                type="button"
-                onClick={toggleHeroMute}
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/70 bg-black/30 text-white transition hover:border-white hover:bg-white/15"
-                aria-label={isMuted ? "Unmute hero preview" : "Mute hero preview"}
-                title={isMuted ? "Unmute preview" : "Mute preview"}
-              >
-                {isMuted ? (
-                  <VolumeX className="h-4 w-4" />
-                ) : (
-                  <Volume2 className="h-4 w-4" />
-                )}
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={toggleHeroCaptions}
+                  className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-2.5 text-[11px] font-bold uppercase transition ${
+                    heroCaptionsEnabled
+                      ? "border-white bg-white text-black hover:bg-neutral-200"
+                      : "border-white/70 bg-black/30 text-white hover:border-white hover:bg-white/15"
+                  }`}
+                  aria-label={heroCaptionsEnabled ? "Disable hero subtitles" : "Enable hero subtitles"}
+                  title="Toggle Subtitles / CC"
+                >
+                  <Captions className="h-4 w-4" />
+                  <span>{heroCaptionsEnabled ? (heroResolvedLang || heroEffectiveLang) : "CC"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleHeroMute}
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/70 bg-black/30 text-white transition hover:border-white hover:bg-white/15"
+                  aria-label={isMuted ? "Unmute hero preview" : "Mute hero preview"}
+                  title={isMuted ? "Unmute preview" : "Mute preview"}
+                >
+                  {isMuted ? (
+                    <VolumeX className="h-4 w-4" />
+                  ) : (
+                    <Volume2 className="h-4 w-4" />
+                  )}
+                </button>
+              </>
             )}
             <span className="border-l-[3px] border-[#dcdcdc] bg-[#333333]/65 py-1.5 pr-10 pl-3.5 text-xs font-medium tracking-wider text-white uppercase">
               {featuredSeries.maturityRating}

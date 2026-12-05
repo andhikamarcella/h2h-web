@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
+  Captions,
   Check,
   ChevronDown,
   ChevronUp,
@@ -29,6 +30,7 @@ import {
 } from "@/lib/watch/yt-api";
 import { HeartflixLogo } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
+import { useNetflixCaptions } from "./useNetflixCaptions";
 
 function cleanShortHeadline(title: string): { headline: string; tags: string[] } {
   const tags = title.match(/#[\w가-힣]+/g) ?? [];
@@ -62,6 +64,9 @@ export function NetflixShortsPlayer() {
     isInMyList,
     toggleMyList,
     openCastModal,
+    settings,
+    updateSettings,
+    hydrated,
   } = useWatch();
 
   const [shuffleMode, setShuffleMode] = useState(false);
@@ -70,6 +75,7 @@ export function NetflixShortsPlayer() {
   const [paused, setPaused] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const [progressPct, setProgressPct] = useState(0);
+  const [shortCurrentTime, setShortCurrentTime] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const router = useRouter();
@@ -158,6 +164,33 @@ export function NetflixShortsPlayer() {
     return () => container.removeEventListener("scroll", handleScroll);
   }, [orderedShorts.length, safeIndex]);
 
+  const captionsEnabled = hydrated && settings.captionLang !== "off";
+  const {
+    activeLines: activeShortCaptionLines,
+    resolvedLang: resolvedShortCaptionLang,
+    effectiveLang: effectiveShortCaptionLang,
+    syncPlayerCaptionEngine: syncShortCaptions,
+  } = useNetflixCaptions({
+    videoId: activeShort?.videoId,
+    captionLang: settings.captionLang || "auto",
+    enabled: hydrated && !drawerOpen && Boolean(activeShort?.videoId),
+    currentTimeSeconds: shortCurrentTime,
+  });
+
+  const syncShortCaptionsRef = useRef(syncShortCaptions);
+  useEffect(() => {
+    syncShortCaptionsRef.current = syncShortCaptions;
+    if (videoReady && ytRef.current) {
+      syncShortCaptions(ytRef.current);
+    }
+  }, [videoReady, syncShortCaptions]);
+
+  const toggleShortCaptions = useCallback(() => {
+    updateSettings({
+      captionLang: captionsEnabled ? "off" : "auto",
+    });
+  }, [captionsEnabled, updateSettings]);
+
   // Mount clean zero-HUD YouTube player only for currently active Short (unmounted while archive drawer is open)
   useEffect(() => {
     if (!activeShort || drawerOpen) return;
@@ -169,6 +202,7 @@ export function NetflixShortsPlayer() {
       setVideoReady(false);
       setPaused(false);
       setProgressPct(0);
+      setShortCurrentTime(0);
     }, 0);
 
     const node = document.createElement("div");
@@ -194,6 +228,7 @@ export function NetflixShortsPlayer() {
             fs: 0,
             modestbranding: 1,
             enablejsapi: 1,
+            cc_load_policy: 0,
             origin,
           },
           events: {
@@ -215,11 +250,16 @@ export function NetflixShortsPlayer() {
                   setMuted(true);
                 }
               }
+              syncShortCaptionsRef.current(evt.target);
               evt.target.playVideo();
+            },
+            onApiChange: (evt) => {
+              syncShortCaptionsRef.current(evt.target);
             },
             onStateChange: (evt) => {
               if (evt.data === 1) {
                 setPaused(false);
+                syncShortCaptionsRef.current(evt.target);
                 window.setTimeout(() => {
                   if (!cancelled) setVideoReady(true);
                 }, 320);
@@ -264,7 +304,7 @@ export function NetflixShortsPlayer() {
     };
   }, [activeShort, drawerOpen, safeIndex, orderedShorts.length, scrollToIndex]);
 
-  // Smooth thin Netflix progress tracker for active Short
+  // Smooth thin Netflix progress tracker + subtitle clock for active Short
   useEffect(() => {
     const interval = window.setInterval(() => {
       const player = ytRef.current;
@@ -272,13 +312,14 @@ export function NetflixShortsPlayer() {
       try {
         const cur = player.getCurrentTime?.() ?? 0;
         const dur = player.getDuration?.() ?? 0;
+        setShortCurrentTime(cur);
         if (dur > 0) {
           setProgressPct(Math.min(100, Math.max(0, (cur / dur) * 100)));
         }
       } catch {
         // Ignore polling errors.
       }
-    }, 200);
+    }, 150);
     return () => window.clearInterval(interval);
   }, [activeShort?.videoId]);
 
@@ -652,6 +693,29 @@ export function NetflixShortsPlayer() {
                     </span>
                   </button>
 
+                  <button
+                    type="button"
+                    onClick={toggleShortCaptions}
+                    className="flex flex-col items-center gap-1"
+                    aria-label={captionsEnabled ? "Disable Subtitles" : "Enable Subtitles"}
+                    title="Toggle Netflix Sans Subtitles"
+                  >
+                    <span
+                      className={`flex h-11 w-11 items-center justify-center rounded-full border transition active:scale-90 ${
+                        captionsEnabled
+                          ? "border-white bg-white text-black"
+                          : "border-white/30 bg-black/70 text-white hover:bg-black/90"
+                      }`}
+                    >
+                      <Captions className="h-5 w-5" />
+                    </span>
+                    <span className="text-[10px] font-semibold uppercase text-neutral-200">
+                      {captionsEnabled
+                        ? (resolvedShortCaptionLang || effectiveShortCaptionLang)
+                        : "CC Off"}
+                    </span>
+                  </button>
+
                   <a
                     href={short.youtubeUrl}
                     target="_blank"
@@ -667,6 +731,31 @@ export function NetflixShortsPlayer() {
                     </span>
                   </a>
                 </div>
+
+                {/* Shorts Netflix Sans Subtitle Overlay */}
+                {isActive && captionsEnabled && activeShortCaptionLines.length > 0 && (
+                  <div
+                    className="pointer-events-none absolute right-18 bottom-38 left-4 z-[25] flex flex-col items-center text-center"
+                    style={{
+                      fontFamily:
+                        'var(--font-netflix-sans), "Netflix Sans", "Helvetica Neue", Helvetica, Arial, sans-serif',
+                    }}
+                    aria-live="polite"
+                  >
+                    {activeShortCaptionLines.map((lineText, lineIdx) => (
+                      <p
+                        key={`${lineIdx}-${lineText.slice(0, 20)}`}
+                        className="max-w-full whitespace-pre-line rounded px-2 py-0.5 text-sm font-semibold leading-snug text-white sm:text-base"
+                        style={{
+                          textShadow:
+                            "0 2px 5px rgba(0,0,0,0.98), 0 0 14px rgba(0,0,0,0.95), -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000",
+                        }}
+                      >
+                        {lineText}
+                      </p>
+                    ))}
+                  </div>
+                )}
 
                 {/* Bottom-Left Netflix Title, Metadata & Member Cast Pills */}
                 <div className="pointer-events-auto absolute right-18 bottom-6 left-4 z-30 space-y-2">
