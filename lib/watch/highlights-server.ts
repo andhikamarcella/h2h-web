@@ -101,30 +101,36 @@ function parseCommentsFromMutations(
     const likesCount = parseCompactCount(likesStr);
     const author = entity?.author?.displayName?.trim();
 
-    // Extract timestamped line or first timestamp from comment
-    const lines = fullText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-    const tsLine =
-      lines.find((l) => /\b\d{1,2}:\d{2}(?::\d{2})?\b/.test(l)) ?? fullText;
-    const tsMatch = tsLine.match(/\b(\d{1,2}:\d{2}(?::\d{2})?)\b/);
-    if (!tsMatch) continue;
+    // Extract ALL timestamped lines within a comment so multi-timestamp fan comments yield every moment
+    const lines = fullText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    let pickedFromComment = 0;
+    for (const line of lines) {
+      const tsMatch = line.match(/\b(\d{1,2}:\d{2}(?::\d{2})?)\b/);
+      if (!tsMatch) continue;
 
-    const sec = parseTimestampToSeconds(tsMatch[1]);
-    if (sec === null || sec < 4 || sec > 7200) continue;
+      const sec = parseTimestampToSeconds(tsMatch[1]);
+      if (sec === null || sec < 4 || sec > 7200) continue;
 
-    const cleanedQuote = tsLine.replace(/\s+/g, " ").trim();
-    const displayQuote =
-      cleanedQuote.length > 120
-        ? `${cleanedQuote.slice(0, 118).trim()}…`
-        : cleanedQuote;
+      const cleanedQuote = line.replace(/\s+/g, " ").trim();
+      const displayQuote =
+        cleanedQuote.length > 120
+          ? `${cleanedQuote.slice(0, 118).trim()}…`
+          : cleanedQuote;
 
-    results.push({
-      startSeconds: sec,
-      timestampLabel: formatSecondsTimestamp(sec),
-      quote: displayQuote,
-      author,
-      likesCount,
-      source: "comment",
-    });
+      results.push({
+        startSeconds: sec,
+        timestampLabel: formatSecondsTimestamp(sec),
+        quote: displayQuote,
+        author,
+        likesCount,
+        source: "comment",
+      });
+      pickedFromComment += 1;
+      if (pickedFromComment >= 8) break;
+    }
   }
 
   return results;
@@ -175,8 +181,8 @@ export async function getRealVideoHighlights(
       let token: string | undefined = commentTokMatch[1];
       let page = 0;
 
-      // Inspect up to 2 top-comment pages if needed to gather timestamp highlights
-      while (token && page < 2) {
+      // Inspect up to 4 top-comment pages to gather rich timestamp highlights
+      while (token && page < 4) {
         try {
           const cRes = await fetch(
             `https://www.youtube.com/youtubei/v1/next?key=${encodeURIComponent(apiKey)}`,
@@ -205,7 +211,7 @@ export async function getRealVideoHighlights(
           };
           const muts = cJson?.frameworkUpdates?.entityBatchUpdate?.mutations ?? [];
           commentMoments.push(...parseCommentsFromMutations(muts));
-          if (commentMoments.length >= 4) break;
+          if (commentMoments.length >= 28) break;
           token = extractNextCommentToken(cJson);
           page += 1;
         } catch {
@@ -214,33 +220,25 @@ export async function getRealVideoHighlights(
       }
     }
 
-    // Score by likes + exciting reaction words, deduplicate moments within 18s
+    // Score by likes + exciting reaction words, deduplicate moments within 12s
     const scored = [...commentMoments, ...chapters].sort((a, b) => {
       if (a.source !== b.source) return a.source === "comment" ? -1 : 1;
-      const excitingA =
-        /(ㅋ|ㅎ|lmao|lol|funny|cute|hilarious|chaos|best|legend|iconic|lucu|ngakak|😭|😂|🤣)/i.test(
-          a.quote,
-        )
-          ? 25
-          : 0;
-      const excitingB =
-        /(ㅋ|ㅎ|lmao|lol|funny|cute|hilarious|chaos|best|legend|iconic|lucu|ngakak|😭|😂|🤣)/i.test(
-          b.quote,
-        )
-          ? 25
-          : 0;
+      const excitingRe =
+        /(ㅋ|ㅎ|귀여|웃겨|레전드|미쳤|lmao|lol|haha|wkwk|ngakak|lucu|gemes|funny|cute|hilarious|chaos|best|legend|iconic|fav|replay|😭|😂|🤣|🔥|💀|❤️)/i;
+      const excitingA = excitingRe.test(a.quote) ? 35 : 0;
+      const excitingB = excitingRe.test(b.quote) ? 35 : 0;
       return b.likesCount + excitingB - (a.likesCount + excitingA);
     });
 
     const unique: VideoHighlightMoment[] = [];
     for (const item of scored) {
       const tooClose = unique.some(
-        (existing) => Math.abs(existing.startSeconds - item.startSeconds) < 18,
+        (existing) => Math.abs(existing.startSeconds - item.startSeconds) < 12,
       );
       if (!tooClose) {
         unique.push(item);
       }
-      if (unique.length >= 10) break;
+      if (unique.length >= 24) break;
     }
 
     return unique;

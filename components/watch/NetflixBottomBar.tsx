@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Flame, Home, Laugh } from "lucide-react";
-import { WATCH_CAST_MEMBERS } from "@/lib/watch/cast";
 import { useWatch } from "./WatchContext";
 
 const TABS = [
@@ -15,7 +14,7 @@ const TABS = [
 
 export function NetflixBottomBar() {
   const pathname = usePathname();
-  const { myList, activeProfileId } = useWatch();
+  const { myList, activeProfileId, getProfileDisplay } = useWatch();
 
   if (
     pathname.startsWith("/watch/player/") ||
@@ -24,7 +23,7 @@ export function NetflixBottomBar() {
     return null;
   }
 
-  const activeMember = WATCH_CAST_MEMBERS.find((m) => m.id === activeProfileId);
+  const activeProfile = getProfileDisplay(activeProfileId);
   const isMyHeartflixActive = pathname === "/watch/my-list";
 
   return (
@@ -85,10 +84,10 @@ export function NetflixBottomBar() {
                   : "opacity-75"
               }`}
             >
-              {activeMember ? (
+              {activeProfile.avatarUrl ? (
                 <img
-                  src={activeMember.fandomPortraitUrl}
-                  alt={activeMember.name}
+                  src={activeProfile.avatarUrl}
+                  alt={activeProfile.name}
                   referrerPolicy="no-referrer"
                   draggable={false}
                   className="pointer-events-none h-full w-full object-cover object-top select-none"

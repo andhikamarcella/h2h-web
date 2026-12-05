@@ -65,6 +65,15 @@ function recordPlayedCutId(videoId: string): void {
   }
 }
 
+function pickRandomOtherIndex(length: number, currentIndex: number): number {
+  if (length <= 1) return 0;
+  const candidates: number[] = [];
+  for (let i = 0; i < length; i++) {
+    if (i !== currentIndex) candidates.push(i);
+  }
+  return candidates[Math.floor(Math.random() * candidates.length)] ?? 0;
+}
+
 export function FeaturedHero() {
   const {
     series,
@@ -254,7 +263,7 @@ export function FeaturedHero() {
       if (cancelled) return;
       setVideoHighlights(moments);
       if (moments.length > 0) {
-        const pick = Math.floor(Math.random() * Math.min(4, moments.length));
+        const pick = Math.floor(Math.random() * moments.length);
         setHighlightIndex(pick);
         const chosen = moments[pick];
         const targetSec = Math.max(2, chosen.startSeconds - 3);
@@ -307,8 +316,11 @@ export function FeaturedHero() {
   }, [activeCut?.videoId, shouldBootPlayer]);
 
   const jumpToNextHighlight = () => {
-    if (videoHighlights.length === 0) return;
-    const nextIdx = (highlightIndex + 1) % videoHighlights.length;
+    if (videoHighlights.length === 0) {
+      handleShuffleNow();
+      return;
+    }
+    const nextIdx = pickRandomOtherIndex(videoHighlights.length, highlightIndex);
     setHighlightIndex(nextIdx);
     const chosen = videoHighlights[nextIdx];
     const player = ytPlayerRef.current;
@@ -646,9 +658,9 @@ export function FeaturedHero() {
           }`}
         />
 
-        {/* True 16:9 trailer cut player (auto desktop; tap-to-preview on mobile; auto-unmounts when scrolled away) */}
+        {/* True 16:9 trailer cut player (0.1s crisp mask transition; auto desktop & mobile; auto-unmounts when scrolled away) */}
         <div
-          className={`pointer-events-none absolute inset-0 z-0 flex items-center justify-center overflow-hidden transition-opacity duration-500 ${
+          className={`pointer-events-none absolute inset-0 z-0 flex items-center justify-center overflow-hidden transition-opacity duration-100 ${
             previewPlaying && shouldRunPreview && !cutTransitioning
               ? "opacity-100"
               : "opacity-0"
@@ -783,11 +795,12 @@ export function FeaturedHero() {
                   <button
                     type="button"
                     onClick={jumpToNextHighlight}
-                    className="hidden shrink-0 cursor-pointer items-center gap-1 rounded-xs bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-white transition hover:bg-white/25 sm:inline-flex"
-                    aria-label="Skip to next fan highlight"
+                    className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xs bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-white transition hover:bg-[#e50914]"
+                    aria-label="Jump to random fan moment"
                   >
-                    <SkipForward className="h-2.5 w-2.5" />
-                    Next Moment
+                    <Shuffle className="h-2.5 w-2.5" />
+                    <span className="hidden sm:inline">Random Moment</span>
+                    <span className="sm:hidden">Random</span>
                   </button>
                 )}
               </div>

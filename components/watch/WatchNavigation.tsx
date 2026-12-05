@@ -43,6 +43,7 @@ export function WatchNavigation() {
     setShowProfilePicker,
     activeProfileId,
     selectProfile,
+    getProfileDisplay,
     settings,
     updateSettings,
     myList,
@@ -81,8 +82,10 @@ export function WatchNavigation() {
     return null;
   }
 
-  const activeMember = WATCH_CAST_MEMBERS.find((m) => m.id === activeProfileId);
-  const mobileTitle = activeMember ? `For ${activeMember.name}` : "For S2U";
+  const activeProfile = getProfileDisplay(activeProfileId);
+  const mobileTitle = activeProfileId === "s2u" && !activeProfile.isCustomAvatar
+    ? "For S2U"
+    : `For ${activeProfile.name}`;
 
   const isLinkActive = (href: string, exact: boolean) => {
     if (exact) return pathname === href;
@@ -192,10 +195,10 @@ export function WatchNavigation() {
               aria-label="Profile and app settings"
             >
               <div className="relative h-7 w-7 overflow-hidden rounded-[4px] bg-gradient-to-br from-[#e50914] to-[#831010] sm:h-8 sm:w-8">
-                {activeMember ? (
+                {activeProfile.avatarUrl ? (
                   <img
-                    src={activeMember.fandomPortraitUrl}
-                    alt={activeMember.name}
+                    src={activeProfile.avatarUrl}
+                    alt={activeProfile.name}
                     referrerPolicy="no-referrer"
                     className="h-full w-full object-cover object-top"
                   />
@@ -220,32 +223,48 @@ export function WatchNavigation() {
                     Switch Profile
                   </p>
                   <span className="text-[11px] font-semibold text-white">
-                    {activeMember ? activeMember.name : "S2U Guest"}
+                    {activeProfile.name}
                   </span>
                 </div>
 
                 {/* Member Profile Grid */}
                 <div className="grid grid-cols-3 gap-1.5 pb-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      selectProfile("s2u");
-                      setProfileMenuOpen(false);
-                    }}
-                    className={`flex cursor-pointer flex-col items-center gap-1 rounded-[4px] p-1.5 text-[10px] transition ${
-                      activeProfileId === "s2u"
-                        ? "bg-white/15 text-white ring-1 ring-white/50"
-                        : "text-neutral-400 hover:bg-white/10 hover:text-white"
-                    }`}
-                  >
-                    <div className="flex h-8 w-8 items-center justify-center rounded-[4px] bg-gradient-to-br from-[#e50914] to-[#831010] text-[10px] font-black text-white">
-                      S2U
-                    </div>
-                    <span className="truncate font-medium">Guest</span>
-                  </button>
+                  {(() => {
+                    const guestDisplay = getProfileDisplay("s2u");
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          selectProfile("s2u");
+                          setProfileMenuOpen(false);
+                        }}
+                        className={`flex cursor-pointer flex-col items-center gap-1 rounded-[4px] p-1.5 text-[10px] transition ${
+                          activeProfileId === "s2u"
+                            ? "bg-white/15 text-white ring-1 ring-white/50"
+                            : "text-neutral-400 hover:bg-white/10 hover:text-white"
+                        }`}
+                      >
+                        <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-[4px] bg-gradient-to-br from-[#e50914] to-[#831010] text-[10px] font-black text-white">
+                          {guestDisplay.avatarUrl ? (
+                            <img
+                              src={guestDisplay.avatarUrl}
+                              alt={guestDisplay.name}
+                              className="h-full w-full object-cover object-top"
+                            />
+                          ) : (
+                            "S2U"
+                          )}
+                        </div>
+                        <span className="max-w-full truncate font-medium">
+                          {guestDisplay.name === "S2U Guest" ? "Guest" : guestDisplay.name}
+                        </span>
+                      </button>
+                    );
+                  })()}
 
                   {WATCH_CAST_MEMBERS.map((m) => {
                     const selected = activeProfileId === m.id;
+                    const memberDisplay = getProfileDisplay(m.id);
                     return (
                       <button
                         key={m.id}
@@ -261,12 +280,14 @@ export function WatchNavigation() {
                         }`}
                       >
                         <div className="relative h-8 w-8 overflow-hidden rounded-[4px] bg-neutral-800">
-                          <img
-                            src={m.fandomPortraitUrl}
-                            alt={m.name}
-                            referrerPolicy="no-referrer"
-                            className="h-full w-full object-cover object-top"
-                          />
+                          {memberDisplay.avatarUrl && (
+                            <img
+                              src={memberDisplay.avatarUrl}
+                              alt={memberDisplay.name}
+                              referrerPolicy="no-referrer"
+                              className="h-full w-full object-cover object-top"
+                            />
+                          )}
                           {selected && (
                             <span className="absolute right-0 bottom-0 flex h-3.5 w-3.5 items-center justify-center rounded-tl bg-[#e50914] text-white">
                               <Check className="h-2.5 w-2.5" strokeWidth={3} />
@@ -274,7 +295,7 @@ export function WatchNavigation() {
                           )}
                         </div>
                         <span className="max-w-full truncate font-medium">
-                          {m.name}
+                          {memberDisplay.name}
                         </span>
                       </button>
                     );

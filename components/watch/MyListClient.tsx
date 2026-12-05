@@ -1,14 +1,14 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Play, Trash2, Info, RotateCcw, Users } from "lucide-react";
+import { Camera, Play, Trash2, Info, RotateCcw, Users } from "lucide-react";
 import type {
   WatchEpisode,
   WatchSeries,
   WatchShort,
 } from "@/lib/watch/catalog";
-import { WATCH_CAST_MEMBERS } from "@/lib/watch/cast";
+import { compressProfilePhotoFile } from "@/lib/watch/profile-storage";
 import { NetflixGridSkeleton } from "./NetflixSkeletons";
 import { useWatch } from "./WatchContext";
 import {
@@ -34,11 +34,14 @@ export function MyListClient() {
     getProgressForVideo,
     activeProfileId,
     setShowProfilePicker,
+    getProfileDisplay,
+    updateCustomProfile,
     hydrated,
   } = useWatch();
 
   const [activeTab, setActiveTab] = useState<ListTab>("all");
-  const activeMember = WATCH_CAST_MEMBERS.find((m) => m.id === activeProfileId);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const activeProfile = getProfileDisplay(activeProfileId);
 
   const savedSeries = useMemo(() => {
     const list: WatchSeries[] = [];
@@ -111,13 +114,19 @@ export function MyListClient() {
     <div className="mx-auto max-w-[1480px] px-4 pt-28 pb-20 sm:px-8 md:pt-24 lg:px-14">
       <div className="border-b border-white/10 pb-6">
         {/* Authentic Netflix App Profile Header Card */}
-        <div className="mb-5 flex items-center justify-between gap-2.5 rounded-xl border border-white/10 bg-[#1a1a1a] p-3.5 sm:gap-4 sm:p-5">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-white/10 bg-[#1a1a1a] p-3.5 sm:gap-4 sm:p-5">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="h-13 w-13 shrink-0 overflow-hidden rounded-[6px] bg-gradient-to-br from-[#e50914] to-[#831010] ring-1 ring-white/20 sm:h-16 sm:w-16">
-              {activeMember ? (
+            <button
+              type="button"
+              onClick={() => photoInputRef.current?.click()}
+              className="group relative h-13 w-13 shrink-0 cursor-pointer overflow-hidden rounded-[6px] bg-gradient-to-br from-[#e50914] to-[#831010] ring-1 ring-white/20 sm:h-16 sm:w-16"
+              aria-label="Change profile photo from device"
+              title="Tap to upload photo from your phone/device"
+            >
+              {activeProfile.avatarUrl ? (
                 <img
-                  src={activeMember.fandomPortraitUrl}
-                  alt={activeMember.name}
+                  src={activeProfile.avatarUrl}
+                  alt={activeProfile.name}
                   referrerPolicy="no-referrer"
                   draggable={false}
                   className="pointer-events-none h-full w-full object-cover object-top select-none"
@@ -127,13 +136,33 @@ export function MyListClient() {
                   S2U
                 </div>
               )}
-            </div>
+              <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition group-hover:opacity-100">
+                <Camera className="h-4 w-4 text-white" />
+              </span>
+            </button>
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                try {
+                  const dataUrl = await compressProfilePhotoFile(file, 320);
+                  updateCustomProfile(activeProfileId, { avatarDataUrl: dataUrl });
+                } catch {
+                  // Ignore unreadable file errors.
+                }
+              }}
+            />
             <div className="min-w-0">
               <p className="whitespace-nowrap text-[10px] font-bold tracking-[0.2em] text-[#e50914] uppercase">
                 My Heartflix
               </p>
               <h1 className="truncate text-lg font-bold tracking-tight text-white sm:text-2xl">
-                {activeMember ? activeMember.name : "S2U Guest"}
+                {activeProfile.name}
               </h1>
               <p className="truncate text-[11px] text-neutral-400 sm:text-xs">
                 {savedSeries.length + savedEpisodes.length + savedShorts.length} saved ·{" "}
@@ -142,15 +171,25 @@ export function MyListClient() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowProfilePicker(true)}
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-white/20 sm:px-3.5 sm:py-2 sm:text-xs"
-          >
-            <Users className="h-3.5 w-3.5" />
-            <span className="sm:hidden">Switch</span>
-            <span className="hidden sm:inline">Switch Profile</span>
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => photoInputRef.current?.click()}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#e50914] sm:px-3.5 sm:py-2 sm:text-xs"
+            >
+              <Camera className="h-3.5 w-3.5" />
+              <span>Photo</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowProfilePicker(true)}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-white/20 sm:px-3.5 sm:py-2 sm:text-xs"
+            >
+              <Users className="h-3.5 w-3.5" />
+              <span className="sm:hidden">Switch</span>
+              <span className="hidden sm:inline">Switch Profile</span>
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">

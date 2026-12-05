@@ -12,7 +12,9 @@ import {
   Volume2,
   VolumeX,
   Sparkles,
+  Shuffle,
 } from "lucide-react";
+import type { VideoHighlightMoment } from "@/lib/watch/highlights-server";
 import { getWatchCastMember } from "@/lib/watch/cast";
 import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
 import {
@@ -55,6 +57,9 @@ export function SeriesInfoModal() {
   const [activeMoment, setActiveMoment] = useState<SeriesFunMoment | null>(
     null,
   );
+  const [liveHighlights, setLiveHighlights] = useState<VideoHighlightMoment[]>(
+    [],
+  );
   const [muted, setMuted] = useState(true);
   const [previewReady, setPreviewReady] = useState(false);
   const [floatingBursts, setFloatingBursts] = useState<FloatingBurst[]>([]);
@@ -84,22 +89,92 @@ export function SeriesInfoModal() {
 
   const seriesVibe = series ? SERIES_VIBES[series.slug] : undefined;
 
-  // Reset selected funny moment & mute state when switching series
+  // Reset selected funny moment & mute state when switching series, and fetch live YouTube comment moments
   useEffect(() => {
     const t = window.setTimeout(() => {
       setActiveMoment(null);
+      setLiveHighlights([]);
       setMuted(true);
       setPreviewReady(false);
     }, 0);
     return () => window.clearTimeout(t);
   }, [infoModal?.seriesSlug, infoModal?.episodeVideoId]);
 
-  const previewVideoId =
-    activeMoment?.videoId ??
+  const baseMomentVideoId =
     highlightedEpisode?.videoId ??
     series?.heroVideoId ??
     series?.episodes[0]?.videoId;
+
+  useEffect(() => {
+    if (!infoModal || !baseMomentVideoId) return;
+    let cancelled = false;
+    void fetch(`/api/watch/highlights?videoId=${encodeURIComponent(baseMomentVideoId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { moments?: VideoHighlightMoment[] } | null) => {
+        if (cancelled) return;
+        const list = Array.isArray(data?.moments) ? data.moments : [];
+        setLiveHighlights(list);
+      })
+      .catch(() => {
+        // Ignore live highlight error.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [infoModal, baseMomentVideoId]);
+
+  const previewVideoId =
+    activeMoment?.videoId ?? baseMomentVideoId;
   const previewStartSeconds = activeMoment?.startSeconds ?? 22;
+
+  const combinedMoments = useMemo<SeriesFunMoment[]>(() => {
+    const curated = seriesVibe?.funMoments ?? [];
+    const targetVid = baseMomentVideoId ?? "";
+    const commentClips: SeriesFunMoment[] = liveHighlights
+      .slice(0, 14)
+      .map((hl) => ({
+        videoId: targetVid,
+        startSeconds: Math.max(2, hl.startSeconds - 2),
+        emoji: hl.source === "comment" ? "💬" : "⏱️",
+        label: `${hl.timestampLabel}`,
+        quips: hl.quote,
+      }));
+    return [...curated, ...commentClips];
+  }, [seriesVibe, baseMomentVideoId, liveHighlights]);
+
+  const pickRandomMoment = () => {
+    if (!series) return;
+    const pool = combinedMoments;
+    if (pool.length > 0 && (liveHighlights.length > 0 || Math.random() < 0.7)) {
+      const candidates = pool.filter(
+        (m) =>
+          !activeMoment ||
+          m.videoId !== activeMoment.videoId ||
+          m.startSeconds !== activeMoment.startSeconds,
+      );
+      const chosen =
+        (candidates.length > 0 ? candidates : pool)[
+          Math.floor(Math.random() * (candidates.length > 0 ? candidates.length : pool.length))
+        ];
+      if (chosen) {
+        setActiveMoment(chosen);
+        return;
+      }
+    }
+    // Fallback / surprise jump to a random episode in this series at a randomized scene
+    const eps = series.episodes;
+    if (eps.length > 0) {
+      const ep = eps[Math.floor(Math.random() * eps.length)];
+      const randSec = Math.max(15, Math.floor(Math.random() * Math.max(45, Math.min(ep.durationSeconds * 0.65, 900))));
+      setActiveMoment({
+        videoId: ep.videoId,
+        startSeconds: randSec,
+        emoji: "🎲",
+        label: `${ep.episodeNumber !== undefined ? `EP.${ep.episodeNumber}` : "Clip"} @ ${formatSecondsClock(randSec)}`,
+        quips: ep.title,
+      });
+    }
+  };
 
   // Live auto-playing muted preview inside the Series Preview Modal banner
   useEffect(() => {
@@ -420,22 +495,34 @@ export function SeriesInfoModal() {
           </div>
         </div>
 
-        {/* Fun Preview Clips + Cute Reactions Strip */}
-        {seriesVibe && (
+        {/* Fun Preview Clips + Live YouTube Comment Timestamps + Random Pick */}
+        {(seriesVibe || combinedMoments.length > 0) && (
           <div className="border-b border-white/10 bg-[#141414]/80 px-4 py-3.5 sm:px-10">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-bold tracking-wider text-[#e50914] uppercase">
-                  Preview Clips · Tap to Switch Moment
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-[11px] font-bold tracking-wider text-[#e50914] uppercase">
+                    Preview Clips &amp; Fan Moments ({combinedMoments.length})
+                  </p>
+                  <button
+                    type="button"
+                    onClick={pickRandomMoment}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold text-white transition hover:bg-[#e50914] active:scale-95"
+                    aria-label="Pick a random moment or episode timestamp"
+                  >
+                    <Shuffle className="h-2.5 w-2.5" />
+                    Random Moment
+                  </button>
+                </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
-                  {seriesVibe.funMoments.map((moment) => {
+                  {combinedMoments.map((moment, idx) => {
                     const isActive =
                       activeMoment?.videoId === moment.videoId &&
-                      activeMoment?.label === moment.label;
+                      activeMoment?.label === moment.label &&
+                      activeMoment?.startSeconds === moment.startSeconds;
                     return (
                       <button
-                        key={`${moment.videoId}-${moment.label}`}
+                        key={`${moment.videoId}-${moment.startSeconds}-${idx}`}
                         type="button"
                         onClick={() => setActiveMoment(moment)}
                         className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold touch-manipulation transition active:scale-95 ${
@@ -454,14 +541,15 @@ export function SeriesInfoModal() {
                   <p className="mt-1.5 text-xs text-neutral-300">
                     {activeMoment.emoji} {activeMoment.quips}
                   </p>
-                ) : (
+                ) : seriesVibe ? (
                   <p className="mt-1.5 text-xs italic text-neutral-400">
                     “{seriesVibe.funnyHook}”
                   </p>
-                )}
+                ) : null}
               </div>
 
               {/* Cute Tap Reactions */}
+              {seriesVibe && (
               <div className="flex shrink-0 items-center gap-1.5 self-start sm:self-center">
                 {seriesVibe.cuteReactions.map((rx) => (
                   <button
@@ -476,6 +564,7 @@ export function SeriesInfoModal() {
                   </button>
                 ))}
               </div>
+              )}
             </div>
           </div>
         )}

@@ -217,7 +217,11 @@ export function NetflixPlayer({
   const [mobileCssLandscape, setMobileCssLandscape] = useState(false);
   const [isMobileUI, setIsMobileUI] = useState(false);
   const [seekFeedback, setSeekFeedback] = useState<"rew" | "fwd" | null>(null);
+  const [seekStepSeconds, setSeekStepSeconds] = useState<10 | 15>(10);
+  const [isBuffering, setIsBuffering] = useState(false);
+  const [transientMask, setTransientMask] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
+  const transientMaskTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
@@ -226,6 +230,9 @@ export function NetflixPlayer({
       }
       if (hideTimerRef.current !== null) {
         window.clearTimeout(hideTimerRef.current);
+      }
+      if (transientMaskTimerRef.current !== null) {
+        window.clearTimeout(transientMaskTimerRef.current);
       }
     };
   }, []);
@@ -304,39 +311,30 @@ export function NetflixPlayer({
             ? "720p"
             : "HD";
 
-  const applyFallbackYtCaption = useCallback(
-    (player: YTPlayerInstance, langCode: string, sz: "small" | "medium" | "large") => {
-      try {
-        const existingList = player.getOption?.("captions", "tracklist");
-        if (!Array.isArray(existingList) || existingList.length === 0) {
-          player.loadModule?.("captions");
-        }
-        const rawTracks = player.getOption?.("captions", "tracklist");
-        let resolvedCode = langCode;
-        if (Array.isArray(rawTracks)) {
-          const tracks = rawTracks as YTCaptionTrack[];
-          if (langCode === "zh") {
-            const matchZh = tracks.find((t) =>
-              t.languageCode?.toLowerCase().startsWith("zh"),
-            );
-            if (matchZh?.languageCode) resolvedCode = matchZh.languageCode;
-          }
-        }
-        player.setOption?.("captions", "track", { languageCode: resolvedCode });
-        const fontSizeNum = sz === "small" ? -1 : sz === "large" ? 2 : 0;
-        player.setOption?.("captions", "fontSize", fontSizeNum);
-      } catch {
-        // Ignore fallback timing errors before captions module finishes mounting.
-      }
-    },
-    [],
-  );
+  const triggerTransientMask = useCallback((maxMs = 450) => {
+    setTransientMask(true);
+    if (transientMaskTimerRef.current !== null) {
+      window.clearTimeout(transientMaskTimerRef.current);
+    }
+    transientMaskTimerRef.current = window.setTimeout(() => {
+      setTransientMask(false);
+    }, maxMs);
+  }, []);
 
-  // Fetch real YouTube subtitles & available tracks from /api/watch/captions so captions render in Netflix Sans.
+  const suppressYtBuiltinCaptions = useCallback((player: YTPlayerInstance | null) => {
+    if (!player) return;
+    try {
+      player.setOption?.("captions", "track", {});
+      player.unloadModule?.("captions");
+    } catch {
+      // Ignore caption module suppression errors before mount completes.
+    }
+  }, []);
+
+  // Fetch real YouTube subtitles & auto-translations from /api/watch/captions; always render in Netflix Sans (NEVER YouTube's built-in text).
   useEffect(() => {
     if (!hydrated) return;
     let cancelled = false;
-    let fallbackRetryTimer: number | null = null;
     const targetLang = activeCaptionCode === "off" ? "tracks" : activeCaptionCode;
     const startTimer = window.setTimeout(() => {
       if (!cancelled && activeCaptionCode !== "off") {
@@ -355,6 +353,7 @@ export function NetflixPlayer({
             tracks?: ApiCaptionTrack[];
             cues?: CaptionCue[];
             activeLang?: string | null;
+            isAutoTranslated?: boolean;
           } | null,
         ) => {
           if (cancelled || !data) return;
@@ -362,19 +361,15 @@ export function NetflixPlayer({
             setApiCaptionTracks(data.tracks);
           }
 
-          const player = playerRef.current;
           activeCaptionRef.current = activeCaptionCode;
+          // Always keep YouTube's built-in caption box unloaded so only Netflix Sans renders.
+          suppressYtBuiltinCaptions(playerRef.current);
+
           if (activeCaptionCode === "off") {
             hasCustomCuesRef.current = false;
             setCaptionCues([]);
             setCaptionNotice(null);
             setCaptionsLoading(false);
-            try {
-              player?.setOption?.("captions", "track", {});
-              player?.unloadModule?.("captions");
-            } catch {
-              // Ignore unload error.
-            }
             return;
           }
 
@@ -382,30 +377,13 @@ export function NetflixPlayer({
           if (fetchedCues.length > 0) {
             hasCustomCuesRef.current = true;
             setCaptionCues(fetchedCues);
-            setCaptionNotice(null);
-            // Suppress YouTube's built-in iframe captions so only our Netflix Sans overlay appears.
-            try {
-              player?.setOption?.("captions", "track", {});
-              player?.unloadModule?.("captions");
-            } catch {
-              // Ignore unload error.
-            }
+            setCaptionNotice(
+              data.isAutoTranslated ? "Translated from YouTube · Netflix Sans" : null,
+            );
           } else {
             hasCustomCuesRef.current = false;
             setCaptionCues([]);
-            // Fallback to YouTube's in-iframe captions module (also re-applied in onApiChange after module load)
-            if (player) {
-              applyFallbackYtCaption(player, activeCaptionCode, captionSize);
-              fallbackRetryTimer = window.setTimeout(() => {
-                if (!cancelled && !hasCustomCuesRef.current && playerRef.current) {
-                  applyFallbackYtCaption(
-                    playerRef.current,
-                    activeCaptionRef.current,
-                    captionSize,
-                  );
-                }
-              }, 450);
-            }
+            setCaptionNotice("No YouTube captions available for this video");
           }
           setCaptionsLoading(false);
         },
@@ -415,19 +393,15 @@ export function NetflixPlayer({
         setCaptionsLoading(false);
         if (activeCaptionCode === "off") return;
         hasCustomCuesRef.current = false;
-        if (playerRef.current) {
-          applyFallbackYtCaption(playerRef.current, activeCaptionCode, captionSize);
-        }
+        setCaptionCues([]);
+        setCaptionNotice("Unable to load captions right now");
       });
 
     return () => {
       cancelled = true;
       window.clearTimeout(startTimer);
-      if (fallbackRetryTimer !== null) {
-        window.clearTimeout(fallbackRetryTimer);
-      }
     };
-  }, [episode.videoId, activeCaptionCode, captionSize, hydrated, applyFallbackYtCaption]);
+  }, [episode.videoId, activeCaptionCode, hydrated, suppressYtBuiltinCaptions]);
 
   const scheduleAutoHide = useCallback(() => {
     setControlsVisible(true);
@@ -539,11 +513,9 @@ export function NetflixPlayer({
             fs: 0,
             modestbranding: 1,
             enablejsapi: 1,
+            cc_load_policy: 0,
             origin,
             start: startAt > 0 ? Math.floor(startAt) : 0,
-            ...(settings.captionLang && settings.captionLang !== "off"
-              ? { cc_load_policy: 1, cc_lang_pref: settings.captionLang }
-              : {}),
           },
           events: {
             onReady: (evt) => {
@@ -559,6 +531,7 @@ export function NetflixPlayer({
               setVolume(evt.target.getVolume() || 85);
               setIsMuted(evt.target.isMuted());
               syncCaptionAndQualityOptions(evt.target);
+              suppressYtBuiltinCaptions(evt.target);
 
               const targetQuality = resolveQualityForVideo(
                 settings.preferredQuality,
@@ -623,58 +596,36 @@ export function NetflixPlayer({
             },
             onApiChange: (evt) => {
               syncCaptionAndQualityOptions(evt.target);
-              if (
-                activeCaptionRef.current !== "off" &&
-                !hasCustomCuesRef.current
-              ) {
-                applyFallbackYtCaption(
-                  evt.target,
-                  activeCaptionRef.current,
-                  captionSize,
-                );
-              }
+              suppressYtBuiltinCaptions(evt.target);
             },
             onStateChange: (evt) => {
               if (evt.data === 1) {
                 setHasStartedFrame(true);
                 setIsPlaying(true);
+                setIsBuffering(false);
                 setIsEnded(false);
                 setCountdown(null);
                 setPlayerErrorCode(null);
+                window.setTimeout(() => setTransientMask(false), 70);
                 syncCaptionAndQualityOptions(evt.target);
-
-                // Suppress YT iframe captions only when captions are Off or our Netflix Sans overlay is driving them;
-                // if we are in YT fallback mode (custom cues unavailable), keep the YT fallback track active.
-                try {
-                  if (
-                    activeCaptionRef.current === "off" ||
-                    hasCustomCuesRef.current
-                  ) {
-                    evt.target.setOption?.("captions", "track", {});
-                    evt.target.unloadModule?.("captions");
-                  } else {
-                    applyFallbackYtCaption(
-                      evt.target,
-                      activeCaptionRef.current,
-                      captionSize,
-                    );
-                  }
-                } catch {
-                  // Ignore caption sync errors.
-                }
+                suppressYtBuiltinCaptions(evt.target);
 
                 const ytDuration = evt.target.getDuration();
                 if (ytDuration > 0) setDuration(ytDuration);
               } else if (evt.data === 3) {
                 setHasStartedFrame(true);
+                setIsBuffering(true);
+                suppressYtBuiltinCaptions(evt.target);
               } else if (evt.data === 2) {
                 setIsPlaying(false);
+                setIsBuffering(false);
                 setControlsVisible(true);
                 const t = evt.target.getCurrentTime();
                 const d = evt.target.getDuration() || episode.durationSeconds;
                 updateProgress(episode.videoId, t, d);
               } else if (evt.data === 0) {
                 setIsPlaying(false);
+                setIsBuffering(false);
                 setIsEnded(true);
                 setControlsVisible(true);
                 const d = evt.target.getDuration() || episode.durationSeconds;
@@ -909,6 +860,7 @@ export function NetflixPlayer({
       const player = playerRef.current;
       if (!player) return;
       try {
+        triggerTransientMask(420);
         const cur = player.getCurrentTime();
         const maxDur = player.getDuration() || duration;
         const target = Math.max(0, Math.min(maxDur, cur + deltaSeconds));
@@ -922,14 +874,14 @@ export function NetflixPlayer({
         }
         seekFeedbackTimerRef.current = window.setTimeout(() => {
           setSeekFeedback(null);
-        }, 520);
+        }, 420);
         updateProgress(episode.videoId, target, maxDur);
         scheduleAutoHide();
       } catch {
         // Ignore seek error.
       }
     },
-    [duration, episode.videoId, updateProgress, scheduleAutoHide],
+    [duration, episode.videoId, updateProgress, scheduleAutoHide, triggerTransientMask],
   );
 
   const toggleMute = useCallback(() => {
@@ -990,6 +942,7 @@ export function NetflixPlayer({
     updateSettings({ preferredQuality: qualityCode });
     if (!player) return;
     try {
+      triggerTransientMask(520);
       if (qualityCode === "auto") {
         player.setPlaybackQualityRange?.("tiny", "highres");
         player.setPlaybackQuality?.("default");
@@ -1008,30 +961,15 @@ export function NetflixPlayer({
   };
 
   const handleCaptionSelect = (languageCode: string) => {
-    const player = playerRef.current;
     activeCaptionRef.current = languageCode;
     setActiveCaptionCode(languageCode);
     updateSettings({ captionLang: languageCode });
     setCaptionMenuOpen(false);
     setCaptionNotice(null);
+    suppressYtBuiltinCaptions(playerRef.current);
     if (languageCode === "off") {
       hasCustomCuesRef.current = false;
       setCaptionCues([]);
-      if (player) {
-        try {
-          player.setOption?.("captions", "track", {});
-          player.unloadModule?.("captions");
-        } catch {
-          // Ignore caption unload errors.
-        }
-      }
-      return;
-    }
-
-    // Pre-warm YT fallback caption track only if API tracks aren't available yet;
-    // once /api/watch/captions returns custom Netflix Sans cues, YT internal captions stay unloaded.
-    if (player && apiCaptionTracks.length === 0) {
-      applyFallbackYtCaption(player, languageCode, captionSize);
     }
   };
 
@@ -1079,7 +1017,7 @@ export function NetflixPlayer({
       ) {
         if (target?.closest("[data-hf-player-hud='true']")) return;
         e.preventDefault();
-        seekBy(-10);
+        seekBy(-seekStepSeconds);
       } else if (
         e.key === "ArrowRight" ||
         e.key === "l" ||
@@ -1088,7 +1026,7 @@ export function NetflixPlayer({
       ) {
         if (target?.closest("[data-hf-player-hud='true']")) return;
         e.preventDefault();
-        seekBy(10);
+        seekBy(seekStepSeconds);
       } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
         scheduleAutoHide();
       } else if (e.key === "m" || e.key === "M") {
@@ -1164,6 +1102,7 @@ export function NetflixPlayer({
     setDragTime(null);
     const player = playerRef.current;
     if (player) {
+      triggerTransientMask(420);
       player.seekTo(t, true);
       setCurrentTime(t);
       setIsEnded(false);
@@ -1316,17 +1255,43 @@ export function NetflixPlayer({
           />
         )}
 
-        {/* Full-frame wrapper (zero zoom crop, fades in cleanly once first frame starts) */}
+        {/* Full-frame wrapper (zero YT chrome peek; 0.1s instant reveal & transition) */}
         <div
           ref={playerMountRef}
-          className={`pointer-events-none relative z-0 h-full w-full transition-opacity duration-500 [&_iframe]:pointer-events-none [&_iframe]:border-0 ${
+          className={`pointer-events-none relative z-0 h-full w-full transition-opacity duration-100 [&_iframe]:pointer-events-none [&_iframe]:border-0 ${
             hasStartedFrame ? "opacity-100" : "opacity-0"
           }`}
         />
 
-        {/* Netflix Pause / Idle Mask Scrim (hides YouTube's "More Videos" pause shelf cleanly) */}
+        {/* Instant <=0.1s Opaque Netflix Pause Curtain (completely blocks YouTube "More Videos" shelf, center Play & top bar) */}
         {playerErrorCode === null && !isPlaying && !isEnded && (
-          <div className="pointer-events-none absolute inset-0 z-10 bg-black/72 backdrop-blur-[3px]" />
+          <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden bg-[#141414]/92 transition-opacity duration-75">
+            <img
+              src={episode.thumbnailFallback}
+              alt=""
+              aria-hidden="true"
+              className="h-full w-full object-cover opacity-30 blur-sm"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-black/85" />
+          </div>
+        )}
+
+        {/* Instant <=0.1s Seek / Buffer / Resolution-Switch Shield (blocks YT spinner & seek OSD completely) */}
+        {playerErrorCode === null &&
+          isPlaying &&
+          !isEnded &&
+          (transientMask || isBuffering) && (
+            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/78 transition-opacity duration-75">
+              <div className="h-10 w-10 animate-spin rounded-full border-[3px] border-white/15 border-t-[#e50914]" />
+            </div>
+          )}
+
+        {/* Subtle Top/Bottom Anti-YT-OSD Edge Scrims whenever Netflix HUD is open */}
+        {playerErrorCode === null && isPlaying && !isEnded && hudVisible && (
+          <>
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-20 bg-gradient-to-b from-black/95 via-black/55 to-transparent transition-opacity duration-100" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-24 bg-gradient-to-t from-black/95 via-black/55 to-transparent transition-opacity duration-100" />
+          </>
         )}
 
         {/* Tap / Click Viewport Surface (painted micro-alpha guarantees mobile touch capture over cross-origin iframe):
@@ -1359,27 +1324,27 @@ export function NetflixPlayer({
           />
         )}
 
-        {/* YouTube Subtitle Overlay rendered natively in Netflix Sans */}
+        {/* YouTube Subtitle Overlay rendered natively in pure Netflix Sans */}
         {activeCaptionCode !== "off" &&
           !isEnded &&
           playerErrorCode === null &&
           activeSubtitleLines.length > 0 && (
             <div
-              className={`pointer-events-none absolute inset-x-4 z-20 flex flex-col items-center text-center transition-all duration-200 sm:inset-x-10 ${
+              className={`pointer-events-none absolute inset-x-4 z-20 flex flex-col items-center text-center transition-all duration-100 sm:inset-x-10 ${
                 hudVisible && !screenLocked
                   ? "bottom-24 sm:bottom-28"
                   : "bottom-6 sm:bottom-10"
               }`}
               style={{
                 fontFamily:
-                  'var(--font-netflix-sans), "Helvetica Neue", Helvetica, Arial, sans-serif',
+                  'var(--font-netflix-sans), "Netflix Sans", "Helvetica Neue", Helvetica, Arial, sans-serif',
               }}
               aria-live="polite"
             >
               {activeSubtitleLines.map((lineText, idx) => (
                 <p
                   key={`${idx}-${lineText.slice(0, 24)}`}
-                  className={`max-w-[92%] whitespace-pre-line font-semibold leading-snug tracking-[0.01em] text-white ${
+                  className={`max-w-[90%] whitespace-pre-line font-semibold leading-snug tracking-[0.005em] text-white ${
                     captionSize === "small"
                       ? "text-sm sm:text-base lg:text-lg"
                       : captionSize === "large"
@@ -1388,7 +1353,7 @@ export function NetflixPlayer({
                   }`}
                   style={{
                     textShadow:
-                      "0 2px 6px rgba(0,0,0,0.96), 0 0 12px rgba(0,0,0,0.92), -1px -1px 0 rgba(0,0,0,0.88), 1px -1px 0 rgba(0,0,0,0.88), -1px 1px 0 rgba(0,0,0,0.88), 1px 1px 0 rgba(0,0,0,0.88)",
+                      "0 2px 5px rgba(0,0,0,0.98), 0 0 14px rgba(0,0,0,0.95), -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000",
                   }}
                 >
                   {lineText}
@@ -1446,17 +1411,17 @@ export function NetflixPlayer({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  seekBy(-10);
+                  seekBy(-seekStepSeconds);
                 }}
                 className={`pointer-events-auto relative flex h-14 w-14 flex-col items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/20 backdrop-blur-xs touch-manipulation transition hover:scale-105 hover:bg-black/70 active:scale-90 sm:h-16 sm:w-16 ${
                   seekFeedback === "rew" ? "scale-95 ring-[#e50914] bg-black/75" : ""
                 }`}
-                aria-label="Skip back 10 seconds"
-                title="Rewind 10s"
+                aria-label={`Skip back ${seekStepSeconds} seconds`}
+                title={`Rewind ${seekStepSeconds}s`}
               >
                 <RotateCcw className="h-8 w-8 stroke-[1.75] sm:h-9 sm:w-9" />
                 <span className="pointer-events-none absolute mt-[2px] text-[10px] font-bold leading-none sm:text-[11px]">
-                  10
+                  {seekStepSeconds}
                 </span>
               </button>
 
@@ -1481,17 +1446,17 @@ export function NetflixPlayer({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  seekBy(10);
+                  seekBy(seekStepSeconds);
                 }}
                 className={`pointer-events-auto relative flex h-14 w-14 flex-col items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/20 backdrop-blur-xs touch-manipulation transition hover:scale-105 hover:bg-black/70 active:scale-90 sm:h-16 sm:w-16 ${
                   seekFeedback === "fwd" ? "scale-95 ring-[#e50914] bg-black/75" : ""
                 }`}
-                aria-label="Skip forward 10 seconds"
-                title="Forward 10s"
+                aria-label={`Skip forward ${seekStepSeconds} seconds`}
+                title={`Forward ${seekStepSeconds}s`}
               >
                 <RotateCw className="h-8 w-8 stroke-[1.75] sm:h-9 sm:w-9" />
                 <span className="pointer-events-none absolute mt-[2px] text-[10px] font-bold leading-none sm:text-[11px]">
-                  10
+                  {seekStepSeconds}
                 </span>
               </button>
             </div>
@@ -1654,7 +1619,7 @@ export function NetflixPlayer({
             paddingLeft: "max(1rem, env(safe-area-inset-left, 0px))",
             paddingRight: "max(1rem, env(safe-area-inset-right, 0px))",
           }}
-          className={`pointer-events-none absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/90 via-black/45 to-transparent pb-10 transition-opacity duration-300 sm:px-7 ${
+          className={`pointer-events-none absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/90 via-black/45 to-transparent pb-10 transition-opacity duration-100 sm:px-7 ${
             hudVisible ? "opacity-100" : "opacity-0"
           }`}
         >
@@ -1755,7 +1720,7 @@ export function NetflixPlayer({
             paddingLeft: "max(1rem, env(safe-area-inset-left, 0px))",
             paddingRight: "max(1rem, env(safe-area-inset-right, 0px))",
           }}
-          className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black via-black/75 to-transparent pt-12 transition-opacity duration-300 sm:px-7 sm:pb-4 ${
+          className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black via-black/75 to-transparent pt-12 transition-opacity duration-100 sm:px-7 sm:pb-4 ${
             hudVisible ? "opacity-100" : "opacity-0"
           }`}
         >
@@ -1851,20 +1816,20 @@ export function NetflixPlayer({
 
                 <button
                   type="button"
-                  onClick={() => seekBy(-10)}
+                  onClick={() => seekBy(-seekStepSeconds)}
                   className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-200 transition hover:bg-white/15 hover:text-white"
-                  aria-label="Rewind 10 seconds"
-                  title="Rewind 10s"
+                  aria-label={`Rewind ${seekStepSeconds} seconds`}
+                  title={`Rewind ${seekStepSeconds}s`}
                 >
                   <RotateCcw className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => seekBy(10)}
+                  onClick={() => seekBy(seekStepSeconds)}
                   className="flex h-8 w-8 items-center justify-center rounded-full text-neutral-200 transition hover:bg-white/15 hover:text-white"
-                  aria-label="Forward 10 seconds"
-                  title="Forward 10s"
+                  aria-label={`Forward ${seekStepSeconds} seconds`}
+                  title={`Forward ${seekStepSeconds}s`}
                 >
                   <RotateCw className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
                 </button>
@@ -2142,6 +2107,25 @@ export function NetflixPlayer({
                               )}
                             </button>
                           ))}
+                        </div>
+                        <div className="mt-2 flex items-center justify-between border-t border-white/10 px-2 pt-2 text-[10px] text-neutral-300">
+                          <span>Skip</span>
+                          <div className="flex items-center gap-1">
+                            {([10, 15] as const).map((sec) => (
+                              <button
+                                key={sec}
+                                type="button"
+                                onClick={() => setSeekStepSeconds(sec)}
+                                className={`rounded px-1.5 py-0.5 text-[10px] font-bold transition ${
+                                  seekStepSeconds === sec
+                                    ? "bg-white text-black"
+                                    : "bg-white/10 text-neutral-300 hover:bg-white/20 hover:text-white"
+                                }`}
+                              >
+                                {sec}s
+                              </button>
+                            ))}
+                          </div>
                         </div>
                         <label className="mt-2 flex cursor-pointer items-center gap-1.5 border-t border-white/10 px-2 pt-2 text-[10px] text-neutral-300">
                           <input

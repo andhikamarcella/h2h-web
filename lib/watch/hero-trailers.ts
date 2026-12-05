@@ -340,7 +340,7 @@ export function buildDynamicHeroReels(
     const chosen: WatchEpisode[] = [];
     const seenIds = new Set<string>();
 
-    for (const candidate of shuffleArray(latestCandidates).slice(0, 2)) {
+    for (const candidate of shuffleArray(latestCandidates).slice(0, 3)) {
       if (!seenIds.has(candidate.videoId)) {
         seenIds.add(candidate.videoId);
         chosen.push(candidate);
@@ -348,7 +348,7 @@ export function buildDynamicHeroReels(
     }
 
     for (const candidate of shuffleArray(pool)) {
-      if (chosen.length >= 5) break;
+      if (chosen.length >= 10) break;
       if (!seenIds.has(candidate.videoId)) {
         seenIds.add(candidate.videoId);
         chosen.push(candidate);

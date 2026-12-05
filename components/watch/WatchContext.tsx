@@ -20,6 +20,8 @@ import {
   type WatchSeries,
   type WatchShort,
 } from "@/lib/watch/catalog";
+import { WATCH_CAST_MEMBERS } from "@/lib/watch/cast";
+import type { CustomProfileOverride } from "@/lib/watch/profile-storage";
 
 const PROGRESS_STORAGE_KEY = "h2h-watch-progress-v1";
 const WATCH_HISTORY_STORAGE_KEY = "h2h-heartflix-history-v1";
@@ -27,6 +29,7 @@ const MY_LIST_STORAGE_KEY = "h2h-watch-mylist-v1";
 const SETTINGS_STORAGE_KEY = "h2h-watch-settings-v1";
 const LIKED_SHORTS_STORAGE_KEY = "h2h-watch-liked-shorts-v1";
 const PROFILE_STORAGE_KEY = "heartflix_active_profile_v1";
+const CUSTOM_PROFILES_STORAGE_KEY = "heartflix_custom_profiles_v1";
 
 export interface ContinueWatchingEntry {
   videoId: string;
@@ -128,6 +131,18 @@ interface WatchContextValue {
   activeProfileId: string;
   profileSelected: boolean;
   selectProfile: (id: string) => void;
+  customProfiles: Record<string, CustomProfileOverride>;
+  updateCustomProfile: (
+    profileId: string,
+    override: { name?: string | null; avatarDataUrl?: string | null },
+  ) => void;
+  getProfileDisplay: (profileId: string) => {
+    id: string;
+    name: string;
+    avatarUrl: string | null;
+    isGuest: boolean;
+    isCustomAvatar: boolean;
+  };
   hydrated: boolean;
 }
 
@@ -189,6 +204,9 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
   const [showProfilePicker, setShowProfilePicker] = useState(false);
   const [activeProfileId, setActiveProfileId] = useState<string>("s2u");
   const [profileSelected, setProfileSelected] = useState<boolean>(false);
+  const [customProfiles, setCustomProfiles] = useState<
+    Record<string, CustomProfileOverride>
+  >({});
   const [hydrated, setHydrated] = useState(false);
 
   const selectProfile = useCallback((id: string) => {
@@ -202,6 +220,53 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       }
     }
   }, []);
+
+  const updateCustomProfile = useCallback(
+    (
+      profileId: string,
+      override: { name?: string | null; avatarDataUrl?: string | null },
+    ) => {
+      setCustomProfiles((prev) => {
+        const current = prev[profileId] ?? {};
+        const nextEntry: CustomProfileOverride = { ...current };
+        if (override.name !== undefined) {
+          const cleaned = override.name?.trim();
+          if (cleaned) nextEntry.name = cleaned;
+          else delete nextEntry.name;
+        }
+        if (override.avatarDataUrl !== undefined) {
+          if (override.avatarDataUrl) nextEntry.avatarDataUrl = override.avatarDataUrl;
+          else delete nextEntry.avatarDataUrl;
+        }
+        const next = { ...prev };
+        if (!nextEntry.name && !nextEntry.avatarDataUrl) {
+          delete next[profileId];
+        } else {
+          next[profileId] = nextEntry;
+        }
+        safeWriteJson(CUSTOM_PROFILES_STORAGE_KEY, next);
+        return next;
+      });
+    },
+    [],
+  );
+
+  const getProfileDisplay = useCallback(
+    (profileId: string) => {
+      const member = WATCH_CAST_MEMBERS.find((m) => m.id === profileId);
+      const custom = customProfiles[profileId];
+      const defaultName = member ? member.name : "S2U Guest";
+      const defaultAvatar = member ? member.fandomPortraitUrl ?? null : null;
+      return {
+        id: profileId,
+        name: custom?.name || defaultName,
+        avatarUrl: custom?.avatarDataUrl || defaultAvatar,
+        isGuest: !member && !custom?.avatarDataUrl,
+        isCustomAvatar: Boolean(custom?.avatarDataUrl),
+      };
+    },
+    [customProfiles],
+  );
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -226,6 +291,12 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       if (savedProfile && savedProfile !== "null") {
         setActiveProfileId(savedProfile);
         setProfileSelected(true);
+      }
+      const savedCustomProfiles = safeReadJson<
+        Record<string, CustomProfileOverride>
+      >(CUSTOM_PROFILES_STORAGE_KEY, {});
+      if (savedCustomProfiles && typeof savedCustomProfiles === "object") {
+        setCustomProfiles(savedCustomProfiles);
       }
       if (Array.isArray(savedLikedShorts)) {
         setLikedShorts(
@@ -715,6 +786,9 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       activeProfileId,
       profileSelected,
       selectProfile,
+      customProfiles,
+      updateCustomProfile,
+      getProfileDisplay,
       hydrated,
     }),
     [
@@ -760,6 +834,9 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       activeProfileId,
       profileSelected,
       selectProfile,
+      customProfiles,
+      updateCustomProfile,
+      getProfileDisplay,
       hydrated,
     ],
   );

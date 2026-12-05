@@ -173,20 +173,57 @@ async function fetchWatchHtmlTracks(
     const res = await fetch(`https://www.youtube.com/watch?v=${videoId}`, {
       headers: {
         "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/125.0.0.0 Safari/537.36",
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
         "Accept-Language": "en-US,en;q=0.9",
       },
       signal: AbortSignal.timeout(7000),
     });
     if (!res.ok) return [];
     const html = await res.text();
-    const match = html.match(/"captionTracks":(\[.*?\])/);
-    if (!match?.[1]) return [];
-    const parsed = JSON.parse(match[1]) as RawYtCaptionTrack[];
+    const match = html.match(/"captionTracks":(\[[\s\S]*?\])(?:,"audioTracks"|,"translationLanguages"|,"defaultAudioTrackIndex")/);
+    if (match?.[1]) {
+      const parsed = JSON.parse(match[1]) as RawYtCaptionTrack[];
+      if (Array.isArray(parsed)) return parsed;
+    }
+    const simpleMatch = html.match(/"captionTracks":(\[.*?\])/);
+    if (!simpleMatch?.[1]) return [];
+    const parsed = JSON.parse(simpleMatch[1]) as RawYtCaptionTrack[];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
+}
+
+function resolveTlangCode(lang: string): string {
+  const lower = lang.trim().toLowerCase();
+  if (lower === "zh" || lower === "zh-cn") return "zh-Hans";
+  if (lower === "zh-tw" || lower === "zh-hk") return "zh-Hant";
+  if (lower === "in") return "id";
+  return lang.trim();
+}
+
+function pickTranslatableBaseTrack(
+  tracks: RawYtCaptionTrack[],
+): RawYtCaptionTrack | undefined {
+  return (
+    tracks.find(
+      (t) =>
+        t.baseUrl &&
+        t.isTranslatable &&
+        t.kind !== "asr" &&
+        t.languageCode?.toLowerCase().startsWith("en"),
+    ) ??
+    tracks.find(
+      (t) =>
+        t.baseUrl &&
+        t.isTranslatable &&
+        t.kind !== "asr" &&
+        t.languageCode?.toLowerCase().startsWith("ko"),
+    ) ??
+    tracks.find((t) => t.baseUrl && t.isTranslatable && t.kind !== "asr") ??
+    tracks.find((t) => t.baseUrl && t.isTranslatable) ??
+    tracks.find((t) => t.baseUrl)
+  );
 }
 
 function parseTimedTextXml(xml: string): ParsedCaptionCue[] {
@@ -358,6 +395,7 @@ export async function GET(request: NextRequest) {
 
   let cues: ParsedCaptionCue[] = [];
   let activeLang: string | null = null;
+  let isAutoTranslated = false;
   let rateLimited = false;
 
   const directMatch = findMatchingTrack(rawTracks, requestedLang);
@@ -370,13 +408,28 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // Fallback to YouTube live caption translation (tlang) so every language renders cleanly in Netflix Sans
+  if (cues.length === 0 && rawTracks.length > 0) {
+    const baseTrack = pickTranslatableBaseTrack(rawTracks);
+    if (baseTrack?.baseUrl) {
+      const tlang = resolveTlangCode(requestedLang);
+      const translatedRes = await fetchCuesFromTrack(baseTrack.baseUrl, tlang);
+      rateLimited = rateLimited || translatedRes.rateLimited;
+      if (translatedRes.cues.length > 0) {
+        cues = translatedRes.cues;
+        activeLang = requestedLang;
+        isAutoTranslated = true;
+      }
+    }
+  }
+
   // Only cache permanently when cues actually succeeded (or when tracks-only was requested)
   if (!requestedLang || requestedLang === "off" || requestedLang === "tracks" || cues.length > 0) {
     CAPTION_CACHE.set(cacheKey, {
       expiresAt: Date.now() + CACHE_TTL_MS,
       tracks,
       activeLang,
-      isAutoTranslated: false,
+      isAutoTranslated,
       cues,
     });
   }
@@ -386,7 +439,7 @@ export async function GET(request: NextRequest) {
       videoId,
       tracks,
       activeLang,
-      isAutoTranslated: false,
+      isAutoTranslated,
       rateLimited,
       cues,
     },
