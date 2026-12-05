@@ -45,6 +45,7 @@ next-env.d.ts
 /desktop/node_modules/
 /desktop/app-bundle/
 /desktop/dist/
+/releases/
 /android/.gradle/
 /android/.kotlin/
 /android/build/

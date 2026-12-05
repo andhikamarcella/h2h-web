@@ -1,3 +1,7 @@
+param(
+    [switch]$Release
+)
+
 $ErrorActionPreference = "Stop"
 
 $AndroidDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -84,13 +88,18 @@ if (-not (Test-Path $Gradlew)) {
 }
 
 # 4. Compile Universal Android & Google TV APK
-Write-Host "Building Universal Android & Google TV Debug APK..."
-& $Gradlew assembleDebug --no-daemon
+$GradleTask = if ($Release) { "assembleRelease" } else { "assembleDebug" }
+Write-Host "Building Universal Android & Google TV APK ($GradleTask)..."
+& $Gradlew $GradleTask --no-daemon
 if ($LASTEXITCODE -ne 0) {
-    throw "Gradle assembleDebug failed with exit code $LASTEXITCODE"
+    throw "Gradle $GradleTask failed with exit code $LASTEXITCODE"
 }
 
-$ApkPath = Join-Path $AndroidDir "app\build\outputs\apk\debug\app-debug.apk"
+$ApkPath = if ($Release) {
+    Join-Path $AndroidDir "app\build\outputs\apk\release\app-release.apk"
+} else {
+    Join-Path $AndroidDir "app\build\outputs\apk\debug\app-debug.apk"
+}
 if (-not (Test-Path $ApkPath)) {
     throw "APK output not found at $ApkPath"
 }

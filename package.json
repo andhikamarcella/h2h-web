@@ -9,7 +9,8 @@
     "lint": "eslint",
     "app:desktop": "npm run build && npm --prefix desktop run prepare-bundle && npm --prefix desktop start",
     "app:desktop:build": "npm run build && npm --prefix desktop run build:win",
-    "app:android:apk": "powershell -ExecutionPolicy Bypass -File android/build-apk.ps1"
+    "app:android:apk": "powershell -ExecutionPolicy Bypass -File android/build-apk.ps1",
+    "app:android:release": "powershell -ExecutionPolicy Bypass -File android/build-apk.ps1 -Release"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

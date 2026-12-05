@@ -6,6 +6,9 @@ plugins {
 val defaultServerUrl = (project.findProperty("HEARTFLIX_DEFAULT_URL") as String?)
     ?: "http://10.0.2.2:3099/watch"
 
+val releaseStorePath = System.getenv("HEARTFLIX_KEYSTORE_PATH")
+    ?: project.rootProject.file("heartflix-release.jks").takeIf { it.exists() }?.absolutePath
+
 android {
     namespace = "com.h2huniverse.heartflix"
     compileSdk = 36
@@ -20,6 +23,17 @@ android {
         buildConfigField("String", "DEFAULT_SERVER_URL", "\"$defaultServerUrl\"")
     }
 
+    signingConfigs {
+        create("release") {
+            if (releaseStorePath != null) {
+                storeFile = file(releaseStorePath)
+                storePassword = System.getenv("HEARTFLIX_STORE_PASS") ?: "heartflix-s2u-2026"
+                keyAlias = System.getenv("HEARTFLIX_KEY_ALIAS") ?: "heartflix"
+                keyPassword = System.getenv("HEARTFLIX_KEY_PASS") ?: "heartflix-s2u-2026"
+            }
+        }
+    }
+
     buildFeatures {
         buildConfig = true
     }
@@ -31,6 +45,11 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfig = if (releaseStorePath != null) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 

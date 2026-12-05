@@ -1,0 +1,117 @@
+name: Release Heartflix Multi-Platform Apps
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-next-bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npm run build
+      - run: node desktop/scripts/prepare-standalone.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: heartflix-app-bundle
+          path: |
+            desktop/app-bundle
+            desktop/icon.png
+
+  desktop:
+    needs: build-next-bundle
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            cmd: npx electron-builder --win --publish never
+          - os: macos-latest
+            cmd: npx electron-builder --mac --publish never
+          - os: ubuntu-latest
+            cmd: npx electron-builder --linux --publish never
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          name: heartflix-app-bundle
+          path: desktop
+      - working-directory: desktop
+        run: npm ci
+      - working-directory: desktop
+        run: ${{ matrix.cmd }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ runner.os }}
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.dmg
+            desktop/dist/*.zip
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+
+  android-and-google-tv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+      - name: Build Universal Android & Google TV Release APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk Heartflix-Android-GoogleTV-Universal.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-google-tv
+          path: android/Heartflix-Android-GoogleTV-Universal.apk
+
+  publish-release:
+    needs: [desktop, android-and-google-tv]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Resolve Release Tag
+        id: meta
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "tag=${{ github.event.inputs.tag }}" >> $GITHUB_OUTPUT
+          else
+            echo "tag=${GITHUB_REF_NAME}" >> $GITHUB_OUTPUT
+          fi
+      - name: Upload Assets to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "Heartflix ${{ steps.meta.outputs.tag }} (Desktop, Android & Google TV)"
+          files: |
+            artifacts/desktop-Windows/*.exe
+            artifacts/desktop-macOS/*.dmg
+            artifacts/desktop-macOS/*.zip
+            artifacts/desktop-Linux/*.AppImage
+            artifacts/desktop-Linux/*.deb
+            artifacts/android-google-tv/*.apk
