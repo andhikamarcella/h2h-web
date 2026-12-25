@@ -31,6 +31,16 @@ const LIKED_SHORTS_STORAGE_KEY = "h2h-watch-liked-shorts-v1";
 const PROFILE_STORAGE_KEY = "heartflix_active_profile_v1";
 const CUSTOM_PROFILES_STORAGE_KEY = "heartflix_custom_profiles_v1";
 const REACTIONS_STORAGE_KEY = "h2h-watch-reactions-v1";
+const SAVED_MOMENTS_STORAGE_KEY = "h2h-watch-moments-v1";
+
+export interface SavedMoment {
+  id: string;
+  videoId: string;
+  title: string;
+  seconds: number;
+  note?: string;
+  createdAt: number;
+}
 
 export type ReactionKind = "heart" | "laugh" | "fire";
 
@@ -164,6 +174,9 @@ interface WatchContextValue {
   closeMiniPlayer: () => void;
   reactionsByVideo: Record<string, VideoReactions>;
   addReaction: (videoId: string, kind: ReactionKind) => void;
+  savedMoments: SavedMoment[];
+  addSavedMoment: (input: { videoId: string; title: string; seconds: number; note?: string }) => void;
+  removeSavedMoment: (id: string) => void;
   exportBackupJson: () => string;
   importBackupJson: (raw: string) => { ok: boolean; message: string };
   hydrated: boolean;
@@ -247,6 +260,7 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
   >({});
   const [miniPlayer, setMiniPlayer] = useState<MiniPlayerState | null>(null);
   const [reactionsByVideo, setReactionsByVideo] = useState<Record<string, VideoReactions>>({});
+  const [savedMoments, setSavedMoments] = useState<SavedMoment[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
   const selectProfile = useCallback((id: string) => {
@@ -344,6 +358,17 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       );
       if (savedReactions && typeof savedReactions === "object") {
         setReactionsByVideo(savedReactions);
+      }
+      const savedMomentsRaw = safeReadJson<SavedMoment[]>(
+        SAVED_MOMENTS_STORAGE_KEY,
+        [],
+      );
+      if (Array.isArray(savedMomentsRaw)) {
+        setSavedMoments(
+          savedMomentsRaw.filter(
+            (m) => m && typeof m.id === "string" && typeof m.videoId === "string",
+          ),
+        );
       }
       if (Array.isArray(savedLikedShorts)) {
         setLikedShorts(
@@ -888,6 +913,34 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const addSavedMoment = useCallback(
+    (input: { videoId: string; title: string; seconds: number; note?: string }) => {
+      const safeSec = Math.max(0, Math.floor(input.seconds));
+      const entry: SavedMoment = {
+        id: `${input.videoId}-${safeSec}-${Date.now()}`,
+        videoId: input.videoId,
+        title: input.title,
+        seconds: safeSec,
+        note: input.note?.trim() || undefined,
+        createdAt: Date.now(),
+      };
+      setSavedMoments((prev) => {
+        const next = [entry, ...prev].slice(0, 60);
+        safeWriteJson(SAVED_MOMENTS_STORAGE_KEY, next);
+        return next;
+      });
+    },
+    [],
+  );
+
+  const removeSavedMoment = useCallback((id: string) => {
+    setSavedMoments((prev) => {
+      const next = prev.filter((m) => m.id !== id);
+      safeWriteJson(SAVED_MOMENTS_STORAGE_KEY, next);
+      return next;
+    });
+  }, []);
+
   const exportBackupJson = useCallback(() => {
     return JSON.stringify(
       {
@@ -901,6 +954,7 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
         watchHistory,
         likedShorts,
         reactionsByVideo,
+        savedMoments,
       },
       null,
       2,
@@ -914,6 +968,7 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     watchHistory,
     likedShorts,
     reactionsByVideo,
+    savedMoments,
   ]);
 
   const importBackupJson = useCallback((raw: string): { ok: boolean; message: string } => {
@@ -927,6 +982,7 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
         watchHistory: WatchHistoryEntry[];
         likedShorts: string[];
         reactionsByVideo: Record<string, VideoReactions>;
+        savedMoments: SavedMoment[];
       }>;
       if (!parsed || typeof parsed !== "object") {
         return { ok: false, message: "Invalid backup JSON format." };
@@ -966,6 +1022,10 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       if (parsed.reactionsByVideo && typeof parsed.reactionsByVideo === "object") {
         setReactionsByVideo(parsed.reactionsByVideo);
         safeWriteJson(REACTIONS_STORAGE_KEY, parsed.reactionsByVideo);
+      }
+      if (Array.isArray(parsed.savedMoments)) {
+        setSavedMoments(parsed.savedMoments);
+        safeWriteJson(SAVED_MOMENTS_STORAGE_KEY, parsed.savedMoments);
       }
       return { ok: true, message: "Backup restored!" };
     } catch {
@@ -1029,6 +1089,9 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       closeMiniPlayer,
       reactionsByVideo,
       addReaction,
+      savedMoments,
+      addSavedMoment,
+      removeSavedMoment,
       exportBackupJson,
       importBackupJson,
       hydrated,
@@ -1084,6 +1147,9 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       closeMiniPlayer,
       reactionsByVideo,
       addReaction,
+      savedMoments,
+      addSavedMoment,
+      removeSavedMoment,
       exportBackupJson,
       importBackupJson,
       hydrated,

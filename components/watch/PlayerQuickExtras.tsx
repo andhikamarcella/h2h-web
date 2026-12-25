@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Flag, Moon, PictureInPicture2, Share2, Timer } from "lucide-react";
+import { BookmarkPlus, Check, Flag, Moon, PictureInPicture2, Share2, Timer } from "lucide-react";
 import { useWatch } from "./WatchContext";
 
 const SLEEP_OPTIONS = [0, 15, 30, 60] as const;
@@ -17,8 +17,9 @@ export function PlayerQuickExtras({
   getCurrentTime: () => number;
 }) {
   const router = useRouter();
-  const { openMiniPlayer, reactionsByVideo, addReaction } = useWatch();
+  const { openMiniPlayer, reactionsByVideo, addReaction, addSavedMoment } = useWatch();
   const [copied, setCopied] = useState(false);
+  const [bookmarked, setBookmarked] = useState(false);
   const [dimMode, setDimMode] = useState(false);
   const [sleepIdx, setSleepIdx] = useState(0);
   const [sleepEnded, setSleepEnded] = useState(false);
@@ -43,6 +44,13 @@ export function PlayerQuickExtras({
       startSeconds: Math.max(0, Math.floor(getCurrentTime() || 0)),
     });
     router.push("/watch");
+  };
+
+  const handleBookmarkMoment = () => {
+    const sec = Math.max(0, Math.floor(getCurrentTime() || 0));
+    addSavedMoment({ videoId, title, seconds: sec });
+    setBookmarked(true);
+    window.setTimeout(() => setBookmarked(false), 1800);
   };
 
   const handleShareTimestamp = () => {
@@ -129,6 +137,21 @@ export function PlayerQuickExtras({
           aria-label="Toggle dim mode"
         >
           <Moon className="h-3.5 w-3.5" />
+        </button>
+
+        {/* Bookmark exact timestamp moment */}
+        <button
+          type="button"
+          onClick={handleBookmarkMoment}
+          className="inline-flex cursor-pointer items-center gap-1 rounded bg-black/45 px-2 py-1.5 text-[11px] font-medium text-neutral-200 ring-1 ring-white/20 transition hover:bg-white/15"
+          title="Bookmark current timestamp to My List"
+          aria-label="Bookmark current timestamp"
+        >
+          {bookmarked ? (
+            <Check className="h-3.5 w-3.5 text-emerald-400" />
+          ) : (
+            <BookmarkPlus className="h-3.5 w-3.5" />
+          )}
         </button>
 
         {/* Share exact timestamp link */}
