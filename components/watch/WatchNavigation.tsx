@@ -14,11 +14,13 @@ import { WATCH_CAST_MEMBERS } from "@/lib/watch/cast";
 import { HeartflixLogo, HeartflixRibbon } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
 import { usePwa } from "./PwaManager";
+import { useAppState } from "@/components/providers/AppStateProvider";
 import { SUBTITLE_LANG_OPTIONS } from "./useNetflixCaptions";
 
 const NAV_LINKS = [
   { href: "/watch", label: "Home", exact: true },
   { href: "/watch/series", label: "Series", exact: false },
+  { href: "/watch/indonesia", label: "Indonesia", exact: true },
   { href: "/watch/episodes", label: "New & Hot", exact: true },
   { href: "/watch/shorts", label: "Shorts", exact: false },
   { href: "/watch/my-list", label: "My List", exact: true },
@@ -26,6 +28,7 @@ const NAV_LINKS = [
 ];
 
 const MOBILE_CATEGORY_PILLS = [
+  { href: "/watch/indonesia", label: "Indonesia" },
   { href: "/watch/series", label: "Series" },
   { href: "/watch/series/stages-specials", label: "Stages & MVs" },
   { href: "/watch/series/solo-unit-vlogs", label: "Vlogs" },
@@ -46,6 +49,7 @@ export function WatchNavigation() {
     myList,
   } = useWatch();
   const { isStandalone } = usePwa();
+  const { resolvedLanguage, setLanguage } = useAppState();
   const [scrolled, setScrolled] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -341,6 +345,16 @@ export function WatchNavigation() {
                         }
                         className="h-3.5 w-3.5 accent-[#e50914]"
                       />
+                    </label>
+                    <label className="flex items-center justify-between gap-2 pt-0.5">
+                      <span className="text-neutral-200">Language</span>
+                      <button
+                        type="button"
+                        onClick={() => setLanguage(resolvedLanguage === "id" ? "en" : "id")}
+                        className="cursor-pointer rounded border border-white/20 bg-[#222] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:border-white"
+                      >
+                        {resolvedLanguage === "id" ? "Indonesia" : "English"}
+                      </button>
                     </label>
                     <label className="flex items-center justify-between gap-2 pt-0.5">
                       <span className="text-neutral-200">Subtitles</span>

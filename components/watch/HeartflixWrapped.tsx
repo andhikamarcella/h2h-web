@@ -64,6 +64,7 @@ export function HeartflixWrapped() {
     getProfileDisplay,
     likedShorts,
     savedMoments,
+    updateSavedMomentNote,
     removeSavedMoment,
   } = useWatch();
 
@@ -366,53 +367,64 @@ export function HeartflixWrapped() {
             {savedMoments.map((m) => (
               <div
                 key={m.id}
-                className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-[#141414] p-3"
+                className="flex flex-col gap-2 rounded-lg border border-white/10 bg-[#141414] p-3"
               >
-                <div className="min-w-0 flex-1">
-                  <Link
-                    href={`/watch/player/${m.videoId}?t=${m.seconds}`}
-                    className="block truncate text-xs font-bold text-white hover:underline"
-                  >
-                    {m.title}
-                  </Link>
-                  <p className="mt-0.5 font-mono text-[11px] text-amber-300">
-                    @ {formatSecondsClock(m.seconds)}
-                  </p>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      href={`/watch/player/${m.videoId}?t=${m.seconds}`}
+                      className="block truncate text-xs font-bold text-white hover:underline"
+                    >
+                      {m.title}
+                    </Link>
+                    <p className="mt-0.5 font-mono text-[11px] text-amber-300">
+                      @ {formatSecondsClock(m.seconds)}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Link
+                      href={`/watch/player/${m.videoId}?t=${m.seconds}`}
+                      className="flex h-7 w-7 items-center justify-center rounded bg-white text-black hover:bg-neutral-200"
+                      aria-label={`Play ${m.title} at ${formatSecondsClock(m.seconds)}`}
+                    >
+                      <Play className="h-3 w-3 fill-black" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const url = `${window.location.origin}/watch/player/${m.videoId}?t=${m.seconds}`;
+                        void navigator.clipboard?.writeText(url);
+                        setCopiedId(m.id);
+                        window.setTimeout(() => setCopiedId(null), 1500);
+                      }}
+                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-white/15 text-neutral-300 hover:bg-white/15"
+                      aria-label="Copy timestamp link"
+                    >
+                      {copiedId === m.id ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeSavedMoment(m.id)}
+                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-white/15 text-neutral-400 hover:border-red-400/50 hover:text-red-300"
+                      aria-label="Delete saved moment"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  <Link
-                    href={`/watch/player/${m.videoId}?t=${m.seconds}`}
-                    className="flex h-7 w-7 items-center justify-center rounded bg-white text-black hover:bg-neutral-200"
-                    aria-label={`Play ${m.title} at ${formatSecondsClock(m.seconds)}`}
-                  >
-                    <Play className="h-3 w-3 fill-black" />
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const url = `${window.location.origin}/watch/player/${m.videoId}?t=${m.seconds}`;
-                      void navigator.clipboard?.writeText(url);
-                      setCopiedId(m.id);
-                      window.setTimeout(() => setCopiedId(null), 1500);
-                    }}
-                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-white/15 text-neutral-300 hover:bg-white/15"
-                    aria-label="Copy timestamp link"
-                  >
-                    {copiedId === m.id ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-400" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => removeSavedMoment(m.id)}
-                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-white/15 text-neutral-400 hover:border-red-400/50 hover:text-red-300"
-                    aria-label="Delete saved moment"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+                <input
+                  type="text"
+                  defaultValue={m.note ?? ""}
+                  onBlur={(e) => updateSavedMomentNote(m.id, e.target.value)}
+                  maxLength={80}
+                  placeholder="Add note (e.g. Carmen ketawa ngakak)..."
+                  aria-label="Moment note"
+                  className="w-full rounded border border-white/10 bg-black/50 px-2.5 py-1 text-[11px] text-neutral-200 placeholder:text-neutral-500 outline-none focus:border-white/40"
+                />
               </div>
             ))}
           </div>

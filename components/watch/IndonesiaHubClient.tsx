@@ -1,0 +1,204 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Check, Copy, MapPin, Play } from "lucide-react";
+import {
+  CURATED_HEARTFLIX_SHELVES,
+  getCuratedItemTitle,
+  type CuratedShelfItem,
+} from "@/lib/watch/curated-shelves";
+import { useAppState } from "@/components/providers/AppStateProvider";
+
+const ID_FILTERS = [
+  { id: "all", label: "Semua" },
+  { id: "jakarta", label: "Jakarta & Konser" },
+  { id: "bali", label: "Bali Vlogs" },
+  { id: "collab", label: "Kolaborasi & Media" },
+  { id: "scarlett", label: "Scarlett" },
+  { id: "carmen", label: "Carmen Focus" },
+] as const;
+
+export function IndonesiaHubClient() {
+  const { resolvedLanguage } = useAppState();
+  const isId = resolvedLanguage === "id";
+  const [filter, setFilter] = useState<(typeof ID_FILTERS)[number]["id"]>("all");
+  const [copied, setCopied] = useState(false);
+
+  const allItems = useMemo<CuratedShelfItem[]>(() => {
+    const seen = new Set<string>();
+    const list: CuratedShelfItem[] = [];
+    for (const shelf of CURATED_HEARTFLIX_SHELVES) {
+      for (const item of shelf.items) {
+        if (!item.youtubeId || seen.has(item.youtubeId)) continue;
+        if (item.isIndonesiaCollab || shelf.id === "indonesia-hub") {
+          seen.add(item.youtubeId);
+          list.push(item);
+        }
+      }
+    }
+    return list;
+  }, []);
+
+  const filtered = useMemo(() => {
+    return allItems.filter((item) => {
+      const hay = `${item.channel ?? ""} ${item.location ?? ""} ${item.tags.join(" ")}`.toLowerCase();
+      if (filter === "jakarta") return hay.includes("jakarta") || hay.includes("concert") || hay.includes("festival");
+      if (filter === "bali") return hay.includes("bali");
+      if (filter === "scarlett") return hay.includes("scarlett");
+      if (filter === "carmen") return item.featuredMembers.includes("carmen");
+      if (filter === "collab") {
+        return (
+          hay.includes("collab") ||
+          hay.includes("interview") ||
+          hay.includes("media") ||
+          hay.includes("irene") ||
+          hay.includes("afif") ||
+          hay.includes("bahasa")
+        );
+      }
+      return true;
+    });
+  }, [allItems, filter]);
+
+  const handleCopyShare = () => {
+    void navigator.clipboard?.writeText(`${window.location.origin}/watch/indonesia`);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
+  };
+
+  return (
+    <div className="mx-auto max-w-[1480px] px-4 pt-24 pb-20 sm:px-8 lg:px-14">
+      <Link
+        href="/watch"
+        className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-neutral-400 hover:text-white"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Back to Heartflix
+      </Link>
+
+      {/* Hero Header */}
+      <div className="rounded-xl border border-white/15 bg-gradient-to-r from-[#5a0b12] via-[#1f1f1f] to-[#141414] p-6 sm:p-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded bg-white px-2.5 py-0.5 text-[10px] font-black text-red-700">
+              <span className="inline-block h-2 w-3 overflow-hidden rounded-[1px] border border-black/15">
+                <span className="block h-1/2 bg-[#dc2626]" />
+                <span className="block h-1/2 bg-white" />
+              </span>
+              INDONESIA HUB
+            </span>
+            <h1 className="mt-2.5 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              Hearts2Hearts in Indonesia
+            </h1>
+            <p className="mt-1.5 max-w-2xl text-sm text-neutral-200/85">
+              {allItems.length} video terverifikasi — fanmeeting Jakarta, LaLaLa Festival, vlog liburan Bali bareng Carmen, Scarlett, wawancara media Indonesia, dan kolaborasi kreator lokal. Semua langsung diputar di Heartflix.
+            </p>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap gap-2">
+            {filtered[0]?.youtubeId && (
+              <Link
+                href={`/watch/player/${filtered[0].youtubeId}`}
+                className="inline-flex items-center gap-1.5 rounded bg-white px-4 py-2 text-xs font-bold text-black hover:bg-neutral-200"
+              >
+                <Play className="h-3.5 w-3.5 fill-black" />
+                Play Marathon
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={handleCopyShare}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold text-white hover:bg-white/20"
+            >
+              {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+              {copied ? "Link Copied" : "Share Hub"}
+            </button>
+          </div>
+        </div>
+
+        {/* Category Filter Pills */}
+        <div className="mt-5 flex flex-wrap gap-2">
+          {ID_FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setFilter(f.id)}
+              className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                filter === f.id
+                  ? "bg-white text-black"
+                  : "border border-white/25 bg-black/40 text-neutral-200 hover:border-white"
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Video Grid */}
+      <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {filtered.map((item) => {
+          const title = getCuratedItemTitle(item, isId);
+          return (
+            <Link
+              key={item.id}
+              href={`/watch/player/${item.youtubeId}`}
+              className="group flex flex-col overflow-hidden rounded-lg border border-white/10 bg-[#1a1a1a] transition hover:-translate-y-0.5 hover:border-white/35"
+            >
+              <div className="relative aspect-video w-full bg-black">
+                <img
+                  src={`https://i.ytimg.com/vi/${item.youtubeId}/hqdefault.jpg`}
+                  alt={title}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                />
+                <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-[3px] bg-white px-1.5 py-0.5 text-[9px] font-black text-red-700 shadow">
+                  <span className="inline-block h-2 w-2.5 overflow-hidden rounded-[1px] border border-black/10">
+                    <span className="block h-1/2 bg-[#dc2626]" />
+                    <span className="block h-1/2 bg-white" />
+                  </span>
+                  ID
+                </span>
+                {item.duration && (
+                  <span className="absolute right-2 bottom-2 rounded bg-black/80 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                    {item.duration}
+                  </span>
+                )}
+                <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded bg-[#e50914] px-2 py-0.5 text-[10px] font-bold text-white">
+                  <Play className="h-2.5 w-2.5 fill-white" /> Watch
+                </span>
+              </div>
+
+              <div className="flex flex-1 flex-col justify-between p-3.5">
+                <div>
+                  <h2 className="line-clamp-2 text-sm font-bold text-white group-hover:text-amber-300">
+                    {title}
+                  </h2>
+                  <p className="mt-1 truncate text-xs text-neutral-400">
+                    {item.channel || "Hearts2Hearts"}
+                  </p>
+                </div>
+
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1 text-[10px]">
+                  {item.location ? (
+                    <span className="inline-flex items-center gap-1 text-neutral-300">
+                      <MapPin className="h-3 w-3 text-[#e50914]" />
+                      {item.location}
+                    </span>
+                  ) : (
+                    <span className="text-neutral-400">{item.era}</span>
+                  )}
+                  <span className="rounded bg-white/10 px-1.5 py-0.5 font-semibold text-neutral-200">
+                    {item.era}
+                  </span>
+                </div>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

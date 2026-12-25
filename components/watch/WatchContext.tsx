@@ -176,6 +176,7 @@ interface WatchContextValue {
   addReaction: (videoId: string, kind: ReactionKind) => void;
   savedMoments: SavedMoment[];
   addSavedMoment: (input: { videoId: string; title: string; seconds: number; note?: string }) => void;
+  updateSavedMomentNote: (id: string, note: string) => void;
   removeSavedMoment: (id: string) => void;
   exportBackupJson: () => string;
   importBackupJson: (raw: string) => { ok: boolean; message: string };
@@ -933,6 +934,16 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  const updateSavedMomentNote = useCallback((id: string, note: string) => {
+    setSavedMoments((prev) => {
+      const next = prev.map((m) =>
+        m.id === id ? { ...m, note: note.trim() || undefined } : m,
+      );
+      safeWriteJson(SAVED_MOMENTS_STORAGE_KEY, next);
+      return next;
+    });
+  }, []);
+
   const removeSavedMoment = useCallback((id: string) => {
     setSavedMoments((prev) => {
       const next = prev.filter((m) => m.id !== id);
@@ -1091,6 +1102,7 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       addReaction,
       savedMoments,
       addSavedMoment,
+      updateSavedMomentNote,
       removeSavedMoment,
       exportBackupJson,
       importBackupJson,
@@ -1149,6 +1161,7 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       addReaction,
       savedMoments,
       addSavedMoment,
+      updateSavedMomentNote,
       removeSavedMoment,
       exportBackupJson,
       importBackupJson,
