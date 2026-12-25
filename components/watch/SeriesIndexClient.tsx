@@ -307,6 +307,7 @@ export function SeriesIndexClient() {
             {(
               [
                 { id: "all", labelId: "Semua", labelEn: "All" },
+                { id: "eras", labelId: "Arsip Era", labelEn: "Era Archive" },
                 { id: "originals", labelId: "Originals", labelEn: "Originals" },
                 { id: "variety", labelId: "Variety Show", labelEn: "Variety" },
                 { id: "performances", labelId: "Performances", labelEn: "Performances" },

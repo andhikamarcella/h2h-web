@@ -20,47 +20,61 @@ export const SERIES_POSTER_MAP: Record<SeriesSlug, string> = {
 
 export interface EraPosterCard {
   eraKey: string;
+  slug: string;
   label: string;
   image: string;
   year: string;
+  count: number;
 }
 
 export const ERA_POSTER_CARDS: EraPosterCard[] = [
   {
     eraKey: "ICONIC HEART",
+    slug: "era-iconic-heart",
     label: "Iconic Heart",
     image: "/images/heartsflix/era-iconic-heart.webp",
     year: "2026",
+    count: 47,
   },
   {
     eraKey: "Lemon Tang",
+    slug: "era-lemon-tang",
     label: "Lemon Tang",
     image: "/images/heartsflix/era-lemon-tang.webp",
     year: "2026",
+    count: 53,
   },
   {
     eraKey: "RUDE!",
+    slug: "era-rude",
     label: "RUDE!",
     image: "/images/heartsflix/era-rude.webp",
     year: "2026",
+    count: 45,
   },
   {
     eraKey: "FOCUS",
+    slug: "era-focus",
     label: "FOCUS",
     image: "/images/heartsflix/era-focus.webp",
     year: "2025",
+    count: 49,
   },
   {
     eraKey: "STYLE",
+    slug: "era-style",
     label: "STYLE",
     image: "/images/heartsflix/era-style.webp",
     year: "2025",
+    count: 30,
   },
   {
     eraKey: "The Chase",
+    slug: "era-the-chase",
     label: "The Chase",
     image: "/images/heartsflix/era-the-chase.webp",
     year: "2025",
+    count: 50,
   },
 ];
 

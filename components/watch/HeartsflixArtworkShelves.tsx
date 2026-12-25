@@ -43,10 +43,10 @@ export function HeartsflixEraRow({
         {ERA_POSTER_CARDS.map((card) => {
           const active = activeEra.toLowerCase() === card.eraKey.toLowerCase();
           return (
-            <button
+            <Link
               key={card.eraKey}
-              type="button"
-              onClick={() => onSelectEra(active ? "All" : card.eraKey)}
+              href={`/watch/collection/${card.slug}`}
+              onClick={() => onSelectEra(card.eraKey)}
               className="group flex w-[88px] shrink-0 cursor-pointer flex-col items-center gap-1.5 text-center sm:w-[112px] lg:w-[126px]"
             >
               <div
@@ -64,6 +64,9 @@ export function HeartsflixEraRow({
                   draggable={false}
                   className="h-full w-full object-cover select-none"
                 />
+                <span className="absolute right-1.5 bottom-1.5 rounded bg-black/75 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
+                  {card.count}
+                </span>
               </div>
               <span
                 className={`w-full truncate text-[11px] font-semibold transition sm:text-xs ${
@@ -72,7 +75,7 @@ export function HeartsflixEraRow({
               >
                 {card.label}
               </span>
-            </button>
+            </Link>
           );
         })}
       </div>

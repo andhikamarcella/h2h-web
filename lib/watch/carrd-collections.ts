@@ -4,7 +4,8 @@ export type CarrdCollectionGroup =
   | "variety"
   | "performances"
   | "music-shows"
-  | "misc";
+  | "misc"
+  | "eras";
 
 export interface CarrdEpisodeItem {
   number: string;
@@ -39,6 +40,7 @@ export const CARRD_GROUP_LABELS: Record<CarrdCollectionGroup, { id: string; en: 
   performances: { id: "Performa & Panggung", en: "Performances" },
   "music-shows": { id: "Music Show", en: "Music Shows" },
   misc: { id: "Lainnya", en: "Miscellaneous" },
+  eras: { id: "Arsip Era", en: "Era Archive" },
 };
 
 export const CARRD_EXTRA_SERIES: CarrdExtraSeries[] = [
@@ -3418,6 +3420,1499 @@ export const CARRD_EXTRA_SERIES: CarrdExtraSeries[] = [
         "title": "Hearts2Hearts 'The Chase' Cheering Guide | You love The Chase 🍀🩵",
         "duration": "4m",
         "youtubeId": "3ycS2cJvAN4"
+      }
+    ]
+  },
+  {
+    "slug": "era-iconic-heart",
+    "group": "eras",
+    "poster": "/images/heartsflix/era-iconic-heart.webp",
+    "title": "Iconic Heart Era",
+    "year": "2026",
+    "rating": "12+",
+    "language": "ENG SUB",
+    "description": "Complete curated archive of every music video, performance, behind-the-scenes, variety appearance, and music show stage from the Iconic Heart era.",
+    "cast": "Jiwoo, Carmen, Yuha, Stella, Juun, A-na, Ian, Ye-on",
+    "genres": "Era Archive",
+    "episodes": [
+      {
+        "number": "1",
+        "title": "Hearts2Hearts 하츠투하츠 'ICONIC HEART'",
+        "duration": "5s",
+        "youtubeId": "4ThjbpbYe9c"
+      },
+      {
+        "number": "2",
+        "title": "Hearts2Hearts 하츠투하츠 'ICONIC HEART' Mood Sampler : What are ICONIC Girls made of?",
+        "duration": "1m",
+        "youtubeId": "MjTUDOI8yxg"
+      },
+      {
+        "number": "3",
+        "title": "Hearts2Hearts 하츠투하츠 'ICONIC HEART' MV Teaser",
+        "duration": "33s",
+        "youtubeId": "kC0SA9Vkdos"
+      },
+      {
+        "number": "4",
+        "title": "Hearts2Hearts 하츠투하츠 'ICONIC HEART' MV",
+        "duration": "3m",
+        "youtubeId": "chl0R8C4NJ8"
+      },
+      {
+        "number": "5",
+        "title": "Hearts2Hearts 하츠투하츠 'ICONIC HEART' Dance Practice",
+        "duration": "3m",
+        "youtubeId": "An0vA4ZLqkk"
+      },
+      {
+        "number": "6",
+        "title": "Hearts2Hearts 하츠투하츠 'ICONIC HEART' Dance Practice BH2ND",
+        "duration": "19m",
+        "youtubeId": "_oV_9qLgmi8"
+      },
+      {
+        "number": "7",
+        "title": "저희는 키라키라 아이돌!⋆. 𐙚 ˚ | Hearts2Hearts 하츠투하츠 ’ICONIC HEART’ MV BH2ND #1",
+        "duration": "31m",
+        "youtubeId": "yrKHe5t7c8Q"
+      },
+      {
+        "number": "8",
+        "title": "Hearts2Hearts 하츠투하츠 ‘ICONIC HEART’ Recording BH2ND",
+        "duration": "29m",
+        "youtubeId": "n0rkfW0-IXQ"
+      },
+      {
+        "number": "9",
+        "title": "제가 칠 수 있는 유일한 곡은요! ♬.｡.:*☆ | Hearts2Hearts 하츠투하츠 ’ICONIC HEART’ MV BH2ND #2",
+        "duration": "24m",
+        "youtubeId": "UWI9YhI1ur0"
+      },
+      {
+        "number": "10",
+        "title": "마음이 얼어붙는 프로즌 허니를 마셔볼까? #JIWOO #지우 #Hearts2Hearts #ICONICHEART",
+        "youtubeId": "hSxqtG7BUfE"
+      },
+      {
+        "number": "11",
+        "title": "한여름 맛 선셋 펀치를 마셔볼까? #CARMEN #카르멘 #Hearts2Hearts #ICONICHEART",
+        "youtubeId": "ggCdLi8EmE4"
+      },
+      {
+        "number": "12",
+        "title": "영애님의 피치 시럽을 마셔볼까? #YUHA #유하 #Hearts2Hearts #ICONICHEART",
+        "youtubeId": "RX6Izm5kOzY"
+      },
+      {
+        "number": "13",
+        "title": "반짝반짝 민트 티를 마셔볼까? #STELLA #스텔라 #Hearts2Hearts #ICONICHEART",
+        "youtubeId": "X6SUMKix5pM"
+      },
+      {
+        "number": "14",
+        "title": "외계 통신의 베리 소다를 마셔볼까? #JUUN #주은 #Hearts2Hearts #ICONICHEART",
+        "youtubeId": "eT8uiCVM3vQ"
+      },
+      {
+        "number": "15",
+        "title": "비주얼 낭비 핫소스를 마셔볼까? #A_NA #에이나 #Hearts2Hearts #ICONICHEART",
+        "youtubeId": "CVHsF7nGYx0"
+      },
+      {
+        "number": "16",
+        "title": "땅콩요정 하바네로 드롭을 마셔볼까? #IAN #이안 #Hearts2Hearts #ICONICHEART",
+        "youtubeId": "q_X3LvrmSQs"
+      },
+      {
+        "number": "17",
+        "title": "뽀짝뽀짝 허브 릴렉서를 마셔볼까? #YE_ON #예온 #Hearts2Hearts #ICONICHEART",
+        "youtubeId": "8b7h2hhbwlQ"
+      },
+      {
+        "number": "18",
+        "title": "내 동생 삼고 싶은 하츠투하츠 지우&에이나🐰🐵 | 따라해볼레이 EP.95",
+        "duration": "21m",
+        "youtubeId": "e3s9Ky_w_4Y"
+      },
+      {
+        "number": "19",
+        "title": "저희 너무 귀엽게 나오는 것 같아요♥︎ (??? : 우리잖아ㅎㅋ) | Hearts2Hearts 하츠투하츠 ’ICONIC HEART!’ Jacket BH2ND",
+        "duration": "30m",
+        "youtubeId": "nZ0M4271nIM"
+      },
+      {
+        "number": "20",
+        "title": "이안이를 보면 약간 엄마의 마음이 생겨(ᵔ ᵕ ᵔ)𑣲 | Hearts2Hearts 하츠투하츠 ‘ICONIC HEART’ Promotion Event in Japan BH2ND #1",
+        "duration": "25m",
+        "youtubeId": "FQmWuyL3vSk"
+      },
+      {
+        "number": "21",
+        "title": "시구식 무대를 하러 도쿄돔에 왔습니다!(ᵔᗜᵔ)✧* | Hearts2Hearts 하츠투하츠 ‘ICONIC HEART’ Promotion Event in Japan BH2ND #2",
+        "duration": "32m",
+        "youtubeId": "Lh2_HZSj8vs"
+      },
+      {
+        "number": "22",
+        "title": "COMEBACK' Hearts2Hearts - ICONIC HEART (Korean Ver.) #엠카운트다운 EP.949 | Mnet 261015 방송",
+        "duration": "3m",
+        "youtubeId": "h9DX5EIQS8E"
+      },
+      {
+        "number": "23",
+        "title": "ICONIC HEART (Korean Ver.) - Hearts2Hearts [뮤직뱅크/Music Bank] | KBS 261016 방송",
+        "duration": "3m",
+        "youtubeId": "ujYrYnTP1tg"
+      },
+      {
+        "number": "24",
+        "title": "Hearts2Hearts (하츠투하츠) - ICONIC HEART (Korean Ver.) | Show! MusicCore | MBC261017방송",
+        "duration": "3m",
+        "youtubeId": "31ECZsBSkwI"
+      },
+      {
+        "number": "25",
+        "title": "Hearts2Hearts 하츠투하츠 'ICONIC HEART (Korean Ver.)' MV",
+        "duration": "3m",
+        "youtubeId": "DK_dr_n2rM4"
+      },
+      {
+        "number": "26",
+        "title": "이안의 챗GPT와 통화를 시켜드리도록 하겠습니다ᯓ★ | Hearts2Hearts 하츠투하츠 2026 TMElive International Music Awards BH2ND",
+        "duration": "20m",
+        "youtubeId": "oHo5QbqTEgI"
+      },
+      {
+        "number": "27",
+        "title": "안녕하세요 2학년 3반 김다현이라고 합니다아~ l 2026 KM Chart Awards & K-WORLD DREAM AWARDS BH2ND",
+        "duration": "19m",
+        "youtubeId": "YkSmzyw2V7w"
+      },
+      {
+        "number": "28",
+        "title": "A New Myth After the Odyssey🏛️ ˗ˏˋSoongphrodite Is Hereˎˊ˗ H2H Mythology🏹 | Two Three H2H EP.6",
+        "duration": "35m",
+        "youtubeId": "s6V262NBfhg"
+      },
+      {
+        "number": "29",
+        "title": "Hearts2Hearts 하츠투하츠 'Next Chapter' MV Teaser",
+        "duration": "26s",
+        "youtubeId": "w8x0KaNUnz4"
+      },
+      {
+        "number": "30",
+        "title": "2027 Hearts2Hearts SEASON’S GREETINGS BEHIND",
+        "duration": "19m",
+        "youtubeId": "kimbXiJZSzc"
+      },
+      {
+        "number": "31",
+        "title": "Hearts2Hearts 하츠투하츠 'Next Chapter' MV",
+        "duration": "2m",
+        "youtubeId": "lu9GinsuyUQ"
+      },
+      {
+        "number": "32",
+        "title": "I’m Eating It ALL!!! 0% Self-Control, 100% Betrayal🤣 Hearts2Hearts Mythology🏹 | Two Three H2H EP.7",
+        "duration": "25m",
+        "youtubeId": "CjQkg-CQGKY"
+      },
+      {
+        "number": "33",
+        "title": "Hotel Room Tour in Hong Kong ⌂*:･ & Our First-Ever Afternoon Tea!🫖 S2cret Diary ꒰ EP.10 ꒱",
+        "duration": "40m",
+        "youtubeId": "JMp29HQI-rM"
+      },
+      {
+        "number": "34",
+        "title": "우리가 제일 사랑하는 차는? Kia…✮ | Hearts2Hearts 하츠투하츠 'Moonride' MV BH2ND",
+        "duration": "19m",
+        "youtubeId": "vSjsCvEAb0M"
+      },
+      {
+        "number": "35",
+        "title": "Our Little Night Out in Hong Kong౨ৎ⋆｡˚Dinner with a View&A Ferris Wheel Ride🎡 S2cret Diary ꒰ EP.11 ꒱",
+        "duration": "40m",
+        "youtubeId": "kmg3SEosPAs"
+      },
+      {
+        "number": "36",
+        "title": "XOXO, GOS2IP GIRL",
+        "duration": "38m",
+        "youtubeId": "EwZosfbK5Ec"
+      },
+      {
+        "number": "37",
+        "title": "나에게 이런 동생이? 부럽죠?! ദ്ദി ˉ͈̀꒳ˉ͈́ ) | Hearts2Hearts 하츠투하츠 'ICONIC HEART' Music Show BH2ND",
+        "duration": "20m",
+        "youtubeId": "644Cy2a1apA"
+      },
+      {
+        "number": "38",
+        "title": "The 1st H2H Bowling Tournament: A Japanese Convenience Store Bet🎳",
+        "duration": "25m",
+        "youtubeId": "yKsGhsb97u4"
+      },
+      {
+        "number": "39",
+        "title": "우리 연기 안 되겠는데…? (´•ω•`; ) | Hearts2Hearts 하츠투하츠 ‘ICONIC HEART’ Promotion Event in Japan BH2ND #3",
+        "duration": "23m",
+        "youtubeId": "OSs7tSLzIRY"
+      },
+      {
+        "number": "40",
+        "title": "Hearts2Hearts 하츠투하츠 'Intro + 15-LOVE + Dance Break (2026 MMA Ver.)' Performance Practice",
+        "duration": "3m",
+        "youtubeId": "7HgHpGrUJB8"
+      },
+      {
+        "number": "41",
+        "title": "저를 딸로 받아주신다고요?(σ̴̶̷ ̫σ̴̶̷ )✧ | Hearts2Hearts 하츠투하츠 ‘ICONIC HEART’ Promotion Event in Japan BH2ND #4",
+        "duration": "23m",
+        "youtubeId": "NIVIoNmurJs"
+      },
+      {
+        "number": "42",
+        "title": "이 영상 10번 넘게 보시면? 꿈에서 이 사람(?)이 나올 거예요ʚɞ | Hearts2Hearts 하츠투하츠 'Next Chapter’ MV BH2ND",
+        "duration": "23m",
+        "youtubeId": "yRwImzwPuuA"
+      },
+      {
+        "number": "43",
+        "title": "Hearts2Hearts 하츠투하츠 'Intro + ICONIC HEART + Dance Break (2026 MAMA Ver.)' Performance Practice",
+        "duration": "3m",
+        "youtubeId": "XKo65ZqapTU"
+      },
+      {
+        "number": "44",
+        "title": "[vlog] Jeju to Gangwon Food Trip🍴 (With A-NA & YE-ON) | Black Pork・Mulhoe・WishesㅣOne JUUN Day EP.2",
+        "duration": "20m",
+        "youtubeId": "QkglQRtsXCE"
+      },
+      {
+        "number": "45",
+        "title": "What’s Wrong with IAN’s Tongue? Dubai Cookies in Class? Total Chaos at LOL High | Two Three H2H EP.8",
+        "duration": "45m",
+        "youtubeId": "Dl23K3PGiI4"
+      },
+      {
+        "number": "46",
+        "title": "[vlog] Jeju Island Trip with My Mom🍊| 5-Minute Schedule · Guinea Pigs · Souvenir Shop | 방가방가예온이 EP.2",
+        "duration": "27m",
+        "youtubeId": "7bkcfXCRLrY"
+      },
+      {
+        "number": "47",
+        "title": "이렇게 쉽게 시크릿이 나온다고?₍ᐢ◉0◉ᐢ₎ | Hearts2Hearts 하츠투하츠 in JAKARTA & RoV T-POP Tournament BH2ND",
+        "duration": "21m",
+        "youtubeId": "uyHkwnkTVwU"
+      }
+    ]
+  },
+  {
+    "slug": "era-lemon-tang",
+    "group": "eras",
+    "poster": "/images/heartsflix/era-lemon-tang.webp",
+    "title": "Lemon Tang Era",
+    "year": "2026",
+    "rating": "12+",
+    "language": "ENG SUB",
+    "description": "Complete curated archive of every music video, performance, behind-the-scenes, variety appearance, and music show stage from the Lemon Tang era.",
+    "cast": "Jiwoo, Carmen, Yuha, Stella, Juun, A-na, Ian, Ye-on",
+    "genres": "Era Archive",
+    "episodes": [
+      {
+        "number": "1",
+        "title": "Hearts2Hearts 하츠투하츠 'Lemon Tang'",
+        "youtubeId": "WJNGmeRVtic"
+      },
+      {
+        "number": "2",
+        "title": "Hearts2Hearts 하츠투하츠 'Lemon Tang' LEMON SOLAR SYSTEM",
+        "youtubeId": "hOeJtPR_D0U"
+      },
+      {
+        "number": "3",
+        "title": "Hearts2Hearts 하츠투하츠 Trailer : The LemonTang Syndrome",
+        "youtubeId": "wrdkAIreor4"
+      },
+      {
+        "number": "4",
+        "title": "Hearts2Hearts 하츠투하츠 'Lemon Tang' MV Teaser",
+        "youtubeId": "Nr4y0nE78eM"
+      },
+      {
+        "number": "5",
+        "title": "Hearts2Hearts 하츠투하츠 'Lemon Tang' MV",
+        "youtubeId": "1VqxWNwgf5Q"
+      },
+      {
+        "number": "6",
+        "title": "Hearts2Hearts 하츠투하츠 'Lemon Tang' Cheering Guide | S2U(하츄)와 함께라면 다 이겨, 여름 Heart 🩵",
+        "youtubeId": "vzJnOHBAtCo"
+      },
+      {
+        "number": "7",
+        "title": "Hearts2Hearts 하츠투하츠 'Lemon Tang' Dance Practice",
+        "youtubeId": "Mp6phSXWv-U"
+      },
+      {
+        "number": "8",
+        "title": "게임 중에 절대 훈수 두면 안 돼! (with 하투하, 미미미누, 윤두준)",
+        "youtubeId": "39fg0f1lBj0"
+      },
+      {
+        "number": "9",
+        "title": "Hearts2Hearts(하츠투하츠) 'Lemon Tang' (4K) | MOVE TO PERFORMANCE",
+        "youtubeId": "To6mqr47pxE"
+      },
+      {
+        "number": "10",
+        "title": "진실과 거짓의 카오스.. 넷이 모이니 자꾸 양치기 소녀가 되 I 혤's club🍸 ep77 유하 스텔라 이안",
+        "youtubeId": "v66pVw6TR2Q"
+      },
+      {
+        "number": "11",
+        "title": "Hearts2Hearts(하츠투하츠)의 짜릿한 셔플쇼 너무 좋잖아 🍋ㅣ스포티파이 K-Pop ON! RECORD",
+        "youtubeId": "Qlp1XRoDEnM"
+      },
+      {
+        "number": "12",
+        "title": "하츠투하츠 지우&유하의 '골 때리는' FC 모바일 입문서",
+        "youtubeId": "X9PyU8nuosg"
+      },
+      {
+        "number": "13",
+        "title": "【배좋좋 ep10】하투하와 지금부터 배구공 탱탱탱! 다 이겨, 하투하 (ENG SUB)",
+        "youtubeId": "ZBZ9_MFYg1Y"
+      },
+      {
+        "number": "14",
+        "title": "Hearts2Hearts (하츠투하츠) - Lemon Tang | Show! MusicCore | MBC260627방송",
+        "youtubeId": "a8tzYxhBjOg"
+      },
+      {
+        "number": "15",
+        "title": "[아두럽] 수상할 정도로 개그 욕심이 많은 걸그룹?🤭 하츠투하츠가 아두럽에서 제대로 무리하고 감💦 | IDOL DKDK CLUB - Hearts2Hearts (SUB)",
+        "youtubeId": "Vg905CNBuDI"
+      },
+      {
+        "number": "16",
+        "title": "Hearts2Hearts 하츠투하츠 ‘Lemon Tang’ Dance Practice BH2ND",
+        "youtubeId": "5pGqox3kRGE"
+      },
+      {
+        "number": "17",
+        "title": "소개합니다! 하츠투하츠의 레몬탱!",
+        "youtubeId": "ojh4JFizJYo"
+      },
+      {
+        "number": "18",
+        "title": "[릴레이댄스] 하츠투하츠(Hearts2Hearts) - Lemon Tang (4K)",
+        "youtubeId": "1l_H3lYnzFs"
+      },
+      {
+        "number": "19",
+        "title": "Lemon Tang - Hearts2Hearts (하츠투하츠) | SBS 260628 방송",
+        "youtubeId": "2mNkfGMK7AI"
+      },
+      {
+        "number": "20",
+        "title": "퀸은 울지 않ㅇr..☆ 하츠투하츠의 팔씨름 잔치(가 아니라 퇴근 잔치 💨)ㅣ스포티파이 아이돌잔치",
+        "youtubeId": "KS2eI_U2aNY"
+      },
+      {
+        "number": "21",
+        "title": "하투하는 레몬탱🍋 아맹은 제육탱🌶️[SUB]",
+        "youtubeId": "Idogbb3HV9k"
+      },
+      {
+        "number": "22",
+        "title": "Hearts2Hearts(하츠투하츠) 'Lemon Tang' Shuffle Live | 스포티파이 K-Pop ON! RECORD",
+        "youtubeId": "zxWwW15QLLY"
+      },
+      {
+        "number": "23",
+        "title": "[ENG]DMZ와 MZ의 만남 기쁘다!🍓🌴😊| 월간 할머니집 EP.03",
+        "youtubeId": "RzcIatCkydc"
+      },
+      {
+        "number": "24",
+        "title": "[릴레이댄스 light] Hearts2Hearts(하츠투하츠) - Lemon Tang | 릴댄 프리스타일 ver.",
+        "youtubeId": "PF_8tcdCpqo"
+      },
+      {
+        "number": "25",
+        "title": "[ENG/IND SUB] 어린이의 문화대통합을 위해 면접보러 온 하츠투하츠 지우, 카르멘 ㅣ 미래면접관 EP.07",
+        "youtubeId": "xnvGRflUUlA"
+      },
+      {
+        "number": "26",
+        "title": "Lemon Tang - Hearts2Hearts [뮤직뱅크/Music Bank] | KBS 260703 방송",
+        "youtubeId": "UKgR0y0kb8E"
+      },
+      {
+        "number": "27",
+        "title": "[ENG] 특종⚠️ 학교에서 포착된 인간 레몬🍋 하츠투하츠 | 비밀 전학생 시즌2 Ep.06",
+        "youtubeId": "rod8lAguJ6Q"
+      },
+      {
+        "number": "28",
+        "title": "Hearts2Hearts (하츠투하츠) - Lemon Tang | Show! MusicCore | MBC260704방송",
+        "youtubeId": "cSTQwK4rbog"
+      },
+      {
+        "number": "29",
+        "title": "Hearts2Hearts 하츠투하츠 ‘Lemon Tang’ Recording BH2ND",
+        "youtubeId": "j3a10MLj5K8"
+      },
+      {
+        "number": "30",
+        "title": "SM 2세대 vs 5세대. 하츠투하츠와 제대로 붙었습니다. (feat. 최강창민.) [SUB.]",
+        "youtubeId": "3VV4sfS5f1w"
+      },
+      {
+        "number": "31",
+        "title": "[COMEBACK] Hearts2Hearts (하츠투하츠) - Lemon Tang l Show Champion l EP.602 l 260708",
+        "youtubeId": "UW8uzoxOqnA"
+      },
+      {
+        "number": "32",
+        "title": "저 원래 초미녀랑 낯가리거든요? (^᎑^๑)/♡ | Hearts2Hearts 하츠투하츠 ‘Lemon Tang’ Challenge BH2ND",
+        "youtubeId": "XuF2l1-1bmQ"
+      },
+      {
+        "number": "33",
+        "title": "[쇼챔직캠 4K] Hearts2Hearts(하츠투하츠) - Lemon Tang | Show Champion | EP.602 | 260708",
+        "youtubeId": "hKGbRz9eRWI"
+      },
+      {
+        "number": "34",
+        "title": "Hearts2Hearts - Lemon Tang #엠카운트다운 EP.936 | Mnet 260709 방송",
+        "youtubeId": "YV-7Bf7MD00"
+      },
+      {
+        "number": "35",
+        "title": "Hearts2Hearts (하츠투하츠) - Lemon Tang | Show! MusicCore | MBC260711방송",
+        "youtubeId": "uHWQ7VylFrk"
+      },
+      {
+        "number": "36",
+        "title": "Lemon Tang - Hearts2Hearts (하츠투하츠) | SBS 260712 방송",
+        "youtubeId": "ykCWQ0fP7o0"
+      },
+      {
+        "number": "37",
+        "title": "레몬은 어디서 자라지?𖧧 ⋆ʚ𝓣𝓪𝓷𝓰ɞ⋆ | Hearts2Hearts 하츠투하츠 ‘Lemon Tang’ Okinawa BH2ND #1",
+        "youtubeId": "HCwvO_FZQmk"
+      },
+      {
+        "number": "38",
+        "title": "머리도 완전 웨이브 하구? 네일도 완전 𝓜𝓮𝓻𝓶𝓪𝓲𝓭 𝓝𝓪𝓲𝓵 ☀︎𓂃⛱ | Hearts2Hearts 하츠투하츠 ‘Lemon Tang’ Okinawa BH2ND #2",
+        "youtubeId": "uXKD34jogyU"
+      },
+      {
+        "number": "39",
+        "title": "You’re my best view˖⋆.˚ε(´｡•᎑•`)っ | Hearts2Hearts 하츠투하츠 ‘Lemon Tang’ Okinawa BH2ND #3",
+        "youtubeId": "IbFDE10n4Fg"
+      },
+      {
+        "number": "40",
+        "title": "하투하, 미미미누야 연기가 하고 싶어? (Feat.존박)",
+        "youtubeId": "K8iH7w7piag"
+      },
+      {
+        "number": "41",
+        "title": "음료 잘 사주는 예쁜 언니ㅋ✧˖°. | Hearts2Hearts 하츠투하츠 ‘Lemon Tang’ Music Show BH2ND #1",
+        "youtubeId": "3Dq4de1J6MA"
+      },
+      {
+        "number": "42",
+        "title": "음방에서 누가 돌아왔게~? 나야 하투하ᯓ★ | Hearts2Hearts 하츠투하츠 ‘Lemon Tang’ Music Show BH2ND #2",
+        "youtubeId": "mgiO2BAng-s"
+      },
+      {
+        "number": "43",
+        "title": "야 우리 진짜 멋있다𖤐 뭔가 신경쓰여⸝⸝⸝.ᐟ | Hearts2Hearts 하츠투하츠 ‘Lemon Tang’ Jacket & Trailer BH2ND",
+        "youtubeId": "SJFnAQf8-D4"
+      },
+      {
+        "number": "44",
+        "title": "Hearts2Hearts(하츠투하츠) - INTRO + Lemon Tang + 15-LOVE @SBS GayoDaejeon Summer",
+        "youtubeId": "-XDvgNjviwg"
+      },
+      {
+        "number": "45",
+        "title": "Hearts2Hearts 하츠투하츠 '15-LOVE'｜On the Spot｜온더스팟",
+        "youtubeId": "n-QR5ishboM"
+      },
+      {
+        "number": "46",
+        "title": "Hearts2Hearts - 15-LOVE #엠카운트다운 EP.943 | Mnet 260827 방송",
+        "youtubeId": "ZgobJaKHY-4"
+      },
+      {
+        "number": "47",
+        "title": "15-LOVE - Hearts2Hearts [뮤직뱅크/Music Bank] | KBS 260828 방송",
+        "youtubeId": "cUCCGFP44yA"
+      },
+      {
+        "number": "48",
+        "title": "Hearts2Hearts (하츠투하츠) - 15-LOVE | Show! MusicCore | MBC260829방송",
+        "youtubeId": "mSpcqhztwy4"
+      },
+      {
+        "number": "49",
+        "title": "Hearts2Hearts 하츠투하츠 '15-LOVE' Dance Practice",
+        "youtubeId": "-qQvf7517Hw"
+      },
+      {
+        "number": "50",
+        "title": "15-LOVE - Hearts2Hearts (하츠투하츠) | SBS 260830 방송",
+        "youtubeId": "gdJWyNFe4bc"
+      },
+      {
+        "number": "51",
+        "title": "Hearts2Hearts 하츠투하츠 '15-LOVE' Dance Practice BH2ND",
+        "youtubeId": "TqM3S42Ya-M"
+      },
+      {
+        "number": "52",
+        "title": "저는 해삐 했습니다아앙 (๑´^᎑^)~♡ | Hearts2Hearts 하츠투하츠 ‘15-LOVE’ Music Show BH2ND",
+        "youtubeId": "oVMQTIUI_2c"
+      },
+      {
+        "number": "53",
+        "title": "Hearts2Hearts - Lemon Tang | 2026 INKIGAYO LIVE in TOKYO",
+        "youtubeId": "k4h0luUcr-Q"
+      }
+    ]
+  },
+  {
+    "slug": "era-rude",
+    "group": "eras",
+    "poster": "/images/heartsflix/era-rude.webp",
+    "title": "RUDE! Era",
+    "year": "2026",
+    "rating": "12+",
+    "language": "ENG SUB",
+    "description": "Complete curated archive of every music video, performance, behind-the-scenes, variety appearance, and music show stage from the RUDE! era.",
+    "cast": "Jiwoo, Carmen, Yuha, Stella, Juun, A-na, Ian, Ye-on",
+    "genres": "Era Archive",
+    "episodes": [
+      {
+        "number": "1",
+        "title": "Hearts2Hearts : 하츄컴퍼니 직원 행동 지침서 | How to Behave When the Heart is Missing",
+        "youtubeId": "9V3t4N6tvMc"
+      },
+      {
+        "number": "2",
+        "title": "Hearts2Hearts 하츠투하츠 'RUDE!' MV Teaser",
+        "youtubeId": "YwRs3mrgUKE"
+      },
+      {
+        "number": "3",
+        "title": "Hearts2Hearts 하츠투하츠 'RUDE!' Mood Sampler #CARMEN #카르멘",
+        "youtubeId": "i8c1SXtMr2k"
+      },
+      {
+        "number": "4",
+        "title": "Hearts2Hearts 하츠투하츠 'RUDE!' Mood Sampler #JUUN #주은",
+        "youtubeId": "OMyCbdH3KTY"
+      },
+      {
+        "number": "5",
+        "title": "Hearts2Hearts 하츠투하츠 'RUDE!' Mood Sampler #A_NA #에이나",
+        "youtubeId": "PArwInNjZ4A"
+      },
+      {
+        "number": "6",
+        "title": "Hearts2Hearts 하츠투하츠 'RUDE!' Mood Sampler #IAN #이안",
+        "youtubeId": "Mf2MbILK200"
+      },
+      {
+        "number": "7",
+        "title": "Hearts2Hearts 하츠투하츠 'RUDE!' Mood Sampler #YUHA #유하",
+        "youtubeId": "0cy6wsUjbC0"
+      },
+      {
+        "number": "8",
+        "title": "Hearts2Hearts 하츠투하츠 'RUDE!' Mood Sampler #JIWOO #지우",
+        "youtubeId": "QCJqdtgoFEM"
+      },
+      {
+        "number": "9",
+        "title": "Hearts2Hearts 하츠투하츠 'RUDE!' Mood Sampler #STELLA #스텔라",
+        "youtubeId": "QttkpndZXoI"
+      },
+      {
+        "number": "10",
+        "title": "Hearts2Hearts 하츠투하츠 'RUDE!' Mood Sampler #YE_ON #예온",
+        "youtubeId": "bcDV__7_lpE"
+      },
+      {
+        "number": "11",
+        "title": "Hearts2Hearts 하츠투하츠 'RUDE!' MV",
+        "youtubeId": "F7sGJVUrkjQ"
+      },
+      {
+        "number": "12",
+        "title": "Hearts2Hearts 하츠투하츠 'RUDE!' Cheering Guide | S2U(하츄) 망설임은 Never 이끌린 대로 해 🩵",
+        "youtubeId": "AjK78uAd6pA"
+      },
+      {
+        "number": "13",
+        "title": "[SUB] EP.57-1 Hearts2Hearts | 랜플댄? 질 수 없지! 하투하배 4:4 댄스 배틀\\~(˘▾˘)\\~ | 돌박이일 하츠투하츠 겨울방학 스페셜 투어 1탄 [4K]",
+        "youtubeId": "jfZQtuXTJ4E"
+      },
+      {
+        "number": "14",
+        "title": "Hearts2Hearts(하츠투하츠) 'RUDE!' (4K) | STUDIO CHOOM ORIGINAL",
+        "youtubeId": "c330ov8bsxI"
+      },
+      {
+        "number": "15",
+        "title": "\"감자와 원숭이의 만남\"ㅣEP.12 하츠투하츠(Hearts2Hearts)ㅣ미미미누의 방구석 분석",
+        "youtubeId": "czcsP53TVF8"
+      },
+      {
+        "number": "16",
+        "title": "Hearts2Hearts 하츠투하츠 'RUDE!' Dance Practice",
+        "youtubeId": "RXQCY_zxz-E"
+      },
+      {
+        "number": "17",
+        "title": "[SUB] 칼군무 그룹? ‘하루’면 충분한데요 🤭 | Ep.43 Hearts2Hearts | 연습실 바다쌤",
+        "youtubeId": "P8FDMruoUdg"
+      },
+      {
+        "number": "18",
+        "title": "최초 공개' Hearts2Hearts - RUDE! #엠카운트다운 EP.917 | Mnet 260226 방송",
+        "youtubeId": "NoQPDBpxfyA"
+      },
+      {
+        "number": "19",
+        "title": "(ENG) 가챠 뽑자 난 다 궁금해🩵 민서 동갑 친구 하츠투하츠(Hearts2Hearts) 에이나X이안이랑 데이트했습니다 | 할명수 ep.277",
+        "youtubeId": "Ie8XeanwG6g"
+      },
+      {
+        "number": "20",
+        "title": "RUDE! - Hearts2Hearts [뮤직뱅크/Music Bank] | KBS 260227 방송",
+        "youtubeId": "JaLFIKX71gE"
+      },
+      {
+        "number": "21",
+        "title": "Hearts2Hearts 하츠투하츠 ‘RUDE!’ Dance Practice BH2ND",
+        "youtubeId": "-SuUEoYEDVw"
+      },
+      {
+        "number": "22",
+        "title": "[릴레이댄스] 하츠투하츠(Hearts2Hearts) - RUDE! (4K)",
+        "youtubeId": "Roxd7X6z2p0"
+      },
+      {
+        "number": "23",
+        "title": "Hearts2Hearts (하츠투하츠) - RUDE! | Show! MusicCore | MBC260228방송",
+        "youtubeId": "j3gznEhDUK8"
+      },
+      {
+        "number": "24",
+        "title": "[SUB] EP.57-2 Hearts2Hearts | 나 안.긁.혔.어.(🙀) 귀가 흔들리지만 제 의지가 아닙니다 | 돌박이일 하츠투하츠 겨울방학 스페셜 투어 2탄 [4K]",
+        "youtubeId": "XlxzbmAVS2s"
+      },
+      {
+        "number": "25",
+        "title": "RUDE! - Hearts2Hearts (하츠투하츠) | SBS 260301 방송",
+        "youtubeId": "J8t_o0ak7Vc"
+      },
+      {
+        "number": "26",
+        "title": "Hearts2Hearts 하츠투하츠 ‘RUDE!’ Recording BH2ND",
+        "youtubeId": "0oRul0_3mdo"
+      },
+      {
+        "number": "27",
+        "title": "[SUB] 마피아댄스하다가 공식 사과한 하츠투하츠?!🤣 | Hearts2Hearts의 마피아댄스 | MAFIA DANCEㅣ딩고뮤직ㅣdingo Music",
+        "youtubeId": "HaOUfosT_v8"
+      },
+      {
+        "number": "28",
+        "title": "미물 아니야~ 예쁜 누나쟈나~💕 | 하츠투하츠 이안&스텔라 | 콜미베이비 EP.22",
+        "youtubeId": "LhQSxRc8D8E"
+      },
+      {
+        "number": "29",
+        "title": "RUDE! - Hearts2Hearts [뮤직뱅크/Music Bank] | KBS 260306 방송",
+        "youtubeId": "WHRkloN4y68"
+      },
+      {
+        "number": "30",
+        "title": "약간 무서운 인형 느낌쓰 내가 널 잡아먹었다악!!! (^❯⩊❮^)⟆.✦ ݁˖ | Hearts2Hearts 하츠투하츠 ’RUDE!’ MV BH2ND #1",
+        "youtubeId": "zQ-XkGm0zvI"
+      },
+      {
+        "number": "31",
+        "title": "Hearts2Hearts (하츠투하츠) - RUDE! | Show! MusicCore | MBC260307방송",
+        "youtubeId": "37VtoDg5O2o"
+      },
+      {
+        "number": "32",
+        "title": "RUDE! - Hearts2Hearts (하츠투하츠) | SBS 260308 방송",
+        "youtubeId": "Ai6FLQmajaI"
+      },
+      {
+        "number": "33",
+        "title": "Hearts2Hearts - RUDE! #엠카운트다운 EP.919 | Mnet 260312 방송",
+        "youtubeId": "o_cBHoHY3mw"
+      },
+      {
+        "number": "34",
+        "title": "RUDE! - Hearts2Hearts [뮤직뱅크/Music Bank] | KBS 260313 방송",
+        "youtubeId": "TXxs-MldY2s"
+      },
+      {
+        "number": "35",
+        "title": "고백해! 고백해! 고백해! (｡•̀ ,•̀)~✩ | Hearts2Hearts 하츠투하츠 ’RUDE!’ MV BH2ND #2",
+        "youtubeId": "UZ2Z1w7TRds"
+      },
+      {
+        "number": "36",
+        "title": "Hearts2Hearts (하츠투하츠) - RUDE! | Show! MusicCore | MBC260314방송",
+        "youtubeId": "_Zlp69mTBiY"
+      },
+      {
+        "number": "37",
+        "title": "그만 귀엽자 하투하들아 진짜ㅋ₊˚⊹ᰔ( •̀֊•́ ) | Hearts2Hearts 하츠투하츠 ’RUDE!’ Jacket BH2ND",
+        "youtubeId": "I_E7r7aVdpM"
+      },
+      {
+        "number": "38",
+        "title": "저는 귀여웠던 날이 많이 없어요… 그냥 이쁜거죠 ദ്ദി(•ᴗ•́) | Hearts2Hearts 하츠투하츠 'RUDE!’ Trailer BH2ND",
+        "youtubeId": "tjSPledGrnU"
+      },
+      {
+        "number": "39",
+        "title": "루: 루드!!! 드: 드가자아아아앍!!!ᯓ★.ᐟ◟( ˃̶͈◡ ˂̶͈ )◞ | Hearts2Hearts 하츠투하츠 ‘RUDE!’ Music Show BH2ND #1",
+        "youtubeId": "UT-x2ImpDF0"
+      },
+      {
+        "number": "40",
+        "title": "가볼까? 야생의 동물들처럼 c(｡⍤⌯⤤｡⃰)ͽ ₍｡☌ ·̫ ☌｡₎ | Hearts2Hearts 하츠투하츠 'RUDE!' Music Show BH2ND #2",
+        "youtubeId": "Y-p6I1ZEN3M"
+      },
+      {
+        "number": "41",
+        "title": "저희는 지금 𝒯𝒾𝓂ℯ𝓈 𝒮𝓆𝓊𝒶𝓇ℯ에 와있습니다~ ٩(ˊᗜˋ*)وᰔ | Hearts2Hearts 하츠투하츠 Our Days in USA BH2ND #1 New York",
+        "youtubeId": "6ow4_WUGUpw"
+      },
+      {
+        "number": "42",
+        "title": "LA 왔으면 핫걸 해야지~( -_•)✮⋆˙ | Hearts2Hearts 하츠투하츠 Our Days in USA BH2ND #2 LA",
+        "youtubeId": "2H4rMbgBfAY"
+      },
+      {
+        "number": "43",
+        "title": "Welcome to LA~ 하늘이 완전 파란색이에요⋆☀︎.(˶ᵔ ᵕ ᵔ˶) | Hearts2Hearts 하츠투하츠 Our Days in USA BH2ND #3 LA",
+        "youtubeId": "LZZ6cV8PdWg"
+      },
+      {
+        "number": "44",
+        "title": "이참에 엄마한테 전화를 해볼까요? ˗ˏˋ ☏ ˎˊ˗ | Hearts2Hearts 하츠투하츠 2026 WIEA BH2ND",
+        "youtubeId": "AQMnmqiQG28"
+      },
+      {
+        "number": "45",
+        "title": "Hearts2Hearts - RUDE! (Japanese Ver.) / THE FIRST TAKE",
+        "youtubeId": "9TjRdsqm7jE"
+      }
+    ]
+  },
+  {
+    "slug": "era-focus",
+    "group": "eras",
+    "poster": "/images/heartsflix/era-focus.webp",
+    "title": "FOCUS Era",
+    "year": "2025",
+    "rating": "12+",
+    "language": "ENG SUB",
+    "description": "Complete curated archive of every music video, performance, behind-the-scenes, variety appearance, and music show stage from the FOCUS era.",
+    "cast": "Jiwoo, Carmen, Yuha, Stella, Juun, A-na, Ian, Ye-on",
+    "genres": "Era Archive",
+    "episodes": [
+      {
+        "number": "1",
+        "title": "Hearts2Hearts 하츠투하츠 'Pretty Please' MV Teaser",
+        "youtubeId": "WiAwc6-0kbo"
+      },
+      {
+        "number": "2",
+        "title": "Hearts2Hearts 하츠투하츠 'Pretty Please' MV",
+        "youtubeId": "ufwB9Uja_wM"
+      },
+      {
+        "number": "3",
+        "title": "Pretty Please - Hearts2Hearts (하츠투하츠) [뮤직뱅크/Music Bank] | KBS 250926 방송",
+        "youtubeId": "drrHKqP-g8g"
+      },
+      {
+        "number": "4",
+        "title": "This 𝓑𝓪𝓷𝓰 is 𝓜𝔂 𝓓𝓻𝓮𝓪𝓶 𝓑𝓪𝓷𝓰 ⋆｡ﾟ☁︎｡⋆｡ ﾟ☾ ﾟ｡⋆ | Hearts2Hearts 하츠투하츠 ’Pretty Please’ MV BH2ND #1",
+        "youtubeId": "DuaAX0i3U40"
+      },
+      {
+        "number": "5",
+        "title": "Hearts2Hearts (하츠투하츠) - Pretty Please | Show! MusicCore | MBC250927방송",
+        "youtubeId": "ErRXOBByYPM"
+      },
+      {
+        "number": "6",
+        "title": "[MOVE TO PERFORMANCE] Hearts2Hearts(하츠투하츠) - Pretty Please (4K)",
+        "youtubeId": "6JQx-sMDWaA"
+      },
+      {
+        "number": "7",
+        "title": "Pretty Please - Hearts2Hearts(하츠투하츠) | SBS 250928 방송",
+        "youtubeId": "PfXpoC57crU"
+      },
+      {
+        "number": "8",
+        "title": "잠깐만 바람에 날아가는 거 아니야?! ˚₊·—̳͟͞͞♡ | Hearts2Hearts 하츠투하츠 ’Pretty Please’ MV BH2ND #2",
+        "youtubeId": "qL69VSEeL5U"
+      },
+      {
+        "number": "9",
+        "title": "COMEBACK' Hearts2Hearts - Pretty Please #엠카운트다운 EP.908 | Mnet 251002 방송",
+        "youtubeId": "wnar5gbxnLo"
+      },
+      {
+        "number": "10",
+        "title": "Hearts2Hearts 하츠투하츠 'Pretty Please' Dance Practice",
+        "youtubeId": "zbrqDulNSaA"
+      },
+      {
+        "number": "11",
+        "title": "Hearts2Hearts (하츠투하츠) - Pretty Please | Show! MusicCore | MBC251004방송",
+        "youtubeId": "cTQKnX66hEE"
+      },
+      {
+        "number": "12",
+        "title": "Hearts2Hearts 하츠투하츠 'FOCUS' Trailer",
+        "youtubeId": "tPNGxVu5d68"
+      },
+      {
+        "number": "13",
+        "title": "Hearts2Hearts 하츠투하츠 'FOCUS' Mood Sampler #1 | Chapter 1. How2getHearts",
+        "youtubeId": "fKFJMwIzZOY"
+      },
+      {
+        "number": "14",
+        "title": "Hearts2Hearts 하츠투하츠 'FOCUS' Mood Sampler #2 | Chapter 2. Hard2Hide",
+        "youtubeId": "SngpMKBb5Gc"
+      },
+      {
+        "number": "15",
+        "title": "둘! 셋! 하츠투하츠 난 다 궁금해 | 단순노동·하츠투하츠·엄태구·카르멘·예온",
+        "youtubeId": "NvVBrNAjmRg"
+      },
+      {
+        "number": "16",
+        "title": "Hearts2Hearts 하츠투하츠 'FOCUS' MV Teaser",
+        "youtubeId": "kz4SUbfHc4M"
+      },
+      {
+        "number": "17",
+        "title": "Hearts2Hearts 하츠투하츠 'FOCUS' MV",
+        "youtubeId": "Ur7aK4FvK-U"
+      },
+      {
+        "number": "18",
+        "title": "Hearts2Hearts 하츠투하츠 'FOCUS' Dance Practice",
+        "youtubeId": "C9McWCeK6QA"
+      },
+      {
+        "number": "19",
+        "title": "Hearts2Hearts 하츠투하츠 'FOCUS' Cheering Guide | I cannot focus on anything but S2U(하츄) 🩵",
+        "youtubeId": "0pmDQ1iovVo"
+      },
+      {
+        "number": "20",
+        "title": "Hearts2Hearts(하츠투하츠) 'FOCUS' (4K) | STUDIO CHOOM ORIGINAL",
+        "youtubeId": "5ae0vFdR4xY"
+      },
+      {
+        "number": "21",
+        "title": "최초 공개' Hearts2Hearts - FOCUS #엠카운트다운 EP.910 | Mnet 251023 방송",
+        "youtubeId": "MLyIfhibzbQ"
+      },
+      {
+        "number": "22",
+        "title": "Hearts2Hearts 하츠투하츠 ‘FOCUS’ MV CommentaryㅣCrunchy Hearts EP.10",
+        "youtubeId": "4sNQ7h86FN0"
+      },
+      {
+        "number": "23",
+        "title": "FOCUS - Hearts2Hearts (하츠투하츠) [뮤직뱅크/Music Bank] | KBS 251024 방송",
+        "youtubeId": "E0CZt2d6OKE"
+      },
+      {
+        "number": "24",
+        "title": "Hearts2Hearts (하츠투하츠) - FOCUS | Show! MusicCore | MBC251025방송",
+        "youtubeId": "rfL21nFvEsc"
+      },
+      {
+        "number": "25",
+        "title": "FOCUS - Hearts2Hearts(하츠투하츠) | SBS 251026 방송",
+        "youtubeId": "pKJ9JacTKR0"
+      },
+      {
+        "number": "26",
+        "title": "[릴레이댄스] 하츠투하츠(Hearts2Hearts) - FOCUS (4K)",
+        "youtubeId": "Rw4rLqf5boU"
+      },
+      {
+        "number": "27",
+        "title": "나도 멋있는 걸 할 수 있는 여자다 ᕦ(ò_óˇ)ᕤ | Hearts2Hearts 하츠투하츠 ’FOCUS’ MV BH2ND #1",
+        "youtubeId": "WyeJAh9iIIY"
+      },
+      {
+        "number": "28",
+        "title": "Hearts2Hearts, FOCUS [THE SHOW 251028]",
+        "youtubeId": "82WKTlJMJiY"
+      },
+      {
+        "number": "29",
+        "title": "너무 예쁘쟈나~? 발레 CORE ໒꒱‧₊˚ | Hearts2Hearts 하츠투하츠 ’FOCUS’ MV BH2ND #2",
+        "youtubeId": "RE89HeUXOSM"
+      },
+      {
+        "number": "30",
+        "title": "[COMEBACK] Hearts2Hearts(하츠투하츠) - FOCUS l Show Champion l EP.575 l 251029",
+        "youtubeId": "ea5OsYhdLIs"
+      },
+      {
+        "number": "31",
+        "title": "신인 여돌 똥군기 잡고 왔음 💩 (하투하: 꺄르르)ㅣ에버랜드 사육사ㅣ워크돌ㅣ하츠투하츠 이안, 지우, 에이나",
+        "youtubeId": "14BvvGZzGsQ"
+      },
+      {
+        "number": "32",
+        "title": "FOCUS - Hearts2Hearts [뮤직뱅크/Music Bank] | KBS 251031 방송",
+        "youtubeId": "n0B5MWAz6c4"
+      },
+      {
+        "number": "33",
+        "title": "하츄 낯가리지 말고 Come on (⸝⸝• ᴗ •⸝⸝) | Hearts2Hearts 하츠투하츠 ‘Pretty Please’ Music Show BH2ND",
+        "youtubeId": "Nc6vB6u49go"
+      },
+      {
+        "number": "34",
+        "title": "Hearts2Hearts (하츠투하츠) - FOCUS | Show! MusicCore | MBC251101방송",
+        "youtubeId": "gaTYDsUhhrQ"
+      },
+      {
+        "number": "35",
+        "title": "FOCUS - Hearts2Hearts(하츠투하츠) | SBS 251102 방송",
+        "youtubeId": "mA8xrIegKNU"
+      },
+      {
+        "number": "36",
+        "title": "Hearts2Hearts 하츠투하츠 ‘FOCUS’ Recording BH2ND",
+        "youtubeId": "XVdM_RZGnok"
+      },
+      {
+        "number": "37",
+        "title": "Hearts2Hearts 하츠투하츠 ‘FOCUS’ Dance Practice BH2ND",
+        "youtubeId": "_xqnBLjzdzQ"
+      },
+      {
+        "number": "38",
+        "title": "FOCUS - Hearts2Hearts (하츠투하츠) [뮤직뱅크/Music Bank] | KBS 251107 방송",
+        "youtubeId": "WOPs1AgBHMY"
+      },
+      {
+        "number": "39",
+        "title": "FOCUS - Hearts2Hearts(하츠투하츠) | SBS 251109 방송",
+        "youtubeId": "gv4P3n7SvFk"
+      },
+      {
+        "number": "40",
+        "title": "오늘은 𝓒𝓪𝓵𝓲𝓯𝓸𝓻𝓷𝓲𝓪 𝓛𝓐 𝓗𝓸𝓽 𝓰𝓲𝓻𝓵 룩을 해봤는데요?٩(^ᗜ^ )و ˎˊ˗ | Hearts2Hearts 하츠투하츠 ’FOCUS’ Jacket BH2ND",
+        "youtubeId": "ITmv7JLimQI"
+      },
+      {
+        "number": "41",
+        "title": "우정테스트 우정 우정 v(˶˃ ᵕ ˂˶)v | Hearts2Hearts 하츠투하츠 ’FOCUS’ Trailer BH2ND",
+        "youtubeId": "larrvLIMWDk"
+      },
+      {
+        "number": "42",
+        "title": "FOCUS - Hearts2Hearts (하츠투하츠) [뮤직뱅크/Music Bank] | KBS 251114 방송",
+        "youtubeId": "OZzeeqyf6RY"
+      },
+      {
+        "number": "43",
+        "title": "Hearts2Hearts (하츠투하츠) - FOCUS | Show! MusicCore | MBC251115방송",
+        "youtubeId": "m-UDtx2J_mw"
+      },
+      {
+        "number": "44",
+        "title": "FOCUS - Hearts2Hearts(하츠투하츠) | SBS 251116 방송",
+        "youtubeId": "TC7Mw9ik4yg"
+      },
+      {
+        "number": "45",
+        "title": "파란색 펄도 발랐습니다~❤︎Ψ(๑˃ ⤙ ˂๑)*｡⋆✧ | Hearts2Hearts 하츠투하츠 'FOCUS' Mood Sampler BH2ND",
+        "youtubeId": "u8U1OSW5acA"
+      },
+      {
+        "number": "46",
+        "title": "여기 집중하세요 F.O.C.U.S (˵ - _ - ˵ )✧˖ | Hearts2Hearts 하츠투하츠 ‘FOCUS’ Music Show BH2ND #1",
+        "youtubeId": "JJwiWgmraoA"
+      },
+      {
+        "number": "47",
+        "title": "[#2025MAMA] Hearts2Hearts - FOCUS (MAMA ver.) | Mnet 251128 방송",
+        "youtubeId": "Og_rtpHBcSw"
+      },
+      {
+        "number": "48",
+        "title": "막방 찢어버릴 거예요! ( ◡̀_◡́) | Hearts2Hearts 하츠투하츠 ‘FOCUS’ Music Show BH2ND #2",
+        "youtubeId": "XUbdua2mS1k"
+      },
+      {
+        "number": "49",
+        "title": "자 다음은 다 같이 안아~ (つ｡˃ ᵕ ˂)つ ⸝♡ | Hearts2Hearts 하츠투하츠 2025 KGMA BH2ND",
+        "youtubeId": "-SmKQwHGTXc"
+      }
+    ]
+  },
+  {
+    "slug": "era-style",
+    "group": "eras",
+    "poster": "/images/heartsflix/era-style.webp",
+    "title": "STYLE Era",
+    "year": "2025",
+    "rating": "12+",
+    "language": "ENG SUB",
+    "description": "Complete curated archive of every music video, performance, behind-the-scenes, variety appearance, and music show stage from the STYLE era.",
+    "cast": "Jiwoo, Carmen, Yuha, Stella, Juun, A-na, Ian, Ye-on",
+    "genres": "Era Archive",
+    "episodes": [
+      {
+        "number": "1",
+        "title": "Hearts2Hearts 【STYLE】 ➫ 2025.06.18 6PM (KST)",
+        "youtubeId": "EJSoPp61gQo"
+      },
+      {
+        "number": "2",
+        "title": "˚₊‧꒰ა H2H STYLISH PHOTO BOOTH ໒꒱ ‧₊˚",
+        "youtubeId": "GqRkcX25TPM"
+      },
+      {
+        "number": "3",
+        "title": "Hearts2Hearts 하츠투하츠 'STYLE' MV Teaser",
+        "youtubeId": "tutJS_co0QU"
+      },
+      {
+        "number": "4",
+        "title": "Hearts2Hearts 하츠투하츠 'STYLE' MV",
+        "youtubeId": "n7kFRxFIPrI"
+      },
+      {
+        "number": "5",
+        "title": "Hearts2Hearts 'STYLE' Cheering Guide | I like your STYLE 🍀🩵",
+        "youtubeId": "FDOec4bINIQ"
+      },
+      {
+        "number": "6",
+        "title": "최초 공개' Hearts2Hearts - STYLE #엠카운트다운 EP.893 | Mnet 250619 방송",
+        "youtubeId": "FGBwQeD2FpY"
+      },
+      {
+        "number": "7",
+        "title": "STYLE - Hearts2Hearts (하츠투하츠) [뮤직뱅크/Music Bank] | KBS 250620 방송",
+        "youtubeId": "A-rHQNVrim4"
+      },
+      {
+        "number": "8",
+        "title": "[MOVE TO PERFORMANCE] Hearts2Hearts(하츠투하츠) - STYLE (4K)",
+        "youtubeId": "vOdWFF_1U2A"
+      },
+      {
+        "number": "9",
+        "title": "Hearts2Hearts (하츠투하츠) - STYLE | Show! MusicCore | MBC250621방송",
+        "youtubeId": "hwQlURpblRI"
+      },
+      {
+        "number": "10",
+        "title": "[릴레이댄스] 하츠투하츠(Hearts2Hearts) - STYLE (4K)",
+        "youtubeId": "5aZ4ich_zbA"
+      },
+      {
+        "number": "11",
+        "title": "Hearts2Hearts 하츠투하츠 ‘STYLE’ MV CommentaryㅣCrunchy Hearts EP.4",
+        "youtubeId": "qYoa9m8iL-Y"
+      },
+      {
+        "number": "12",
+        "title": "Hearts2Hearts (하츠투하츠) - STYLE | SBS 250622 방송",
+        "youtubeId": "UgZ8m52rWwg"
+      },
+      {
+        "number": "13",
+        "title": "Hearts2Hearts 하츠투하츠 'STYLE' Dance Practice",
+        "youtubeId": "NLjMZJKMOIc"
+      },
+      {
+        "number": "14",
+        "title": "[Sub] 가방에서 이게 왜 나와...?🤔 하츠투하츠의 LIFE 'STYLE' 탐구👀 | 슬기로운 학급회의 | Hearts2Hearts",
+        "youtubeId": "l2wgYbbCV9I"
+      },
+      {
+        "number": "15",
+        "title": "강당에서 노래 듣는데 하츠투하츠가 깜짝 등장한다면?! l [딩고 어택] 학교편 with 하츠투하츠 (Hearts2Hearts)",
+        "youtubeId": "cO79GxP8v2I"
+      },
+      {
+        "number": "16",
+        "title": "하츄들 기대해~ 우리 예쁘다아 (∩˃o˂∩)♡ | Hearts2Hearts 하츠투하츠 ‘STYLE’ Jacket BH2ND",
+        "youtubeId": "_jQo1JKg5gk"
+      },
+      {
+        "number": "17",
+        "title": "[Replay] Hearts2Hearts 'STYLE' Countdown Live",
+        "youtubeId": "jieRcHtQPLo"
+      },
+      {
+        "number": "18",
+        "title": "[Teenieping X Hearts2Hearts] 'STYLE' MV teaser @hearts2hearts.official",
+        "youtubeId": "mNmmTABwtOI"
+      },
+      {
+        "number": "19",
+        "title": "Hearts2Hearts - STYLE #엠카운트다운 EP.894 | Mnet 250626 방송",
+        "youtubeId": "1whqfdY5NI8"
+      },
+      {
+        "number": "20",
+        "title": "Hearts2Hearts (하츠투하츠) - STYLE | Show! MusicCore | MBC250628방송",
+        "youtubeId": "X4EMROC9IDo"
+      },
+      {
+        "number": "21",
+        "title": "[SUB] 소녀들 수련회 방해하면 교관님 저숭라라 가죠 | 돌들의침묵 | Hearts2Hearts(하츠투하츠) 'STYLE'",
+        "youtubeId": "PnvEADA-wuQ"
+      },
+      {
+        "number": "22",
+        "title": "Hearts2Hearts (하츠투하츠) - STYLE | SBS 250629 방송",
+        "youtubeId": "5qk-HYkV3HA"
+      },
+      {
+        "number": "23",
+        "title": "잠옷 STYLE이라서 더🍀좋🩷아🍀 | 돌들의침묵 | Hearts2Hearts(하츠투하츠) 'STYLE'",
+        "youtubeId": "L_9yCj0__aI"
+      },
+      {
+        "number": "24",
+        "title": "[Teenieping X Hearts2Hearts] 'STYLE’ MV @hearts2hearts.official",
+        "youtubeId": "qrXX2eS3IBE"
+      },
+      {
+        "number": "25",
+        "title": "약간 첫사랑 재질~ ♡✧˚ ༘ | Hearts2Hearts 하츠투하츠 ’STYLE’ MV BH2ND #2",
+        "youtubeId": "IZFtAPpEk9I"
+      },
+      {
+        "number": "26",
+        "title": "[#직캠보고서🔍] #하츠투하츠 #Hearts2Hearts 같이 걷자! 하츄는 하투하가 다 궁금해₊˚⊹♡ 음중 사전녹화 비하인드⏯️(ENG/IDN SUB)",
+        "youtubeId": "-_Kol2fWCpQ"
+      },
+      {
+        "number": "27",
+        "title": "여기 하츄의 사랑 하나 오더요 ˚₊‧ ʚ꒰^. .^꒱⟆ɞ ‧₊˚ | Hearts2Hearts 하츠투하츠 ’STYLE’ MV BH2ND #3",
+        "youtubeId": "Fk54DzRap88"
+      },
+      {
+        "number": "28",
+        "title": "Hearts2Hearts 하츠투하츠 ‘STYLE’ Recording BH2ND",
+        "youtubeId": "rIdaOPJbdQ8"
+      },
+      {
+        "number": "29",
+        "title": "Hearts2Hearts 하츠투하츠 ‘STYLE’ Dance Practice BH2ND",
+        "youtubeId": "VDNP_yS_Yr4"
+      },
+      {
+        "number": "30",
+        "title": "너를 가슴 뛰게 하는 건 뭔데𓂃⭒˚.⋆⭑♫ 뭔데엑↗ | Hearts2Hearts 하츠투하츠 ‘STYLE’ Music Show BH2ND",
+        "youtubeId": "XGUkgN_4VCo"
+      }
+    ]
+  },
+  {
+    "slug": "era-the-chase",
+    "group": "eras",
+    "poster": "/images/heartsflix/era-the-chase.webp",
+    "title": "The Chase Era",
+    "year": "2025",
+    "rating": "12+",
+    "language": "ENG SUB",
+    "description": "Complete curated archive of every debut music video, showcase, behind-the-scenes, variety appearance, and music show stage from The Chase era.",
+    "cast": "Jiwoo, Carmen, Yuha, Stella, Juun, A-na, Ian, Ye-on",
+    "genres": "Era Archive",
+    "episodes": [
+      {
+        "number": "1",
+        "title": "Hearts2Hearts 하츠투하츠 'Chase Your Choice' Debut Trailer",
+        "youtubeId": "srEUps3-5mo"
+      },
+      {
+        "number": "2",
+        "title": "Hearts2Hearts 'The Chase' Character Clip #Hearts2Hearts #하츠투하츠 #TheChase #Hearts2Hearts_TheChase",
+        "youtubeId": "zqTZfaAu1Ro"
+      },
+      {
+        "number": "3",
+        "title": "˗ˋˏϟˎˊ˗ ☎ 𖡬 𖤐 | Hearts2Hearts",
+        "youtubeId": "clVrZJeuqqk"
+      },
+      {
+        "number": "4",
+        "title": "Hearts2Hearts 하츠투하츠 'The Chase' Moving Clip #JUUN #주은",
+        "youtubeId": "ZLR_6wlL2PM"
+      },
+      {
+        "number": "5",
+        "title": "Hearts2Hearts 하츠투하츠 'The Chase' Moving Clip #YE_ON #예온",
+        "youtubeId": "sd5YFvdnXyw"
+      },
+      {
+        "number": "6",
+        "title": "Hearts2Hearts 하츠투하츠 'The Chase' Moving Clip #A_NA #에이나",
+        "youtubeId": "ui1CgeP-R2s"
+      },
+      {
+        "number": "7",
+        "title": "Hearts2Hearts 하츠투하츠 'The Chase' Moving Clip #YUHA #유하",
+        "youtubeId": "Shqzmk1HWmY"
+      },
+      {
+        "number": "8",
+        "title": "Hearts2Hearts 하츠투하츠 'The Chase' Moving Clip #CARMEN #카르멘",
+        "youtubeId": "PZBWofANk8M"
+      },
+      {
+        "number": "9",
+        "title": "Hearts2Hearts 하츠투하츠 'The Chase' Moving Clip #JIWOO #지우",
+        "youtubeId": "uM7Z_gX2yrc"
+      },
+      {
+        "number": "10",
+        "title": "Hearts2Hearts 하츠투하츠 'The Chase' Moving Clip #STELLA #스텔라",
+        "youtubeId": "uQ0qLOnnr18"
+      },
+      {
+        "number": "11",
+        "title": "Hearts2Hearts 하츠투하츠 'The Chase' Moving Clip #IAN #이안",
+        "youtubeId": "bhPH2XWrBAs"
+      },
+      {
+        "number": "12",
+        "title": "Hearts2Hearts 하츠투하츠 'The Chase' Mood Sampler",
+        "youtubeId": "blSCP-wFWUI"
+      },
+      {
+        "number": "13",
+        "title": "Hearts2Hearts 하츠투하츠 'The Chase' MV Teaser",
+        "youtubeId": "nF2gPfU6Kqg"
+      },
+      {
+        "number": "14",
+        "title": "Hearts2Hearts 하츠투하츠 'The Chase' MV",
+        "youtubeId": "kxUA2wwYiME"
+      },
+      {
+        "number": "15",
+        "title": "Hearts2Hearts 'The Chase' Cheering Guide | You love The Chase 🍀🩵",
+        "youtubeId": "3ycS2cJvAN4"
+      },
+      {
+        "number": "16",
+        "title": "Hearts2Hearts(하츠투하츠) 'The Chase' (4K) | STUDIO CHOOM ORIGINAL",
+        "youtubeId": "l20tTH8XirU"
+      },
+      {
+        "number": "17",
+        "title": "최초 공개' Hearts2Hearts - The Chase #엠카운트다운 EP.877 | Mnet 250227 방송",
+        "youtubeId": "WK8c3dC1x78"
+      },
+      {
+        "number": "18",
+        "title": "Hearts2Hearts 하츠투하츠 ’The Chase’ MV CommentaryㅣCrunchy Hearts EP.1",
+        "youtubeId": "iHNHdNlSWxA"
+      },
+      {
+        "number": "19",
+        "title": "The Chase - Hearts2Hearts (하츠투하츠) [뮤직뱅크/Music Bank] | KBS 250228 방송",
+        "youtubeId": "VRFX3zpauzA"
+      },
+      {
+        "number": "20",
+        "title": "Hearts2Hearts Debut Fan Showcase 〈Chase Our Hearts〉 (Full Ver.)",
+        "youtubeId": "Emrj9p8Ovig"
+      },
+      {
+        "number": "21",
+        "title": "Hearts2Hearts (하츠투하츠) - The Chase | Show! MusicCore | MBC250301방송",
+        "youtubeId": "HyvJ9Pfl7_o"
+      },
+      {
+        "number": "22",
+        "title": "Hearts2Hearts (하츠투하츠) – The Chase @인기가요 inkigayo 20250302",
+        "youtubeId": "HqiaTnoApwk"
+      },
+      {
+        "number": "23",
+        "title": "[릴레이댄스] 하츠투하츠(Hearts2Hearts) - The Chase (4K)",
+        "youtubeId": "0mFn-oQhBZQ"
+      },
+      {
+        "number": "24",
+        "title": "Hearts2Hearts 하츠투하츠 'The Chase' Performance Video",
+        "youtubeId": "GtPPT-qSXj8"
+      },
+      {
+        "number": "25",
+        "title": "웃음만 잘 참았으면 좋겠습니다 ٩(^ᗜ^ )و⋆˙⟡ | Hearts2Hearts 하츠투하츠 Debut Trailer BH2ND",
+        "youtubeId": "0TowNuWl3Ck"
+      },
+      {
+        "number": "26",
+        "title": "Hearts2Hearts, The Chase (하츠투하츠, The Chase) [THE SHOW 250304]",
+        "youtubeId": "hsn0T-SesuA"
+      },
+      {
+        "number": "27",
+        "title": "[HOT DEBUT] 하츠투하츠(Hearts2Hearts) - The Chase l Show Champion l EP.545 l 250305",
+        "youtubeId": "qB4MYtaL4Gs"
+      },
+      {
+        "number": "28",
+        "title": "Hearts2Hearts 하츠투하츠 'The Chase' Dance Practice",
+        "youtubeId": "38bNr6gy4CE"
+      },
+      {
+        "number": "29",
+        "title": "(Full Focused) Hearts2Hearts(하츠투하츠) 'The Chase' (4K) | STUDIO CHOOM ORIGINAL",
+        "youtubeId": "fHIwsnMV_dU"
+      },
+      {
+        "number": "30",
+        "title": "Hearts2Hearts - The Chase #엠카운트다운 EP.878 | Mnet 250306 방송",
+        "youtubeId": "AL_L7oXHfLI"
+      },
+      {
+        "number": "31",
+        "title": "The Chase - Hearts2Hearts (하츠투하츠) [뮤직뱅크/Music Bank] | KBS 250307 방송",
+        "youtubeId": "IaI-JYrYrwI"
+      },
+      {
+        "number": "32",
+        "title": "Hearts2Hearts 하츠투하츠 'Butterflies' MV",
+        "youtubeId": "hJ9Wp3PO3c8"
+      },
+      {
+        "number": "33",
+        "title": "Hearts2Hearts (하츠투하츠) - The Chase | Show! MusicCore | MBC250308방송",
+        "youtubeId": "00-Te7xhsok"
+      },
+      {
+        "number": "34",
+        "title": "Hearts2Hearts (하츠투하츠) – The Chase @인기가요 inkigayo 20250309",
+        "youtubeId": "d-dt9ouxT38"
+      },
+      {
+        "number": "35",
+        "title": "Hearts2Hearts, The Chase (하츠투하츠, The Chase) [THE SHOW 250311]",
+        "youtubeId": "7-gVWmzjNDI"
+      },
+      {
+        "number": "36",
+        "title": "Hearts2Hearts 하츠투하츠 'The Chase' Lyric Video",
+        "youtubeId": "80-Q7b1qaFg"
+      },
+      {
+        "number": "37",
+        "title": "Hearts2Hearts 하츠투하츠 'Butterflies' Karaoke Video",
+        "youtubeId": "baEB2UduZ_M"
+      },
+      {
+        "number": "38",
+        "title": "하츠투하츠(Hearts2Hearts) - The Chase l Show Champion l EP.546 l 250312",
+        "youtubeId": "3fWBeaeNvN0"
+      },
+      {
+        "number": "39",
+        "title": "Hearts2Hearts - The Chase #엠카운트다운 EP.879 | Mnet 250313 방송",
+        "youtubeId": "oA4M2cF_vfY"
+      },
+      {
+        "number": "40",
+        "title": "The Chase - Hearts2Hearts (하츠투하츠) [뮤직뱅크/Music Bank] | KBS 250314 방송",
+        "youtubeId": "sUVJ24RRQbk"
+      },
+      {
+        "number": "41",
+        "title": "Hearts2Hearts (하츠투하츠) - The Chase | Show! MusicCore | MBC250315방송",
+        "youtubeId": "ncWhY2tmi40"
+      },
+      {
+        "number": "42",
+        "title": "Hearts2Hearts (하츠투하츠) – The Chase @인기가요 inkigayo 20250316",
+        "youtubeId": "60NJwDqFN1k"
+      },
+      {
+        "number": "43",
+        "title": "바람이 귀엽게 부는 곳은? ᯓᡣ𐭩 | Hearts2Hearts 하츠투하츠 ‘The Chase’ MV BH2ND #1",
+        "youtubeId": "X7a7XbHzIrk"
+      },
+      {
+        "number": "44",
+        "title": "오늘 콘셉트는 AI 콘셉트입니다 𖠌𖥔‧₊˚ | Hearts2Hearts 하츠투하츠 ‘The Chase’ MV BH2ND #2",
+        "youtubeId": "ao3-xlU1H3g"
+      },
+      {
+        "number": "45",
+        "title": "프로답게 해! 나는 해냈잖아(⸝⸝╸-╺⸝⸝) | Hearts2Hearts 하츠투하츠 ‘The Chase’ Jacket BH2ND",
+        "youtubeId": "3VxvujFYxek"
+      },
+      {
+        "number": "46",
+        "title": "Hearts2Hearts 하츠투하츠 ‘The Chase’ Dance Practice BH2ND",
+        "youtubeId": "pFsf73HNL6Q"
+      },
+      {
+        "number": "47",
+        "title": "Hearts2Hearts 하츠투하츠 ‘The Chase’ Recording BH2ND",
+        "youtubeId": "1QBBD4zEMbA"
+      },
+      {
+        "number": "48",
+        "title": "다들 조심하세요 제 날개𓂃 ࣪˖ ʚїɞ♡ | Hearts2Hearts 하츠투하츠 ‘Butterflies’ MV BH2ND",
+        "youtubeId": "dFKIabiefsY"
+      },
+      {
+        "number": "49",
+        "title": "🌴: 너는 지금 고양이같아… 😊 : 고라니 같다고요…? | Hearts2Hearts 하츠투하츠 ‘The Chase’ Music Show BH2ND #1",
+        "youtubeId": "C-AEpv4hw20"
+      },
+      {
+        "number": "50",
+        "title": "오늘 먹방을 진행하겠습니다! (๑ᵔ⤙ᵔ๑) ⋆✴︎˚｡⋆ | Hearts2Hearts 하츠투하츠 ‘The Chase’ Music Show BH2ND #2",
+        "youtubeId": "UzotXp59tbY"
       }
     ]
   }
