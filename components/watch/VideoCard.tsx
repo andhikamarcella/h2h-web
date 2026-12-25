@@ -33,7 +33,8 @@ export function VideoCard({
 
   const cardRef = useRef<HTMLElement | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
-  const [imgSrc, setImgSrc] = useState(episode.thumbnail);
+  const mqThumb = `https://i.ytimg.com/vi/${episode.videoId}/mqdefault.jpg`;
+  const [imgSrc, setImgSrc] = useState(mqThumb);
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
 
   const watched = isWatched(episode.videoId);
@@ -127,7 +128,7 @@ export function VideoCard({
             triggerMobilePlayFullscreen();
           }}
           className="block h-full w-full"
-          aria-label={`Preview or play ${episode.title}`}
+          aria-label={`Play ${episode.title}`}
         >
           <img
             src={imgSrc}
@@ -141,9 +142,7 @@ export function VideoCard({
                 setImgSrc(episode.thumbnailFallback);
               }
             }}
-            className={`pointer-events-none h-full w-full object-cover transition-opacity duration-300 select-none ${
-              imgLoaded ? "opacity-100" : "opacity-0"
-            }`}
+            className="pointer-events-none h-full w-full object-cover select-none"
           />
         </Link>
 

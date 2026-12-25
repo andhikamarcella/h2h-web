@@ -75,7 +75,7 @@ export function WatchSearchOverlay() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search Hearts Chase, S2cret Diary, BH2ND, Carmen, Jiwoo..."
+            placeholder="Search titles, members, or episodes..."
             className="w-full bg-transparent text-lg font-medium text-white placeholder:text-neutral-500 focus:outline-none sm:text-2xl"
           />
           {query && (
@@ -157,10 +157,10 @@ export function WatchSearchOverlay() {
           ) : matchedSeries.length === 0 && matchedEpisodes.length === 0 ? (
             <div className="py-16 text-center">
               <p className="text-base font-medium text-neutral-200">
-                No matching series or episodes found for &ldquo;{query.trim()}&rdquo;.
+                No results for &ldquo;{query.trim()}&rdquo;.
               </p>
               <p className="mt-2 text-sm text-neutral-400">
-                Try searching by series title, member name, or topic such as &ldquo;Debut&rdquo; or &ldquo;Vlog&rdquo;.
+                Try another title or member name.
               </p>
             </div>
           ) : (

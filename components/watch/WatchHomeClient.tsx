@@ -190,7 +190,7 @@ export function WatchHomeClient() {
         )}
 
         <ContentRail
-          title="New on Heartflix"
+          title="New Releases"
           items={recentlyAddedItems}
           exploreHref="/watch/episodes"
         />
@@ -233,7 +233,7 @@ export function WatchHomeClient() {
         <CastRail />
 
         <ContentRail
-          title="Popular on Heartflix"
+          title="Popular Now"
           items={featuredEpisodeItems}
           exploreHref="/watch/episodes"
         />

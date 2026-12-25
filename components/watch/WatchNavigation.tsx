@@ -20,13 +20,9 @@ const NAV_LINKS = [
   { href: "/watch", label: "Home", exact: true },
   { href: "/watch/series", label: "Series", exact: false },
   { href: "/watch/episodes", label: "New & Hot", exact: true },
-  { href: "/watch/shorts", label: "Fast Laughs", exact: false },
-  {
-    href: "/watch/series/solo-unit-vlogs",
-    label: "Vlogs",
-    exact: true,
-  },
+  { href: "/watch/shorts", label: "Shorts", exact: false },
   { href: "/watch/my-list", label: "My List", exact: true },
+  { href: "/watch/download", label: "Get App", exact: true },
 ];
 
 const MOBILE_CATEGORY_PILLS = [
@@ -49,7 +45,7 @@ export function WatchNavigation() {
     updateSettings,
     myList,
   } = useWatch();
-  const { canInstall, triggerInstall } = usePwa();
+  const { isStandalone } = usePwa();
   const [scrolled, setScrolled] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -84,9 +80,14 @@ export function WatchNavigation() {
   }
 
   const activeProfile = getProfileDisplay(activeProfileId);
-  const mobileTitle = activeProfileId === "s2u" && !activeProfile.isCustomAvatar
-    ? "For S2U"
-    : `For ${activeProfile.name}`;
+  const isDownloadPage = pathname === "/watch/download";
+  const showMobilePills =
+    !scrolled && !isDownloadPage && pathname !== "/watch/search";
+  const mobileTitle = isDownloadPage
+    ? "Get App"
+    : activeProfileId === "s2u" && !activeProfile.isCustomAvatar
+      ? "For You"
+      : `For ${activeProfile.name}`;
 
   const isLinkActive = (href: string, exact: boolean) => {
     if (exact) return pathname === href;
@@ -162,19 +163,17 @@ export function WatchNavigation() {
           </nav>
         </div>
 
-        {/* Right: Install PWA, Search, Classic Netflix Profile Avatar + Solid Triangle Caret */}
+        {/* Right: Download APK/EXE (when in browser), Search, Profile Avatar */}
         <div className="flex items-center gap-2 sm:gap-4">
-          {canInstall && (
-            <button
-              type="button"
-              onClick={() => void triggerInstall()}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] bg-white/15 px-2.5 text-[11px] font-semibold text-white transition hover:bg-[#e50914]"
-              aria-label="Install Heartflix App"
-              title="Install Heartflix App"
+          {!isStandalone && !isDownloadPage && (
+            <Link
+              href="/watch/download"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] bg-white/15 px-2.5 text-[11px] font-semibold text-white transition hover:bg-[#e50914] md:hidden"
+              aria-label="Download Heartflix APK or Windows app"
+              title="Download App"
             >
               <Download className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Get App</span>
-            </button>
+            </Link>
           )}
 
           <button
@@ -257,7 +256,7 @@ export function WatchNavigation() {
                           )}
                         </div>
                         <span className="max-w-full truncate font-medium">
-                          {guestDisplay.name === "S2U Guest" ? "Guest" : guestDisplay.name}
+                          {guestDisplay.name}
                         </span>
                       </button>
                     );
@@ -307,11 +306,11 @@ export function WatchNavigation() {
                 <div className="border-t border-white/10 pt-2.5">
                   <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-neutral-400 uppercase">
                     <SlidersHorizontal className="h-3 w-3" />
-                    Playback &amp; Laptop Mode
+                    Settings
                   </p>
                   <div className="space-y-2 text-xs">
                     <label className="flex cursor-pointer items-center justify-between gap-3">
-                      <span className="text-neutral-200">Autoplay next episode</span>
+                      <span className="text-neutral-200">Auto-play next</span>
                       <input
                         type="checkbox"
                         checked={settings.autoplayNext}
@@ -322,7 +321,7 @@ export function WatchNavigation() {
                       />
                     </label>
                     <label className="flex cursor-pointer items-center justify-between gap-3">
-                      <span className="text-neutral-200">Hero trailer preview</span>
+                      <span className="text-neutral-200">Auto-play previews</span>
                       <input
                         type="checkbox"
                         checked={settings.heroPreview}
@@ -333,7 +332,7 @@ export function WatchNavigation() {
                       />
                     </label>
                     <label className="flex cursor-pointer items-center justify-between gap-3">
-                      <span className="text-neutral-200">Hover card previews</span>
+                      <span className="text-neutral-200">Hover previews</span>
                       <input
                         type="checkbox"
                         checked={settings.hoverPreview}
@@ -344,7 +343,7 @@ export function WatchNavigation() {
                       />
                     </label>
                     <label className="flex items-center justify-between gap-2 pt-0.5">
-                      <span className="text-neutral-200">Subtitle language</span>
+                      <span className="text-neutral-200">Subtitles</span>
                       <select
                         value={settings.captionLang || "auto"}
                         onChange={(e) =>
@@ -365,19 +364,16 @@ export function WatchNavigation() {
                   </div>
                 </div>
 
-                {canInstall && (
+                {!isStandalone && (
                   <div className="mt-3 border-t border-white/10 pt-2.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileMenuOpen(false);
-                        void triggerInstall();
-                      }}
-                      className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-[4px] bg-[#e50914] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#f40612]"
+                    <Link
+                      href="/watch/download"
+                      onClick={() => setProfileMenuOpen(false)}
+                      className="flex w-full items-center justify-center gap-2 rounded-[4px] bg-[#e50914] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#f40612]"
                     >
                       <Download className="h-3.5 w-3.5" />
-                      Install Heartflix App
-                    </button>
+                      Download App (APK / PC)
+                    </Link>
                   </div>
                 )}
 
@@ -391,14 +387,14 @@ export function WatchNavigation() {
                     className="flex w-full cursor-pointer items-center justify-center gap-1.5 py-1 text-xs font-medium text-neutral-200 transition hover:text-white"
                   >
                     <Users className="h-3.5 w-3.5" />
-                    Who&apos;s Watching Screen
+                    Switch Profile
                   </button>
                   <Link
                     href="/"
                     onClick={() => setProfileMenuOpen(false)}
                     className="block text-[11px] text-neutral-500 transition hover:text-neutral-200"
                   >
-                    Switch to H2H Universe
+                    H2H Universe
                   </Link>
                 </div>
               </div>
@@ -408,7 +404,7 @@ export function WatchNavigation() {
       </div>
 
       {/* Netflix Mobile App Category Filter Pills */}
-      {!scrolled && (
+      {showMobilePills && (
         <div className="mx-auto flex max-w-[1600px] items-center gap-2 overflow-x-auto px-4 pb-2.5 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
           {MOBILE_CATEGORY_PILLS.map((item) => {
             const active = pathname === item.href;

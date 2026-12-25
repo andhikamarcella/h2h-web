@@ -38,10 +38,9 @@ export function WatchSearchClient() {
 
       {!query.trim() ? (
         <div className="py-16 text-center">
-          <p className="text-base text-neutral-300">
-            Enter a keyword to search across {series.length} series and{" "}
-            {episodes.length} verified episodes.
-          </p>
+            <p className="text-base text-neutral-300">
+              Search {series.length} series and {episodes.length} episodes.
+            </p>
         </div>
       ) : matchedSeries.length === 0 && matchedEpisodes.length === 0 ? (
         <div className="py-16 text-center">

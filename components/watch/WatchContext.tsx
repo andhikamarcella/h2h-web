@@ -178,6 +178,20 @@ function safeWriteJson(key: string, value: unknown): void {
   }
 }
 
+const CATALOG_CACHE_KEY = "h2h-watch-catalog-cache-v1";
+const CATALOG_CACHE_TTL_MS = 10 * 60 * 1000;
+
+let memoryCatalogCache: {
+  ts: number;
+  data: {
+    fetchedAt?: string;
+    episodesById?: Record<string, Partial<WatchEpisode>>;
+    newEpisodes?: WatchEpisode[];
+    recentlyAddedIds?: string[];
+    shorts?: WatchShort[];
+  };
+} | null = null;
+
 export function WatchProvider({ children }: { children: React.ReactNode }) {
   const [series, setSeries] = useState<WatchSeries[]>(WATCH_SERIES);
   const [shorts, setShorts] = useState<WatchShort[]>(INITIAL_WATCH_SHORTS);
@@ -257,7 +271,7 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     (profileId: string) => {
       const member = WATCH_CAST_MEMBERS.find((m) => m.id === profileId);
       const custom = customProfiles[profileId];
-      const defaultName = member ? member.name : "S2U Guest";
+      const defaultName = member ? member.name : "Guest";
       const defaultAvatar = member ? member.fandomPortraitUrl ?? null : null;
       return {
         id: profileId,
@@ -382,21 +396,14 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(timer);
   }, []);
 
-  const refreshCatalog = useCallback(async (force = false) => {
-    try {
-      const res = await fetch(
-        `/api/watch/catalog${force ? "?refresh=1" : ""}`,
-        force ? { cache: "no-store" } : undefined,
-      );
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        fetchedAt?: string;
-        episodesById?: Record<string, Partial<WatchEpisode>>;
-        newEpisodes?: WatchEpisode[];
-        recentlyAddedIds?: string[];
-        shorts?: WatchShort[];
-      };
-
+  const applyCatalogPayload = useCallback(
+    (data: {
+      fetchedAt?: string;
+      episodesById?: Record<string, Partial<WatchEpisode>>;
+      newEpisodes?: WatchEpisode[];
+      recentlyAddedIds?: string[];
+      shorts?: WatchShort[];
+    }) => {
       const byId = data.episodesById ?? {};
       const discovered = Array.isArray(data.newEpisodes) ? data.newEpisodes : [];
 
@@ -463,10 +470,75 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       if (data.fetchedAt) {
         setCatalogSyncedAt(data.fetchedAt);
       }
-    } catch {
-      // Static manifest remains active on offline/error.
-    }
-  }, []);
+    },
+    [],
+  );
+
+  const refreshCatalog = useCallback(
+    async (force = false) => {
+      try {
+        if (!force) {
+          if (
+            memoryCatalogCache &&
+            Date.now() - memoryCatalogCache.ts < CATALOG_CACHE_TTL_MS
+          ) {
+            applyCatalogPayload(memoryCatalogCache.data);
+            return;
+          }
+          if (typeof window !== "undefined") {
+            try {
+              const raw = window.sessionStorage.getItem(CATALOG_CACHE_KEY);
+              if (raw) {
+                const parsed = JSON.parse(raw) as typeof memoryCatalogCache;
+                if (
+                  parsed &&
+                  typeof parsed.ts === "number" &&
+                  Date.now() - parsed.ts < CATALOG_CACHE_TTL_MS &&
+                  parsed.data
+                ) {
+                  memoryCatalogCache = parsed;
+                  applyCatalogPayload(parsed.data);
+                  return;
+                }
+              }
+            } catch {
+              // Ignore corrupt sessionStorage entry.
+            }
+          }
+        }
+
+        const res = await fetch(
+          `/api/watch/catalog${force ? "?refresh=1" : ""}`,
+          force ? { cache: "no-store" } : undefined,
+        );
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          fetchedAt?: string;
+          episodesById?: Record<string, Partial<WatchEpisode>>;
+          newEpisodes?: WatchEpisode[];
+          recentlyAddedIds?: string[];
+          shorts?: WatchShort[];
+        };
+
+        memoryCatalogCache = { ts: Date.now(), data };
+        if (typeof window !== "undefined") {
+          try {
+            window.sessionStorage.setItem(
+              CATALOG_CACHE_KEY,
+              JSON.stringify(memoryCatalogCache),
+            );
+          } catch {
+            // Ignore sessionStorage quota limits.
+          }
+        }
+
+        applyCatalogPayload(data);
+      } catch {
+        // Static manifest remains active on offline/error.
+      }
+    },
+    [applyCatalogPayload],
+  );
 
   // Block right-click / long-press image saving, drag-saving, and Ctrl/Cmd+S across all devices
   useEffect(() => {

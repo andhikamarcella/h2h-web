@@ -1,7 +1,7 @@
 {
   "name": "heartflix-desktop",
-  "version": "1.0.1",
-  "description": "Heartflix Desktop App for Windows, macOS, and Linux — 100% identical Netflix UI powered by embedded Next.js",
+  "version": "1.1.0",
+  "description": "Heartflix Desktop App for Windows, macOS, and Linux",
   "main": "main.js",
   "private": true,
   "scripts": {

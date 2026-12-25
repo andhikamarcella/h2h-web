@@ -464,7 +464,7 @@ export function SeriesInfoModal() {
                   previewReady ? "animate-pulse bg-[#e50914]" : "bg-neutral-400"
                 }`}
               />
-              {previewReady ? "Live Preview" : "Series Preview"}
+              {previewReady ? "Preview" : "Trailer"}
             </span>
             {seriesVibe && (
               <span className="hidden items-center gap-1 rounded-full border border-white/15 bg-black/60 px-2.5 py-1 text-[10px] font-semibold text-neutral-100 backdrop-blur-xs sm:inline-flex">
@@ -590,7 +590,7 @@ export function SeriesInfoModal() {
                 onClick={closeInfoModal}
                 className="hidden items-center gap-1.5 rounded border border-white/20 bg-black/45 px-4 py-2.5 text-sm font-medium text-neutral-200 transition hover:border-white/50 hover:text-white sm:inline-flex"
               >
-                Full Series Page
+                Full Series
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
             </div>
@@ -604,16 +604,16 @@ export function SeriesInfoModal() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-[11px] font-bold tracking-wider text-[#e50914] uppercase">
-                    Preview Clips &amp; Fan Moments ({combinedMoments.length})
+                    Highlights ({combinedMoments.length})
                   </p>
                   <button
                     type="button"
                     onClick={pickRandomMoment}
                     className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold text-white transition hover:bg-[#e50914] active:scale-95"
-                    aria-label="Pick a random moment or episode timestamp"
+                    aria-label="Pick another highlight"
                   >
                     <Shuffle className="h-2.5 w-2.5" />
-                    Random Moment
+                    Shuffle
                   </button>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">

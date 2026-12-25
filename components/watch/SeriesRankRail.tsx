@@ -45,7 +45,7 @@ export function SeriesRankRail() {
           href="/watch/series"
           className="group/title inline-flex items-baseline gap-2 text-[16px] font-semibold tracking-tight text-[#e5e5e5] transition hover:text-white sm:text-[18px] lg:text-[21px]"
         >
-          <span>Top {series.length} Official Series Today</span>
+          <span>Top {series.length} Series</span>
           <span className="hidden items-center text-xs font-semibold text-[#54b9c5] opacity-0 transition-opacity duration-200 group-hover/title:opacity-100 md:inline-flex">
             Explore All <ChevronRight className="h-3.5 w-3.5" />
           </span>
@@ -117,14 +117,14 @@ export function SeriesRankRail() {
                 {/* Crisp 16:9 Artwork Card */}
                 <div className="hf-skeleton relative z-0 -ml-3.5 aspect-video flex-1 overflow-hidden rounded-[4px] bg-[#181818] transition group-hover:ring-1 group-hover:ring-white/45">
                   <img
-                    src={`https://i.ytimg.com/vi/${s.heroVideoId}/maxresdefault.jpg`}
+                    src={`https://i.ytimg.com/vi/${s.heroVideoId}/hqdefault.jpg`}
                     decoding="async"
                     draggable={false}
                     onLoad={(e) =>
                       e.currentTarget.parentElement?.classList.remove("hf-skeleton")
                     }
                     onError={(e) => {
-                      const fallback = `https://i.ytimg.com/vi/${s.heroVideoId}/hqdefault.jpg`;
+                      const fallback = `https://i.ytimg.com/vi/${s.heroVideoId}/mqdefault.jpg`;
                       if (e.currentTarget.src !== fallback) {
                         e.currentTarget.src = fallback;
                       } else {

@@ -72,7 +72,7 @@ export function NetflixQuickCaptionMenu({
       aria-label="Subtitle language selector"
     >
       <div className="border-b border-white/10 px-3 pb-1.5 text-[10px] font-bold tracking-wider text-neutral-400 uppercase">
-        Subtitles · Netflix Sans
+        Subtitles
       </div>
       <div className="max-h-56 overflow-y-auto py-1">
         <button

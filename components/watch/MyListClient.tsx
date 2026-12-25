@@ -2,7 +2,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Camera, Play, Trash2, Info, RotateCcw, Users } from "lucide-react";
+import { Camera, Download, Play, Trash2, Info, RotateCcw, Users } from "lucide-react";
 import type {
   WatchEpisode,
   WatchSeries,
@@ -159,7 +159,7 @@ export function MyListClient() {
             />
             <div className="min-w-0">
               <p className="whitespace-nowrap text-[10px] font-bold tracking-[0.2em] text-[#e50914] uppercase">
-                My Heartflix
+                Profile
               </p>
               <h1 className="truncate text-lg font-bold tracking-tight text-white sm:text-2xl">
                 {activeProfile.name}
@@ -171,11 +171,18 @@ export function MyListClient() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <Link
+              href="/watch/download"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-[#e50914] px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#f40612] sm:px-3.5 sm:py-2 sm:text-xs"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Get App</span>
+            </Link>
             <button
               type="button"
               onClick={() => photoInputRef.current?.click()}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#e50914] sm:px-3.5 sm:py-2 sm:text-xs"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-white/20 sm:px-3.5 sm:py-2 sm:text-xs"
             >
               <Camera className="h-3.5 w-3.5" />
               <span>Photo</span>
@@ -195,28 +202,28 @@ export function MyListClient() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              Watchlist &amp; Activity
+              My List
             </h2>
             <p className="mt-1 text-xs text-neutral-400 sm:text-sm">
-              Your saved watchlist, exact resume timestamps, and completed episodes.
+              Saved shows, episodes in progress, and watch history.
             </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
             {(
               [
-                { id: "all", label: "All Activity" },
+                { id: "all", label: "All" },
                 {
                   id: "watchlist",
-                  label: `Watchlist (${savedSeries.length + savedEpisodes.length + savedShorts.length})`,
+                  label: `Saved (${savedSeries.length + savedEpisodes.length + savedShorts.length})`,
                 },
                 {
                   id: "continue",
-                  label: `Continue Watching (${continueItems.length})`,
+                  label: `Continue (${continueItems.length})`,
                 },
                 {
                   id: "history",
-                  label: `Watch It Again (${historyItems.length})`,
+                  label: `History (${historyItems.length})`,
                 },
               ] as const
             ).map((tab) => (
@@ -242,18 +249,17 @@ export function MyListClient() {
       ) : nothingTracked ? (
         <div className="py-20 text-center">
           <p className="text-lg font-semibold text-white">
-            Your Heartflix list and viewing history are currently empty.
+            Nothing saved yet.
           </p>
           <p className="mt-2 text-sm text-neutral-400">
-            Save series with &ldquo;+ My List&rdquo; or start watching an
-            episode to track your timestamps for next time.
+            Tap + My List on any series or episode to find it here later.
           </p>
           <div className="mt-6 flex justify-center gap-3">
             <Link
               href="/watch"
               className="rounded bg-white px-5 py-2.5 text-sm font-semibold text-black hover:bg-neutral-200"
             >
-              Browse Heartflix
+              Browse Home
             </Link>
             <Link
               href="/watch/series"

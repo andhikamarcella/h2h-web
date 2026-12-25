@@ -9,7 +9,7 @@ import { useWatch } from "./WatchContext";
 const TABS = [
   { href: "/watch", label: "Home", icon: Home, exact: true },
   { href: "/watch/episodes", label: "New & Hot", icon: Flame, exact: true },
-  { href: "/watch/shorts", label: "Fast Laughs", icon: Laugh, exact: false },
+  { href: "/watch/shorts", label: "Shorts", icon: Laugh, exact: false },
 ] as const;
 
 export function NetflixBottomBar() {
@@ -109,7 +109,7 @@ export function NetflixBottomBar() {
               isMyHeartflixActive ? "text-white" : "text-[#808080]"
             }`}
           >
-            My Heartflix
+            My List
           </span>
         </Link>
       </div>

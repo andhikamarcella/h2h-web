@@ -208,7 +208,7 @@ class MainActivity : AppCompatActivity() {
             ) {
                 if (request?.isForMainFrame == true) {
                     offlineSubtitle.text =
-                        "Cannot reach ${getServerUrl()}\n(${error?.description ?: "Network error"})\n\nMake sure your Heartflix server is running or set your deployed / PC LAN IP URL."
+                        "Check your internet connection and try again."
                     offlineOverlay.visibility = View.VISIBLE
                     offlineOverlay.requestFocus()
                 }
@@ -296,9 +296,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         val title = TextView(this).apply {
-            text = "Unable to Connect to Heartflix Server"
+            text = "No Internet Connection"
             setTextColor(Color.WHITE)
-            textSize = 18f
+            textSize = 20f
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
             setPadding(0, 24, 0, 12)
@@ -331,7 +331,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val serverBtn = Button(this).apply {
-            text = "Set Server URL"
+            text = "Advanced"
             isAllCaps = false
             setBackgroundColor(Color.parseColor("#2B2B2B"))
             setTextColor(Color.WHITE)
@@ -372,15 +372,15 @@ class MainActivity : AppCompatActivity() {
         val input = EditText(this).apply {
             inputType = InputType.TYPE_TEXT_VARIATION_URI
             setText(getServerUrl())
-            hint = "https://your-heartflix.vercel.app/watch or http://192.168.x.x:3099/watch"
+            hint = "https://h2hweb.vercel.app/watch"
             setTextColor(Color.WHITE)
             setHintTextColor(Color.GRAY)
         }
         AlertDialog.Builder(this)
-            .setTitle("Heartflix Server URL")
-            .setMessage("Enter your deployed Heartflix HTTPS URL or local PC LAN URL (emulator default: 10.0.2.2:3099/watch):")
+            .setTitle("Server Address")
+            .setMessage("Default: https://h2hweb.vercel.app/watch")
             .setView(input)
-            .setPositiveButton("Connect") { _, _ ->
+            .setPositiveButton("Save") { _, _ ->
                 val url = input.text.toString().trim()
                 if (url.startsWith("http://") || url.startsWith("https://")) {
                     getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -389,6 +389,13 @@ class MainActivity : AppCompatActivity() {
                         .apply()
                     loadSavedUrl()
                 }
+            }
+            .setNeutralButton("Reset") { _, _ ->
+                getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    .edit()
+                    .remove(KEY_SERVER_URL)
+                    .apply()
+                loadSavedUrl()
             }
             .setNegativeButton("Cancel", null)
             .show()

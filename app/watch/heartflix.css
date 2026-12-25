@@ -45,26 +45,28 @@
   }
 }
 
-.hf-skeleton {
-  position: relative;
-  overflow: hidden;
-  background-color: #1f1f1f;
-}
+@layer components {
+  .hf-skeleton {
+    position: relative;
+    overflow: hidden;
+    background-color: #1f1f1f;
+  }
 
-.hf-skeleton::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.07) 50%,
-    transparent 100%
-  );
-  transform: translate3d(-100%, 0, 0);
-  animation: hfSkeletonSweep 1.35s ease-in-out infinite;
-  will-change: transform;
-  pointer-events: none;
+  .hf-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.06) 50%,
+      transparent 100%
+    );
+    transform: translate3d(-100%, 0, 0);
+    animation: hfSkeletonSweep 1.3s ease-in-out infinite;
+    will-change: transform;
+    pointer-events: none;
+  }
 }
 
 @keyframes heartflixPopIn {
@@ -201,37 +203,27 @@
 
 .hf-intro-ribbon {
   will-change: transform, opacity;
-  animation: hfIntroRibbonGrow 880ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: hfIntroRibbonGrow 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .hf-intro-wordmark {
   will-change: transform, opacity;
-  animation: hfIntroWordmarkReveal 1150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: hfIntroWordmarkReveal 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .hf-intro-wordmark-dissolve {
   will-change: transform, opacity;
-  animation: hfIntroWordmarkDissolve 540ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: hfIntroWordmarkDissolve 320ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .hf-intro-vector-zoom {
   will-change: transform, opacity;
-  animation: hfIntroVectorZoom 980ms cubic-bezier(0.65, 0, 0.84, 0.25) forwards;
-}
-
-.hf-intro-spectrum {
-  will-change: transform, opacity;
-  animation: hfSpectrumBeamSweep 1120ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
-}
-
-.hf-cinema-glint {
-  will-change: transform, opacity;
-  animation: hfCinemaGlint 1150ms ease-in-out forwards;
+  animation: hfIntroVectorZoom 480ms cubic-bezier(0.65, 0, 0.84, 0.25) forwards;
 }
 
 .hf-intro-curtain-exit {
   will-change: opacity;
-  animation: hfIntroCurtainFade 460ms ease-out forwards;
+  animation: hfIntroCurtainFade 280ms ease-out forwards;
 }
 
 @keyframes hfFloatReaction {

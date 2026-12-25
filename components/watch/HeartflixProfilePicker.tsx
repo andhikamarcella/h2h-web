@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Camera, Pencil, RotateCcw, X } from "lucide-react";
 import { WATCH_CAST_MEMBERS } from "@/lib/watch/cast";
 import { compressProfilePhotoFile } from "@/lib/watch/profile-storage";
@@ -134,6 +135,7 @@ export function HeartflixProfilePicker({
   forceOpen = false,
   onDismiss,
 }: HeartflixProfilePickerProps) {
+  const pathname = usePathname();
   const { selectProfile, getProfileDisplay, updateCustomProfile } = useWatch();
   const [firstVisitVisible, setFirstVisitVisible] = useState(false);
   const [exiting, setExiting] = useState(false);
@@ -148,7 +150,7 @@ export function HeartflixProfilePicker({
   // Shuffled once on mount; re-shuffled whenever picker opens if user forces open
   const [shuffleSeed, setShuffleSeed] = useState(0);
 
-  const visible = forceOpen || firstVisitVisible;
+  const visible = forceOpen || (firstVisitVisible && pathname !== "/watch/download");
 
   const profiles = useMemo<ProfileEntry[]>(() => {
     void shuffleSeed;
@@ -161,6 +163,10 @@ export function HeartflixProfilePicker({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    // Never block the direct app download page with "Who's watching?"
+    if (pathname === "/watch/download") {
+      return;
+    }
     const alreadyPicked = window.localStorage.getItem(PROFILE_STORAGE_KEY);
     if (!alreadyPicked || alreadyPicked === "null") {
       const t = window.setTimeout(() => {
@@ -170,7 +176,7 @@ export function HeartflixProfilePicker({
       return () => window.clearTimeout(t);
     }
     window.sessionStorage.setItem(PICKER_SESSION_KEY, "1");
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     if (!forceOpen) return;
@@ -344,7 +350,7 @@ export function HeartflixProfilePicker({
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-[3px] bg-white px-3 py-1.5 text-xs font-bold text-black transition hover:bg-neutral-200 disabled:opacity-60"
                   >
                     <Camera className="h-3.5 w-3.5" />
-                    {savingPhoto ? "Saving..." : "Choose Photo from Device"}
+                    {savingPhoto ? "Saving..." : "Upload Photo"}
                   </button>
                   {draftAvatar && (
                     <button
@@ -359,7 +365,7 @@ export function HeartflixProfilePicker({
                 </div>
 
                 <p className="text-[11px] text-neutral-400">
-                  Saved locally on this device — works offline &amp; keeps your gallery photo private.
+                  Saved only on this device.
                 </p>
                 {photoError && (
                   <p className="text-xs font-medium text-[#ff6b72]">{photoError}</p>
@@ -408,7 +414,7 @@ export function HeartflixProfilePicker({
               onClick={() => setManaging((v) => !v)}
               className="cursor-pointer border border-[#808080] px-6 py-1.5 text-xs font-normal tracking-[0.18em] text-[#808080] uppercase transition-colors hover:border-white hover:text-white sm:text-sm"
             >
-              {managing ? "Done Managing" : "Manage Profiles"}
+              {managing ? "Done" : "Manage Profiles"}
             </button>
             {hasSavedProfile && !managing && (
               <button

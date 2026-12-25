@@ -326,10 +326,10 @@ export function NetflixPlayer({
   const captionNotice = useMemo(() => {
     if (activeCaptionCode === "off") return null;
     if (captionsAutoTranslated) {
-      return `Translated (${(resolvedCaptionLang || effectiveCaptionLang).toUpperCase()}) · Netflix Sans`;
+      return `Auto-translated (${(resolvedCaptionLang || effectiveCaptionLang).toUpperCase()})`;
     }
     if (usingNativeFallback) {
-      return "Using YouTube caption stream fallback";
+      return "Using backup subtitles";
     }
     return null;
   }, [
@@ -1869,7 +1869,7 @@ export function NetflixPlayer({
                     >
                       <div className="flex items-center justify-between border-b border-white/10 px-3 pb-1.5">
                         <p className="text-[10px] font-bold tracking-wider text-neutral-400 uppercase">
-                          Subtitles · Netflix Sans
+                          Subtitles
                         </p>
                         <div className="flex items-center gap-0.5">
                           {CAPTION_SIZE_OPTIONS.map((sz) => (

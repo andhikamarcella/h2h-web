@@ -4,7 +4,7 @@ plugins {
 }
 
 val defaultServerUrl = (project.findProperty("HEARTFLIX_DEFAULT_URL") as String?)
-    ?: "http://10.0.2.2:3099/watch"
+    ?: "https://h2hweb.vercel.app/watch"
 
 val releaseStorePath = System.getenv("HEARTFLIX_KEYSTORE_PATH")
     ?: project.rootProject.file("heartflix-release.jks").takeIf { it.exists() }?.absolutePath
@@ -17,8 +17,8 @@ android {
         applicationId = "com.h2huniverse.heartflix"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.1.0"
 
         buildConfigField("String", "DEFAULT_SERVER_URL", "\"$defaultServerUrl\"")
     }

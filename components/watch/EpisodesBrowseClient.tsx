@@ -68,17 +68,13 @@ export function EpisodesBrowseClient() {
   return (
     <div className="mx-auto max-w-[1480px] px-4 pt-28 pb-20 sm:px-8 md:pt-24 lg:px-14">
       <div className="border-b border-white/10 pb-6">
-        <p className="text-xs font-semibold tracking-[0.22em] text-neutral-400 uppercase">
-          Complete Archive
-        </p>
-        <div className="mt-2 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              All Episodes
+              New &amp; Hot
             </h1>
             <p className="mt-1.5 text-sm text-neutral-400">
-              Showing {visible.length} of {filtered.length} verified episodes
-              across {series.length} official Hearts2Hearts series.
+              {filtered.length} episodes across {series.length} series.
             </p>
           </div>
 
@@ -126,7 +122,7 @@ export function EpisodesBrowseClient() {
                 : "border border-white/15 bg-[#222222] text-neutral-300 hover:border-white/35 hover:text-white"
             }`}
           >
-            All Series ({episodes.length})
+            All ({episodes.length})
           </button>
           {series.map((s) => (
             <button
@@ -151,7 +147,7 @@ export function EpisodesBrowseClient() {
       {filtered.length === 0 ? (
         <div className="py-20 text-center">
           <p className="text-base font-medium text-neutral-200">
-            No episodes match this filter combination.
+            No episodes found.
           </p>
           <button
             type="button"

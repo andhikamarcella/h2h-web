@@ -16,13 +16,13 @@ export interface HeroSeriesReel {
 }
 
 const MATCH_BADGES: Record<SeriesSlug, string> = {
-  "two-three-h2h": "99% Match · Variety Hit",
-  "s2cret-diary": "98% Match · Travel Reality",
-  "crunchy-hearts": "97% Match · Unit Fun",
-  bh2nd: "99% Match · Docu-Behind",
-  "solo-unit-vlogs": "98% Match · Member Cam",
-  "hearts-chase": "99% Match · Original Series",
-  "stages-specials": "99% Match · Stages & MVs",
+  "two-three-h2h": "Variety",
+  "s2cret-diary": "Travel",
+  "crunchy-hearts": "Challenges",
+  bh2nd: "Behind the Scenes",
+  "solo-unit-vlogs": "Vlogs",
+  "hearts-chase": "Original Series",
+  "stages-specials": "Stages & MVs",
 };
 
 const PREFERRED_STARTERS: Record<SeriesSlug, string[]> = {
@@ -386,7 +386,7 @@ export function buildDynamicHeroReels(
     return {
       seriesSlug: s.slug,
       starterVideoIds: starters,
-      matchBadge: MATCH_BADGES[s.slug] ?? "98% Match · Official Series",
+      matchBadge: MATCH_BADGES[s.slug] ?? "Series",
       cuts,
     };
   });

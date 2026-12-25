@@ -172,11 +172,9 @@ export function ShortsRail() {
           href="/watch/shorts"
           className="group/title inline-flex items-baseline gap-2 text-[16px] font-semibold tracking-tight text-[#e5e5e5] transition hover:text-white sm:text-[18px] lg:text-[21px]"
         >
-          <span>
-            Fast Laughs · H2H Shorts ({shorts.length.toLocaleString()})
-          </span>
+          <span>Shorts</span>
           <span className="hidden items-center text-xs font-semibold text-[#54b9c5] opacity-0 transition-opacity duration-200 group-hover/title:opacity-100 md:inline-flex">
-            Explore All <ChevronRight className="h-3.5 w-3.5" />
+            See All ({shorts.length.toLocaleString()}) <ChevronRight className="h-3.5 w-3.5" />
           </span>
         </Link>
 
@@ -191,9 +189,9 @@ export function ShortsRail() {
           </button>
           <Link
             href="/watch/shorts"
-            className="inline-flex items-center gap-0.5 text-xs font-medium text-neutral-400 transition hover:text-white md:hidden"
+            className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium whitespace-nowrap text-neutral-400 transition hover:text-white md:hidden"
           >
-            All ({shorts.length})
+            See All
             <ChevronRight className="h-3.5 w-3.5" />
           </Link>
         </div>

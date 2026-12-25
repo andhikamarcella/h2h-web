@@ -117,7 +117,6 @@ export function FeaturedHero() {
   const [heroCaptionMenuOpen, setHeroCaptionMenuOpen] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [videoHighlights, setVideoHighlights] = useState<VideoHighlightMoment[]>([]);
-  const [highlightsLoading, setHighlightsLoading] = useState(false);
   const [highlightIndex, setHighlightIndex] = useState(0);
   const highlightsCacheRef = useRef<Map<string, VideoHighlightMoment[]>>(new Map());
   const isMutedRef = useRef(true);
@@ -143,12 +142,10 @@ export function FeaturedHero() {
   const activeCutEpisode = getEpisode(activeCut.videoId) ?? featuredEpisode;
 
   const [failedThumbUrl, setFailedThumbUrl] = useState<string | null>(null);
-  const [loadedImgSrc, setLoadedImgSrc] = useState<string | null>(null);
   const imgSrc =
     failedThumbUrl === activeCutEpisode.thumbnail
       ? activeCutEpisode.thumbnailFallback
       : activeCutEpisode.thumbnail;
-  const heroImgLoaded = loadedImgSrc === imgSrc;
 
   const rebuildFreshReels = useCallback(
     (excludeSlug?: string | null) => {
@@ -298,19 +295,16 @@ export function FeaturedHero() {
 
     const resetT = window.setTimeout(() => {
       setVideoHighlights([]);
-      setHighlightsLoading(true);
     }, 0);
     void fetch(`/api/watch/highlights?videoId=${encodeURIComponent(vid)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { moments?: VideoHighlightMoment[] } | null) => {
         const list = Array.isArray(data?.moments) ? data.moments : [];
         highlightsCacheRef.current.set(vid, list);
-        if (!cancelled) setHighlightsLoading(false);
         applyMoments(list);
       })
       .catch(() => {
         if (!cancelled) {
-          setHighlightsLoading(false);
           setVideoHighlights([]);
         }
       });
@@ -691,28 +685,25 @@ export function FeaturedHero() {
         }
         className="hf-tv-hero group/hero relative isolate mx-4 flex min-h-[430px] flex-col justify-end overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl transition-transform duration-150 will-change-transform sm:mx-8 sm:min-h-[470px] md:mx-0 md:min-h-[76vh] md:rounded-none md:border-0 md:shadow-none lg:h-[85vh] lg:max-h-[860px]"
       >
-        {/* Full-bleed poster backdrop fallback + Netflix skeletal shimmer while loading */}
-        {!heroImgLoaded && (
-          <div
-            className="hf-skeleton pointer-events-none absolute inset-0 z-0"
-            aria-hidden="true"
-          />
-        )}
+        {/* Full-bleed poster backdrop fallback (never hidden by opacity-0 so SSR/cached posters paint instantly) */}
+        <div
+          className="hf-skeleton pointer-events-none absolute inset-0 z-0"
+          aria-hidden="true"
+        />
         <img
           key={imgSrc}
           src={imgSrc}
           alt={featuredSeries.title}
           draggable={false}
           decoding="async"
-          onLoad={() => setLoadedImgSrc(imgSrc)}
+          fetchPriority="high"
+          referrerPolicy="no-referrer"
           onError={() => {
             if (failedThumbUrl !== activeCutEpisode.thumbnail) {
               setFailedThumbUrl(activeCutEpisode.thumbnail);
             }
           }}
-          className={`pointer-events-none absolute inset-0 z-0 h-full w-full object-cover object-center transition-opacity duration-500 select-none ${
-            heroImgLoaded ? "opacity-100" : "opacity-0"
-          }`}
+          className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover object-center select-none"
         />
 
         {/* True 16:9 trailer cut player (0.1s crisp mask transition; auto desktop & mobile; auto-unmounts when scrolled away) */}
@@ -814,23 +805,7 @@ export function FeaturedHero() {
           </div>
         )}
 
-        {/* Mobile Subtle Edge Prev/Next Tap Arrows */}
-        <button
-          type="button"
-          onClick={() => advanceToSeriesIndex(heroIndex - 1)}
-          aria-label="Previous featured series"
-          className="absolute top-1/2 left-1 z-30 flex h-10 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 text-white/80 active:scale-90 md:hidden"
-        >
-          <ChevronLeft className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => advanceToSeriesIndex(heroIndex + 1)}
-          aria-label="Next featured series"
-          className="absolute top-1/2 right-1 z-30 flex h-10 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-black/35 text-white/80 active:scale-90 md:hidden"
-        >
-          <ChevronRight className="h-5 w-5" />
-        </button>
+        {/* Mobile prev/next buttons removed — users swipe naturally & see the segment dashes */}
 
         {/* Netflix Desktop Billboard Prev/Next Arrows */}
         <button
@@ -887,11 +862,9 @@ export function FeaturedHero() {
               {featuredSeries.description}
             </p>
 
-            {/* Real YouTube Viewer-Comment Highlight Strip or Skeletal Loader */}
-            {highlightsLoading && !activeHighlight ? (
-              <div className="hf-skeleton mt-2.5 h-7 w-64 max-w-full rounded-[4px] md:w-80" />
-            ) : activeHighlight ? (
-              <div className="mt-2.5 flex max-w-full items-center gap-2 rounded-[4px] border border-white/15 bg-black/70 px-2.5 py-1.5 text-left text-[11px] text-neutral-200 md:max-w-lg">
+            {/* Highlight Moment Strip (desktop only, shown only once loaded to avoid jarring empty bars) */}
+            {activeHighlight ? (
+              <div className="mt-2.5 hidden max-w-lg items-center gap-2 rounded-[4px] border border-white/15 bg-black/65 px-2.5 py-1.5 text-left text-[11px] text-neutral-200 md:flex">
                 <Flame className="h-3.5 w-3.5 shrink-0 text-[#e50914]" />
                 <span className="shrink-0 font-bold text-white tabular-nums">
                   {activeHighlight.timestampLabel}
@@ -904,11 +877,10 @@ export function FeaturedHero() {
                     type="button"
                     onClick={jumpToNextHighlight}
                     className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xs bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-white transition hover:bg-[#e50914]"
-                    aria-label="Jump to random fan moment"
+                    aria-label="Jump to another moment"
                   >
                     <Shuffle className="h-2.5 w-2.5" />
-                    <span className="hidden sm:inline">Random Moment</span>
-                    <span className="sm:hidden">Random</span>
+                    <span>Next</span>
                   </button>
                 )}
               </div>
@@ -956,7 +928,7 @@ export function FeaturedHero() {
                 ) : (
                   <Plus className="h-4 w-4" />
                 )}
-                {inMyList ? "My List" : "My List"}
+                {inMyList ? "Saved" : "My List"}
               </button>
               <button
                 type="button"
@@ -1012,8 +984,8 @@ export function FeaturedHero() {
                 type="button"
                 onClick={handleShuffleNow}
                 className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-white/50 bg-[#2a2a2a]/60 text-white transition hover:border-white active:scale-90"
-                aria-label="Shuffle random series preview"
-                title="Shuffle preview"
+                aria-label="Shuffle preview"
+                title="Shuffle"
               >
                 <Shuffle className="h-4 w-4" />
               </button>

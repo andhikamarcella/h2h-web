@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Play, Plus, Check, ArrowRight, Sparkles } from "lucide-react";
+import { Play, Plus, Check, ArrowRight } from "lucide-react";
 import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
 import { SERIES_VIBES } from "@/lib/watch/series-vibes";
 import { useWatch } from "./WatchContext";
@@ -29,15 +29,11 @@ export function SeriesIndexClient() {
     <div className="mx-auto max-w-[1480px] px-4 pt-28 pb-20 sm:px-8 md:pt-24 lg:px-14">
       <div className="flex flex-col gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold tracking-[0.22em] text-neutral-400 uppercase">
-            Hearts2Hearts Catalog
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Official Series
+          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            Series
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-neutral-400">
-            Every official Hearts2Hearts variety series, travel diary, documentary
-            archive, and member vlog organized chronologically.
+          <p className="mt-1.5 max-w-2xl text-sm text-neutral-400">
+            Variety shows, travel diaries, behind-the-scenes, and member vlogs.
           </p>
         </div>
 
@@ -82,20 +78,21 @@ export function SeriesIndexClient() {
                 className="relative aspect-video w-full cursor-pointer overflow-hidden bg-black text-left"
               >
                 <img
-                  src={`https://i.ytimg.com/vi/${s.heroVideoId}/maxresdefault.jpg`}
+                  src={`https://i.ytimg.com/vi/${s.heroVideoId}/hqdefault.jpg`}
+                  loading="lazy"
+                  decoding="async"
                   onError={(e) => {
-                    const fallback = `https://i.ytimg.com/vi/${s.heroVideoId}/hqdefault.jpg`;
+                    const fallback = `https://i.ytimg.com/vi/${s.heroVideoId}/mqdefault.jpg`;
                     if (e.currentTarget.src !== fallback) {
                       e.currentTarget.src = fallback;
                     }
                   }}
                   alt={s.title}
-                  className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
+                  className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#1a1a1a] via-black/25 to-transparent" />
                 {vibe && (
-                  <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-[10px] font-semibold text-neutral-100 backdrop-blur-sm">
-                    <Sparkles className="h-3 w-3 text-[#54b9c5]" />
+                  <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded bg-black/75 px-2 py-0.5 text-[10px] font-semibold text-neutral-100">
                     {vibe.moodPill}
                   </span>
                 )}
@@ -149,8 +146,7 @@ export function SeriesIndexClient() {
                     onClick={() => openInfoModal(s.slug)}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/25 bg-white/5 px-3 py-2 text-xs font-medium text-white transition hover:border-white hover:bg-white/15 active:scale-95"
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-[#54b9c5]" />
-                    Preview
+                    Info
                   </button>
 
                   <button
