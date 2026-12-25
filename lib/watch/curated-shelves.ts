@@ -106,8 +106,29 @@ export const CURATED_HEARTFLIX_SHELVES: CuratedShelf[] = [
           id: "Berenang malam, makan seafood, bakar jagung, olahraga air, hingga room tour rumah Carmen di Bali.",
           en: "Night swimming, seafood dinner, grilled corn, water sports, self-makeup, and a home room tour in Bali.",
         },
-        watchUrl:
-          "https://www.youtube.com/results?search_query=Hearts2Hearts+vlog+%EB%B0%9C%EB%A6%AC+%EA%B0%80%EC%A1%B1%EC%97%AC%ED%96%89+%EC%9D%B4%EC%95%88",
+        youtubeId: "gQnB2BABrqI",
+      },
+      {
+        id: "vlog-carmen-ian-bali-2026",
+        title: {
+          id: "Selamat Makan! Liburan Bali Carmen bareng Ian",
+          en: "Carmen's Bali Food & Safari Vlog (w. Ian) | I'M A BALI GIRL",
+        },
+        originalTitle: "[vlog] Selamat makan! 먹고 놀고 또 먹는 발리 (w.이안) | I'M A BALI GIRL",
+        releaseDate: "2026-12-10",
+        era: "ICONIC HEART",
+        duration: "24:00",
+        durationMinutes: 24,
+        location: "Bali, Indonesia",
+        isIndonesiaCollab: true,
+        featuredMembers: ["carmen", "ian"],
+        tags: ["Holiday Vlog", "Bali", "Indonesia", "Carmen Focus"],
+        subtitles: ["CC", "EN"],
+        description: {
+          id: "Berkuda pertama kali, mencoba busana adat Bali, makan masakan rumah, tur safari, dan berenang malam bersama Ian.",
+          en: "First horseback ride, traditional Balinese outfits, home-cooked dinner, safari tour, and night swimming with Ian.",
+        },
+        youtubeId: "dmArJemQLaM",
       },
       {
         id: "vlog-stella-kyoto-2026",
@@ -128,8 +149,7 @@ export const CURATED_HEARTFLIX_SHELVES: CuratedShelf[] = [
           id: "Kafe matcha, fine dining, rutinitas kardio gym, sampai cerita masa kecil bareng sepupu di rumah.",
           en: "Matcha cafe hopping, fine dining, cardio routine, and childhood stories with cousins.",
         },
-        watchUrl:
-          "https://www.youtube.com/results?search_query=Hearts2Hearts+Twinkle+Little+STELLA+Kyoto",
+        youtubeId: "UMecIfNn8PI",
       },
       {
         id: "vlog-yeon-jeju-2026",
@@ -181,7 +201,7 @@ export const CURATED_HEARTFLIX_SHELVES: CuratedShelf[] = [
           id: "Keseruan Hearts2Hearts bermain ular tangga raksasa bareng kreator Indonesia, Irene Suwandi.",
           en: "Hearts2Hearts play a chaotic giant snakes & ladders game with Indonesian creator Irene Suwandi.",
         },
-        watchUrl: "https://www.youtube.com/results?search_query=Irene+Suwandi+Hearts2Hearts+Giant+Snakes+Ladders",
+        youtubeId: "tcSf_AgA2gg",
       },
       {
         id: "collab-id-afif-shadira",
@@ -199,7 +219,7 @@ export const CURATED_HEARTFLIX_SHELVES: CuratedShelf[] = [
           id: "Kolaborasi santai dan penuh tawa Hearts2Hearts bersama kreator Indonesia Afif Yulistian & Shadirafirdausi.",
           en: "Fun-filled variety collab with Indonesian creators Afif Yulistian & Shadirafirdausi.",
         },
-        watchUrl: "https://www.youtube.com/results?search_query=Afif+Yulistian+Hearts2Hearts+Play+House",
+        youtubeId: "sddu7aPxv6k",
       },
       {
         id: "guest-buzzfeed-american-foods",
@@ -212,7 +232,7 @@ export const CURATED_HEARTFLIX_SHELVES: CuratedShelf[] = [
         featuredMembers: ["all"],
         tags: ["Short on Time", "Food", "Global"],
         subtitles: ["EN"],
-        watchUrl: "https://www.youtube.com/results?search_query=BuzzFeed+Celeb+Hearts2Hearts+American+Foods",
+        youtubeId: "9o-MKtl4k80",
       },
       {
         id: "guest-dingo-mafia-dance",
@@ -225,7 +245,7 @@ export const CURATED_HEARTFLIX_SHELVES: CuratedShelf[] = [
         featuredMembers: ["all"],
         tags: ["Dance", "Mafia Game", "Comedy"],
         subtitles: ["EN"],
-        watchUrl: "https://www.youtube.com/results?search_query=dingo+music+Hearts2Hearts+Mafia+Dance",
+        youtubeId: "HaOUfosT_v8",
       },
       {
         id: "guest-halmyungsoo-ana-ian",
@@ -238,7 +258,7 @@ export const CURATED_HEARTFLIX_SHELVES: CuratedShelf[] = [
         featuredMembers: ["a-na", "ian"],
         tags: ["Unit", "Gacha", "Variety"],
         subtitles: ["EN"],
-        watchUrl: "https://www.youtube.com/results?search_query=Halmyungsoo+Hearts2Hearts+A-na+Ian",
+        youtubeId: "Ie8XeanwG6g",
       },
       {
         id: "guest-bada-lee-practice",
@@ -251,7 +271,7 @@ export const CURATED_HEARTFLIX_SHELVES: CuratedShelf[] = [
         featuredMembers: ["all"],
         tags: ["Dance", "Behind the Scenes"],
         subtitles: ["EN"],
-        watchUrl: "https://www.youtube.com/results?search_query=Bada+Lee+Hearts2Hearts+One+Day",
+        youtubeId: "P8FDMruoUdg",
       },
       {
         id: "guest-kbs-random-play-dance",
@@ -264,7 +284,7 @@ export const CURATED_HEARTFLIX_SHELVES: CuratedShelf[] = [
         featuredMembers: ["all"],
         tags: ["Dance", "Battle", "Long Watch"],
         subtitles: ["EN"],
-        watchUrl: "https://www.youtube.com/results?search_query=KBS+Kpop+Hearts2Hearts+Random+Play+Dance",
+        youtubeId: "jfZQtuXTJ4E",
       },
       {
         id: "guest-idol-human-theater-focus",
@@ -277,7 +297,7 @@ export const CURATED_HEARTFLIX_SHELVES: CuratedShelf[] = [
         featuredMembers: ["all"],
         tags: ["Mockumentary", "Comedy"],
         subtitles: ["EN"],
-        watchUrl: "https://www.youtube.com/results?search_query=Idol+Human+Theater+Hearts2Hearts+FOCUS",
+        youtubeId: "VOcXrGqE1do",
       },
       {
         id: "guest-workman-curious",
@@ -290,7 +310,7 @@ export const CURATED_HEARTFLIX_SHELVES: CuratedShelf[] = [
         featuredMembers: ["all"],
         tags: ["Part-time Job", "Variety"],
         subtitles: ["EN"],
-        watchUrl: "https://www.youtube.com/results?search_query=Workman+Hearts2Hearts",
+        youtubeId: "NvVBrNAjmRg",
       },
       {
         id: "guest-dingo-anonymous-chat",
@@ -303,7 +323,7 @@ export const CURATED_HEARTFLIX_SHELVES: CuratedShelf[] = [
         featuredMembers: ["all"],
         tags: ["Talk", "Comedy"],
         subtitles: ["EN"],
-        watchUrl: "https://www.youtube.com/results?search_query=dingo+music+Hearts2Hearts+Anonymous+Chat",
+        youtubeId: "r8wSsCMpnZ8",
       },
       {
         id: "guest-hello82-hogwarts",
@@ -316,7 +336,7 @@ export const CURATED_HEARTFLIX_SHELVES: CuratedShelf[] = [
         featuredMembers: ["all"],
         tags: ["Short on Time", "Quiz", "Global"],
         subtitles: ["EN"],
-        watchUrl: "https://www.youtube.com/results?search_query=hello82+Hearts2Hearts+Hogwarts",
+        youtubeId: "gfboEqd70B8",
       },
       {
         id: "guest-hyos-level-up",
@@ -329,7 +349,7 @@ export const CURATED_HEARTFLIX_SHELVES: CuratedShelf[] = [
         featuredMembers: ["all"],
         tags: ["SM Family", "Talk"],
         subtitles: ["EN"],
-        watchUrl: "https://www.youtube.com/results?search_query=Hyo%27s+Level+Up+Hearts2Hearts",
+        youtubeId: "pf9j1V9zf_w",
       },
       {
         id: "guest-buzzfeed-uk-know-or-no",
@@ -342,7 +362,7 @@ export const CURATED_HEARTFLIX_SHELVES: CuratedShelf[] = [
         featuredMembers: ["all"],
         tags: ["Short on Time", "Quiz", "Global"],
         subtitles: ["EN"],
-        watchUrl: "https://www.youtube.com/results?search_query=BuzzFeed+UK+Hearts2Hearts+Know+or+No",
+        youtubeId: "Sb0HlJQGdc0",
       },
       {
         id: "guest-wkorea-carmen-bag",
@@ -355,7 +375,7 @@ export const CURATED_HEARTFLIX_SHELVES: CuratedShelf[] = [
         featuredMembers: ["carmen"],
         tags: ["Short on Time", "What's In My Bag", "Carmen Focus"],
         subtitles: ["EN"],
-        watchUrl: "https://www.youtube.com/results?search_query=W+KOREA+Hearts2Hearts+Carmen",
+        youtubeId: "I0Yh_mcmNn8",
       },
       {
         id: "guest-idol-human-theater-debut",
@@ -368,7 +388,7 @@ export const CURATED_HEARTFLIX_SHELVES: CuratedShelf[] = [
         featuredMembers: ["all"],
         tags: ["Starter Pack", "Debut Era", "Mockumentary"],
         subtitles: ["EN"],
-        watchUrl: "https://www.youtube.com/results?search_query=Idol+Human+Theater+Hearts2Hearts+debut",
+        youtubeId: "tUOESvUHIuA",
       },
     ],
   },

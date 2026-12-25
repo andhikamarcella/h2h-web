@@ -14,6 +14,10 @@ import {
   type WatchSeries,
   type WatchShort,
 } from "@/lib/watch/catalog";
+import {
+  CURATED_HEARTFLIX_SHELVES,
+  getCuratedItemTitle,
+} from "@/lib/watch/curated-shelves";
 
 const UULF_LONG_FORM_PLAYLIST_ID = `UULF${OFFICIAL_YOUTUBE_CHANNEL_ID.slice(2)}`;
 const UUSH_SHORTS_PLAYLIST_ID = `UUSH${OFFICIAL_YOUTUBE_CHANNEL_ID.slice(2)}`;
@@ -706,6 +710,49 @@ export async function resolveWatchEpisode(videoId: string): Promise<{
 
   if (!/^[a-zA-Z0-9_-]{11}$/.test(cleanId)) {
     return null;
+  }
+
+  // Check curated Heartflix shelves first so guest variety, collabs & 2026 holiday vlogs play directly in Heartflix
+  for (const shelf of CURATED_HEARTFLIX_SHELVES) {
+    const idx = shelf.items.findIndex((it) => it.youtubeId === cleanId);
+    if (idx !== -1) {
+      const toEp = (it: (typeof shelf.items)[number]): WatchEpisode => {
+        const vid = it.youtubeId!;
+        const title = getCuratedItemTitle(it, false);
+        const dur = it.duration || "0:00";
+        return {
+          videoId: vid,
+          title,
+          seriesSlug: shelf.id === "holiday-vlogs-2026" ? "solo-unit-vlogs" : "two-three-h2h",
+          seriesTitle: shelf.title.en,
+          collection: it.channel || it.platform || shelf.title.en,
+          duration: dur,
+          durationSeconds: parseDurationToSeconds(dur),
+          thumbnail: `https://i.ytimg.com/vi/${vid}/maxresdefault.jpg`,
+          thumbnailFallback: `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
+          publishedAt: it.releaseDate,
+          description: it.description?.en,
+          members: it.featuredMembers.includes("all")
+            ? ["JIWOO", "CARMEN", "YUHA", "STELLA", "JUUN", "A-NA", "IAN", "YE-ON"]
+            : it.featuredMembers.map((m) => m.toUpperCase()),
+          youtubeUrl: `https://www.youtube.com/watch?v=${vid}`,
+        };
+      };
+      const current = shelf.items[idx];
+      const playableItems = shelf.items.filter((it) => Boolean(it.youtubeId));
+      const pIdx = playableItems.findIndex((it) => it.youtubeId === cleanId);
+      const prev = pIdx > 0 ? toEp(playableItems[pIdx - 1]) : null;
+      const next = pIdx >= 0 && pIdx < playableItems.length - 1 ? toEp(playableItems[pIdx + 1]) : null;
+      const parentSeries =
+        getSeriesBySlug(shelf.id === "holiday-vlogs-2026" ? "solo-unit-vlogs" : "two-three-h2h") ??
+        null;
+      return {
+        episode: toEp(current),
+        series: parentSeries,
+        prev,
+        next,
+      };
+    }
   }
 
   try {

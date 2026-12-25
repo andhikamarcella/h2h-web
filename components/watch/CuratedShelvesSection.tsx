@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ExternalLink, Play, Tv } from "lucide-react";
+import { Play, Tv } from "lucide-react";
 import {
   CURATED_HEARTFLIX_SHELVES,
   getCuratedItemTitle,
@@ -60,7 +60,6 @@ export function CuratedShelvesSection({
             <div className="flex gap-2.5 overflow-x-auto pb-2 [scrollbar-width:none] sm:gap-3 [&::-webkit-scrollbar]:hidden">
               {items.map((item) => {
                 const title = getCuratedItemTitle(item, isId);
-                const hasPlayer = Boolean(item.youtubeId);
                 const thumbUrl = item.youtubeId
                   ? `https://i.ytimg.com/vi/${item.youtubeId}/hqdefault.jpg`
                   : null;
@@ -120,15 +119,7 @@ export function CuratedShelvesSection({
                       )}
 
                       <span className="absolute left-2 bottom-2 flex items-center gap-1 rounded-[3px] bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-200">
-                        {hasPlayer ? (
-                          <>
-                            <Play className="h-2.5 w-2.5 fill-white text-white" /> Watch
-                          </>
-                        ) : (
-                          <>
-                            <ExternalLink className="h-2.5 w-2.5" /> Open
-                          </>
-                        )}
+                        <Play className="h-2.5 w-2.5 fill-white text-white" /> Watch
                       </span>
                     </div>
 
@@ -159,28 +150,15 @@ export function CuratedShelvesSection({
                   </div>
                 );
 
-                if (hasPlayer && item.youtubeId) {
-                  return (
-                    <Link
-                      key={item.id}
-                      href={`/watch/player/${item.youtubeId}`}
-                      className="shrink-0"
-                    >
-                      {cardBody}
-                    </Link>
-                  );
-                }
-
+                const targetId = item.youtubeId || "";
                 return (
-                  <a
+                  <Link
                     key={item.id}
-                    href={item.watchUrl || `https://www.youtube.com/results?search_query=${encodeURIComponent(title + " Hearts2Hearts")}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    href={`/watch/player/${targetId}`}
                     className="shrink-0"
                   >
                     {cardBody}
-                  </a>
+                  </Link>
                 );
               })}
             </div>
