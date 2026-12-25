@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { HeartflixRibbon } from "./HeartflixLogo";
+import { SERIES_POSTER_MAP } from "@/lib/watch/heartsflix-assets";
 import { useAppState } from "@/components/providers/AppStateProvider";
 import { useWatch } from "./WatchContext";
 
@@ -120,14 +121,14 @@ export function SeriesRankRail() {
                 {/* Crisp 16:9 Artwork Card */}
                 <div className="hf-skeleton relative z-0 -ml-3.5 aspect-video flex-1 overflow-hidden rounded-[4px] bg-[#181818] transition group-hover:ring-1 group-hover:ring-white/45">
                   <img
-                    src={`https://i.ytimg.com/vi/${s.heroVideoId}/hqdefault.jpg`}
+                    src={SERIES_POSTER_MAP[s.slug] ?? `https://i.ytimg.com/vi/${s.heroVideoId}/hqdefault.jpg`}
                     decoding="async"
                     draggable={false}
                     onLoad={(e) =>
                       e.currentTarget.parentElement?.classList.remove("hf-skeleton")
                     }
                     onError={(e) => {
-                      const fallback = `https://i.ytimg.com/vi/${s.heroVideoId}/mqdefault.jpg`;
+                      const fallback = `https://i.ytimg.com/vi/${s.heroVideoId}/hqdefault.jpg`;
                       if (e.currentTarget.src !== fallback) {
                         e.currentTarget.src = fallback;
                       } else {

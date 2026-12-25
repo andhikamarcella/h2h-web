@@ -29,6 +29,7 @@ import {
   type YTPlayerInstance,
 } from "@/lib/watch/yt-api";
 import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
+import { HEARTSFLIX_BRAND_ASSETS } from "@/lib/watch/heartsflix-assets";
 import { useAppState } from "@/components/providers/AppStateProvider";
 import { HeartflixRibbon } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
@@ -835,12 +836,19 @@ export function FeaturedHero() {
         {/* Hero Foreground Container: Mobile Centered Netflix Card vs Desktop/TV Left Netflix Billboard */}
         <div className="hf-tv-hero-body relative z-20 mx-auto flex w-full max-w-[1600px] items-end justify-between gap-4 px-4 pt-20 pb-4 sm:px-8 sm:pb-6 md:pt-24 md:pb-16 lg:px-14 lg:pb-24">
           <div className="flex w-full flex-col items-center text-center md:max-w-xl md:items-start md:text-left">
-            {/* Iconic Netflix "[H] SERIES" Lockup */}
-            <div className="flex items-center gap-2">
+            {/* Iconic Netflix "[H] SERIES" Lockup + Official Hearts2Hearts Gothic Wordmark */}
+            <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
               <HeartflixRibbon className="h-[18px] w-auto sm:h-[22px]" />
               <span className="text-[11px] font-bold tracking-[0.36em] text-[#dcdcdc] uppercase sm:text-xs">
                 {isId ? "SERIAL" : "SERIES"}
               </span>
+              <span className="text-neutral-500">·</span>
+              <img
+                src={HEARTSFLIX_BRAND_ASSETS.h2hGothicLogo}
+                alt="Hearts2Hearts"
+                draggable={false}
+                className="h-[16px] w-auto object-contain opacity-95 select-none sm:h-[20px]"
+              />
             </div>
 
             {/* Huge Condensed Display Title */}

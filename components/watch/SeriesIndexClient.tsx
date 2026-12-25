@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Play, Plus, Check, ArrowRight, CheckCircle2 } from "lucide-react";
 import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
 import { SERIES_VIBES } from "@/lib/watch/series-vibes";
+import { SERIES_POSTER_MAP } from "@/lib/watch/heartsflix-assets";
 import { useAppState } from "@/components/providers/AppStateProvider";
 import { useWatch } from "./WatchContext";
 
@@ -141,17 +142,17 @@ export function SeriesIndexClient() {
                   className="relative aspect-video w-full cursor-pointer overflow-hidden bg-black text-left"
                 >
                   <img
-                    src={`https://i.ytimg.com/vi/${s.heroVideoId}/hqdefault.jpg`}
+                    src={SERIES_POSTER_MAP[s.slug] ?? `https://i.ytimg.com/vi/${s.heroVideoId}/hqdefault.jpg`}
                     loading="lazy"
                     decoding="async"
                     onError={(e) => {
-                      const fallback = `https://i.ytimg.com/vi/${s.heroVideoId}/mqdefault.jpg`;
+                      const fallback = `https://i.ytimg.com/vi/${s.heroVideoId}/hqdefault.jpg`;
                       if (e.currentTarget.src !== fallback) {
                         e.currentTarget.src = fallback;
                       }
                     }}
                     alt={s.title}
-                    className="h-full w-full scale-[1.04] object-cover transition duration-300 group-hover:scale-[1.08]"
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.04]"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#1a1a1a] via-black/25 to-transparent" />
                   {vibe && (

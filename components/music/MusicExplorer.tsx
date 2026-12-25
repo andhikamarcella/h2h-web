@@ -61,8 +61,11 @@ export function MusicExplorer() {
         </div>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((album) => {
+          {filtered.map((album, idx) => {
             const isSaved = savedAlbums.includes(album.slug);
+            const isSquareCover =
+              album.coverUrl.includes("/heartsflix/album-") ||
+              album.coverUrl.includes("/heartsflix/era-");
             return (
               <article
                 key={album.slug}
@@ -75,13 +78,16 @@ export function MusicExplorer() {
                   >
                     <Link
                       href={`/music/${album.slug}`}
-                      className="relative block aspect-video overflow-hidden rounded-xl border border-white/90"
+                      className={`relative block overflow-hidden rounded-xl border border-white/90 ${
+                        isSquareCover ? "aspect-square" : "aspect-video"
+                      }`}
                     >
                       <Image
                         src={album.coverUrl}
                         alt={album.youtubeTitle}
                         fill
                         unoptimized
+                        priority={idx < 3}
                         sizes="(max-width: 768px) 100vw, 33vw"
                         className="object-cover transition duration-500 group-hover:scale-105"
                       />

@@ -122,7 +122,7 @@ export const DISCOGRAPHY: AlbumRelease[] = [
       "Single kolaborasi spesial perayaan ulang tahun ke-10 game Arena of Valor, lengkap dengan versi instrumental.",
     youtubeId: "lu9GinsuyUQ",
     youtubeTitle: "Hearts2Hearts 하츠투하츠 'Next Chapter' MV",
-    coverUrl: "https://i.ytimg.com/vi/lu9GinsuyUQ/maxresdefault.jpg",
+    coverUrl: "/images/heartsflix/album-next-chapter.webp",
     accentGradient: "from-cyan-300 via-sky-200 to-indigo-200",
     credits: {
       label: "SM Entertainment",
@@ -157,7 +157,7 @@ export const DISCOGRAPHY: AlbumRelease[] = [
     conceptSummaryId:
       "Single OST ceria untuk serial animasi populer Catch! Teenieping dengan melodi pastel yang manis.",
     youtubeTitle: "Hearts2Hearts 하츠투하츠 'Candy Box Lover' (Catch! Teenieping OST)",
-    coverUrl: "https://i.ytimg.com/vi/ufwB9Uja_wM/maxresdefault.jpg",
+    coverUrl: "/images/heartsflix/album-candy-box-lover.webp",
     accentGradient: "from-pink-300 via-rose-200 to-yellow-200",
     credits: {
       label: "SM Entertainment",
@@ -190,7 +190,7 @@ export const DISCOGRAPHY: AlbumRelease[] = [
       "Versi bahasa Korea dari single debut Jepang pertama Hearts2Hearts, 'ICONIC HEART', lengkap dengan MV spesial.",
     youtubeId: "DK_dr_n2rM4",
     youtubeTitle: "Hearts2Hearts 하츠투하츠 'ICONIC HEART (Korean Ver.)' MV",
-    coverUrl: "https://i.ytimg.com/vi/DK_dr_n2rM4/maxresdefault.jpg",
+    coverUrl: "/images/heartsflix/album-iconic-heart-kr.webp",
     accentGradient: "from-sky-200 via-pink-200 to-amber-100",
     credits: {
       label: "SM Entertainment",
@@ -224,7 +224,7 @@ export const DISCOGRAPHY: AlbumRelease[] = [
       "Single promosi hasil kolaborasi Hearts2Hearts bersama Kia dengan nuansa synth perjalanan malam yang futuristik.",
     youtubeId: "gNUMxMuxH20",
     youtubeTitle: "Hearts2Hearts 하츠투하츠 'Moonride' MV",
-    coverUrl: "https://i.ytimg.com/vi/gNUMxMuxH20/maxresdefault.jpg",
+    coverUrl: "/images/heartsflix/album-moonride.webp",
     accentGradient: "from-indigo-300 via-sky-200 to-teal-200",
     credits: {
       label: "SM Entertainment",
@@ -257,7 +257,7 @@ export const DISCOGRAPHY: AlbumRelease[] = [
       "Single debut Jepang pertama Hearts2Hearts berisi 'ICONIC HEART' bersama versi Jepang 'Lemon Tang' dan 'RUDE!', meraih sertifikasi RIAJ Gold.",
     youtubeId: "chl0R8C4NJ8",
     youtubeTitle: "Hearts2Hearts 하츠투하츠 'ICONIC HEART' MV | SMTOWN",
-    coverUrl: "https://i.ytimg.com/vi/chl0R8C4NJ8/maxresdefault.jpg",
+    coverUrl: "/images/heartsflix/album-iconic-heart.webp",
     accentGradient: "from-sky-300 via-pink-200 to-yellow-200",
     editions: [
       "UNIVERSAL MUSIC STORE Limited Edition",
@@ -307,7 +307,7 @@ export const DISCOGRAPHY: AlbumRelease[] = [
       "Mini-album musim panas ke-2 yang direkam di pantai dan kebun lemon Okinawa. Meraih sertifikasi KMCA 2× Platinum (768 ribu+ kopi).",
     youtubeId: "1VqxWNwgf5Q",
     youtubeTitle: "Hearts2Hearts 하츠투하츠 'Lemon Tang' MV | SMTOWN",
-    coverUrl: "https://i.ytimg.com/vi/1VqxWNwgf5Q/maxresdefault.jpg",
+    coverUrl: "/images/heartsflix/album-lemon-tang.webp",
     accentGradient: "from-yellow-300 via-lime-200 to-sky-300",
     editions: ["Lemon Sun Photobook Ver.", "Lemon Beach Photobook Ver.", "Summer Kit Ver."],
     credits: {
@@ -418,7 +418,7 @@ export const DISCOGRAPHY: AlbumRelease[] = [
       "Single pop berani yang meraih #1 Circle Digital Chart Korea dan menjadi lagu pertama H2H yang menembus 200 juta stream Spotify.",
     youtubeId: "F7sGJVUrkjQ",
     youtubeTitle: "Hearts2Hearts 하츠투하츠 'RUDE!' MV | SMTOWN",
-    coverUrl: "https://i.ytimg.com/vi/F7sGJVUrkjQ/maxresdefault.jpg",
+    coverUrl: "/images/heartsflix/era-rude.webp",
     accentGradient: "from-pink-300 via-violet-200 to-sky-200",
     credits: {
       label: "SM Entertainment",
@@ -561,7 +561,7 @@ export const DISCOGRAPHY: AlbumRelease[] = [
       "Mini-album perdana berisi 6 lagu dengan koreografi presisi pada 'FOCUS', meraih sertifikasi KMCA Platinum (482 ribu+ kopi).",
     youtubeId: "Ur7aK4FvK-U",
     youtubeTitle: "Hearts2Hearts 하츠투하츠 'FOCUS' MV | SMTOWN",
-    coverUrl: "https://i.ytimg.com/vi/Ur7aK4FvK-U/maxresdefault.jpg",
+    coverUrl: "/images/heartsflix/album-focus.webp",
     accentGradient: "from-indigo-200 via-sky-200 to-cyan-200",
     credits: {
       label: "SM Entertainment",
@@ -626,7 +626,7 @@ export const DISCOGRAPHY: AlbumRelease[] = [
       "Single pra-rilis cerah bergaya buku cerita menuju era mini-album 'FOCUS'.",
     youtubeId: "ufwB9Uja_wM",
     youtubeTitle: "Hearts2Hearts 하츠투하츠 'Pretty Please' MV | SMTOWN",
-    coverUrl: "https://i.ytimg.com/vi/ufwB9Uja_wM/maxresdefault.jpg",
+    coverUrl: "/images/heartsflix/ms-pretty-please.webp",
     accentGradient: "from-pink-200 via-rose-100 to-sky-200",
     tracks: [{ number: 1, title: "Pretty Please", isTitle: true }],
     streamingLinks: {
@@ -653,7 +653,7 @@ export const DISCOGRAPHY: AlbumRelease[] = [
       "Single musim panas ceria tentang percaya diri dan ekspresi diri, juga masuk dalam versi fisik mini-album 'FOCUS'.",
     youtubeId: "n7kFRxFIPrI",
     youtubeTitle: "Hearts2Hearts 하츠투하츠 'STYLE' MV | SMTOWN",
-    coverUrl: "https://i.ytimg.com/vi/n7kFRxFIPrI/maxresdefault.jpg",
+    coverUrl: "/images/heartsflix/album-style.webp",
     accentGradient: "from-sky-200 via-cyan-100 to-yellow-200",
     fanchantGuide: {
       videoId: "FDOec4bINIQ",
@@ -697,7 +697,7 @@ export const DISCOGRAPHY: AlbumRelease[] = [
       "Single album debut bersejarah 8 member SM Entertainment. Meraih KMCA Platinum (432 ribu+ kopi) serta kemenangan music show pertama di The Show (11 Mar 2025).",
     youtubeId: "kxUA2wwYiME",
     youtubeTitle: "Hearts2Hearts 하츠투하츠 'The Chase' MV | SMTOWN",
-    coverUrl: "https://i.ytimg.com/vi/kxUA2wwYiME/maxresdefault.jpg",
+    coverUrl: "/images/heartsflix/album-the-chase.webp",
     accentGradient: "from-sky-300 via-blue-200 to-indigo-200",
     credits: {
       label: "SM Entertainment",

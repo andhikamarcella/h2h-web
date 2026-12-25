@@ -14,6 +14,10 @@ import { useAppState } from "@/components/providers/AppStateProvider";
 import { FeaturedHero } from "./FeaturedHero";
 import { ContentRail, type RailItem } from "./ContentRail";
 import { CuratedShelvesSection } from "./CuratedShelvesSection";
+import {
+  HeartsflixArtworkShelves,
+  HeartsflixEraRow,
+} from "./HeartsflixArtworkShelves";
 import { AiMoodPicker } from "./AiMoodPicker";
 import { SeriesRankRail } from "./SeriesRankRail";
 import { ShortsRail } from "./ShortsRail";
@@ -424,7 +428,7 @@ export function WatchHomeClient() {
       <div className="hf-tv-rails-wrap relative z-20 mt-3 space-y-4 pb-10 md:-mt-16 md:space-y-5 lg:-mt-20">
         {/* Quick Filter Bar: Era, Duration, Sub ID, Members (duo/unit), Timeline, Surprise Me! */}
         <div className="mx-auto max-w-[1600px] space-y-2.5 px-4 sm:px-8 lg:px-14">
-          <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-2 2xl:flex-row 2xl:items-center 2xl:justify-between">
             <div className="relative min-w-0 flex-1">
               <div className="flex items-center gap-1.5 overflow-x-auto pr-8 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {HEARTFLIX_ERA_FILTERS.map((era) => {
@@ -581,6 +585,9 @@ export function WatchHomeClient() {
           )}
         </div>
 
+        {/* Watch by Era Visual Cards (heartsflix.carrd.co Era artwork) */}
+        <HeartsflixEraRow activeEra={eraFilter} onSelectEra={setEraFilter} />
+
         {/* AI Mood Picker ("Teman Nonton") with Gemini + instant local fallback */}
         <AiMoodPicker />
 
@@ -670,6 +677,9 @@ export function WatchHomeClient() {
           subIdOnly={subIdOnly}
           activeMemberId={activeProfileId}
         />
+
+        {/* Complete Artwork Collections (Originals, Variety, Performances, Music Shows & Misc) */}
+        <HeartsflixArtworkShelves />
 
         <ShortsRail />
 
