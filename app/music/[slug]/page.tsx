@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Calendar, Disc3, ExternalLink, Music2, Sparkles } from "lucide-react";
+import Image from "next/image";
+import { ArrowLeft, Calendar, Disc3, ExternalLink } from "lucide-react";
 import { DISCOGRAPHY, getAlbumBySlug } from "@/lib/data/discography";
+import { AlbumDetailInteractive } from "@/components/music/AlbumDetailInteractive";
 
 export function generateStaticParams() {
   return DISCOGRAPHY.map((a) => ({ slug: a.slug }));
@@ -45,14 +47,25 @@ export default async function AlbumDetailPage({
         <div className="grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <div className="overflow-hidden rounded-[1.75rem] border-4 border-white bg-slate-900 shadow-lg">
-              <div className="aspect-video w-full">
-                <iframe
-                  src={`https://www.youtube-nocookie.com/embed/${album.youtubeId}?rel=0`}
-                  title={album.youtubeTitle}
-                  className="h-full w-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
+              <div className="relative aspect-video w-full">
+                {album.youtubeId ? (
+                  <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${album.youtubeId}?rel=0`}
+                    title={album.youtubeTitle}
+                    className="h-full w-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : (
+                  <Image
+                    src={album.coverUrl}
+                    alt={album.youtubeTitle}
+                    fill
+                    unoptimized
+                    sizes="(max-width: 1024px) 100vw, 58vw"
+                    className="object-cover"
+                  />
+                )}
               </div>
             </div>
           </div>
@@ -130,43 +143,8 @@ export default async function AlbumDetailPage({
         </div>
       </div>
 
-      {/* Tracklist */}
-      <div className="glass-card rounded-[2rem] p-6 sm:p-8">
-        <h2 className="font-display flex items-center gap-2 text-2xl font-bold text-[#162442]">
-          <Music2 className="h-5 w-5 text-sky-500" />
-          Official Tracklist
-        </h2>
-        <div className="mt-4 divide-y divide-white/80">
-          {album.tracks.map((track) => (
-            <div
-              key={track.number}
-              className="flex flex-wrap items-center justify-between gap-3 py-3.5"
-            >
-              <div className="flex items-center gap-3.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sky-100 font-mono text-xs font-bold text-sky-800">
-                  {String(track.number).padStart(2, "0")}
-                </span>
-                <div>
-                  <p className="font-bold text-[#162442]">
-                    {track.title}{" "}
-                    {track.koreanTitle && (
-                      <span className="text-sm font-medium text-slate-500">
-                        ({track.koreanTitle})
-                      </span>
-                    )}
-                  </p>
-                  {track.note && <p className="text-xs text-slate-500">{track.note}</p>}
-                </div>
-              </div>
-              {track.isTitle && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-3 py-1 text-[11px] font-extrabold text-amber-800">
-                  <Sparkles className="h-3 w-3" /> TITLE TRACK
-                </span>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
+      {/* Interactive Tracklist, Credits, Line Distribution & Fanchant Guide */}
+      <AlbumDetailInteractive album={album} />
 
       {/* Ask AI about this Album */}
       <div className="glass-card flex flex-wrap items-center justify-between gap-4 rounded-[2rem] p-6">

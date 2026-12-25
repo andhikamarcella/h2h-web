@@ -24,7 +24,7 @@ import { MemberPortraitArtwork } from "@/components/members/MemberPortraitArtwor
 import { useAppState } from "@/components/providers/AppStateProvider";
 
 export function MemberDetailClient({ member }: { member: MemberProfile }) {
-  const { favoriteMembers, toggleFavoriteMember, t } = useAppState();
+  const { favoriteMembers, toggleFavoriteMember, resolvedLanguage, t } = useAppState();
   const isFav = favoriteMembers.includes(member.id);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxMode, setLightboxMode] = useState<"portrait" | "backdrop">("portrait");
@@ -165,7 +165,9 @@ export function MemberDetailClient({ member }: { member: MemberProfile }) {
               </p>
             </div>
 
-            <p className="text-base leading-relaxed text-slate-700">{member.bio}</p>
+            <p className="text-base leading-relaxed text-slate-700">
+              {resolvedLanguage === "id" ? member.bioId : member.bio}
+            </p>
 
             {/* Quick Fact Pills */}
             <div className="grid gap-3 sm:grid-cols-2">

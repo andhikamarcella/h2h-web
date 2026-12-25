@@ -1,5 +1,12 @@
 export type EventType = "Release" | "Birthday" | "Concert / Tour" | "Award / Milestone";
 
+export interface TourStopDetail {
+  venue: string;
+  city: string;
+  setlist: string[];
+  iconicNote: { id: string; en: string };
+}
+
 export interface ScheduleEvent {
   id: string;
   title: string;
@@ -8,6 +15,8 @@ export interface ScheduleEvent {
   type: EventType;
   location?: string;
   description: string;
+  descriptionId?: string;
+  tourDetail?: TourStopDetail;
   sourceLabel: string;
   sourceUrl: string;
 }
@@ -21,6 +30,7 @@ export const SCHEDULE_EVENTS: ScheduleEvent[] = [
     type: "Release",
     location: "Yes24 Live Hall, Seoul & Global",
     description: "Official debut of SM Entertainment's 8-member girl group with 'The Chase' & 'Butterflies'.",
+    descriptionId: "Debut resmi girl group 8 member SM Entertainment dengan 'The Chase' & 'Butterflies'.",
     sourceLabel: "SM Entertainment",
     sourceUrl: "https://www.smentertainment.com/artist/hearts2hearts/",
   },
@@ -30,6 +40,7 @@ export const SCHEDULE_EVENTS: ScheduleEvent[] = [
     date: "2025-06-18",
     type: "Release",
     description: "Bright summer digital single release.",
+    descriptionId: "Perilisan single digital musim panas yang ceria.",
     sourceLabel: "Hearts2Hearts Japan Official",
     sourceUrl: "https://hearts2heartsofficial.jp/discography/",
   },
@@ -39,6 +50,7 @@ export const SCHEDULE_EVENTS: ScheduleEvent[] = [
     date: "2025-09-24",
     type: "Release",
     description: "Pre-release single ahead of The 1st Mini Album 'FOCUS'.",
+    descriptionId: "Single pra-rilis menjelang mini-album perdana 'FOCUS'.",
     sourceLabel: "Hearts2Hearts Japan Official",
     sourceUrl: "https://hearts2heartsofficial.jp/discography/",
   },
@@ -48,6 +60,7 @@ export const SCHEDULE_EVENTS: ScheduleEvent[] = [
     date: "2025-10-20",
     type: "Release",
     description: "6-track debut mini-album featuring title track 'FOCUS'.",
+    descriptionId: "Mini-album perdana berisi 6 lagu dengan lagu utama 'FOCUS'.",
     sourceLabel: "Hearts2Hearts Japan Official",
     sourceUrl: "https://hearts2heartsofficial.jp/discography/",
   },
@@ -58,6 +71,16 @@ export const SCHEDULE_EVENTS: ScheduleEvent[] = [
     type: "Concert / Tour",
     location: "Fukuoka, Japan",
     description: "Hearts2Hearts joins the SMTOWN LIVE 2026 Fukuoka concerts (Jan 31 – Feb 1).",
+    descriptionId: "Hearts2Hearts tampil di konser SMTOWN LIVE 2026 Fukuoka (31 Jan – 1 Feb).",
+    tourDetail: {
+      venue: "Mizuho PayPay Dome Fukuoka",
+      city: "Fukuoka, Japan",
+      setlist: ["The Chase", "STYLE", "FOCUS"],
+      iconicNote: {
+        id: "Penampilan pembuka 2026 Hearts2Hearts di panggung dome Jepang bersama keluarga SMTOWN.",
+        en: "Hearts2Hearts' opening 2026 Japanese dome stage alongside the SMTOWN family.",
+      },
+    },
     sourceLabel: "H2H Calendar",
     sourceUrl: "https://h2hcalendar.com/",
   },
@@ -67,6 +90,7 @@ export const SCHEDULE_EVENTS: ScheduleEvent[] = [
     date: "2026-02-20",
     type: "Release",
     description: "Release of bold pop digital single 'RUDE!'.",
+    descriptionId: "Perilisan single digital pop penuh energi 'RUDE!'.",
     sourceLabel: "Hearts2Hearts Japan Official",
     sourceUrl: "https://hearts2heartsofficial.jp/discography/",
   },
@@ -77,6 +101,16 @@ export const SCHEDULE_EVENTS: ScheduleEvent[] = [
     type: "Concert / Tour",
     location: "Olympic Hall, Seoul",
     description: "Inaugural fanmeeting & showcase kick-off in Seoul.",
+    descriptionId: "Pembukaan tur fanmeeting & showcase perdana Hearts2Hearts di Seoul.",
+    tourDetail: {
+      venue: "Olympic Hall, Seoul",
+      city: "Seoul, South Korea",
+      setlist: ["The Chase", "Butterflies", "STYLE", "Pretty Please", "FOCUS", "Electric Shock (f(x) Cover)", "RUDE!"],
+      iconicNote: {
+        id: "Penampilan live perdana 'RUDE!' dan cover spesial 'Electric Shock' di hadapan S2U Korea.",
+        en: "First live performance of 'RUDE!' and special 'Electric Shock' cover stage for Korean S2U.",
+      },
+    },
     sourceLabel: "Weverse",
     sourceUrl: "https://weverse.io/hearts2hearts",
   },
@@ -87,6 +121,16 @@ export const SCHEDULE_EVENTS: ScheduleEvent[] = [
     type: "Concert / Tour",
     location: "Olympic Hall, Seoul",
     description: "Second Seoul show celebrating nearly 1 year with S2U.",
+    descriptionId: "Hari kedua fanmeeting Seoul merayakan hampir 1 tahun bersama S2U.",
+    tourDetail: {
+      venue: "Olympic Hall, Seoul",
+      city: "Seoul, South Korea",
+      setlist: ["The Chase", "STYLE", "FOCUS", "Blue Moon", "Flutter", "Electric Shock (Cover)", "RUDE!"],
+      iconicNote: {
+        id: "Momen haru para member menangis bahagia di sesi penutup bersama ribuan S2U.",
+        en: "Emotional closing encore where members shared heartfelt tears with S2U.",
+      },
+    },
     sourceLabel: "Weverse",
     sourceUrl: "https://weverse.io/hearts2hearts",
   },
@@ -96,6 +140,7 @@ export const SCHEDULE_EVENTS: ScheduleEvent[] = [
     date: "2026-03-18",
     type: "Release",
     description: "Japanese digital release of 'RUDE!'.",
+    descriptionId: "Perilisan versi digital Jepang dari 'RUDE!'.",
     sourceLabel: "Hearts2Hearts Japan Official",
     sourceUrl: "https://hearts2heartsofficial.jp/discography/",
   },
@@ -106,6 +151,16 @@ export const SCHEDULE_EVENTS: ScheduleEvent[] = [
     type: "Concert / Tour",
     location: "Brooklyn Paramount, New York",
     description: "First US fanmeeting showcase stop in Brooklyn.",
+    descriptionId: "Pemberhentian fanmeeting showcase pertama Hearts2Hearts di Amerika Serikat.",
+    tourDetail: {
+      venue: "Brooklyn Paramount",
+      city: "Brooklyn, NY, USA",
+      setlist: ["The Chase", "STYLE", "Pretty Please", "FOCUS", "RUDE!", "Gee (SNSD Cover)"],
+      iconicNote: {
+        id: "Momen perdana para member mengunjungi Times Square dan menyapa S2U Pantai Timur.",
+        en: "First time visiting Times Square and greeting East Coast S2U live in New York.",
+      },
+    },
     sourceLabel: "H2H Calendar",
     sourceUrl: "https://h2hcalendar.com/",
   },
@@ -116,6 +171,16 @@ export const SCHEDULE_EVENTS: ScheduleEvent[] = [
     type: "Concert / Tour",
     location: "The Wiltern, Los Angeles",
     description: "Los Angeles fanmeeting showcase stop.",
+    descriptionId: "Pemberhentian fanmeeting showcase di Los Angeles.",
+    tourDetail: {
+      venue: "The Wiltern",
+      city: "Los Angeles, CA, USA",
+      setlist: ["The Chase", "STYLE", "Pretty Please", "FOCUS", "RUDE!", "Gee (SNSD Cover)"],
+      iconicNote: {
+        id: "Sesi talkshow bilingual bersama Stella dan energi penonton LA yang meriah.",
+        en: "Bilingual talk segment led by Stella with electric LA crowd energy.",
+      },
+    },
     sourceLabel: "H2H Calendar",
     sourceUrl: "https://h2hcalendar.com/",
   },
@@ -126,6 +191,16 @@ export const SCHEDULE_EVENTS: ScheduleEvent[] = [
     type: "Concert / Tour",
     location: "Tennis Indoor Senayan, Jakarta",
     description: "Unforgettable Jakarta showcase falling on Carmen's birthday!",
+    descriptionId: "Showcase tak terlupakan di Jakarta yang bertepatan dengan ulang tahun ke-20 Carmen!",
+    tourDetail: {
+      venue: "Tennis Indoor Senayan",
+      city: "Jakarta, Indonesia",
+      setlist: ["The Chase", "Butterflies", "STYLE", "Pretty Please", "FOCUS", "RUDE!", "Gee (SNSD Cover)"],
+      iconicNote: {
+        id: "Kejutan kue ulang tahun ke-20 untuk Carmen langsung di kampung halaman bersama S2U Indonesia! (Tercatat di BH2ND Jakarta.)",
+        en: "Surprise 20th birthday cake celebration for Carmen onstage with Indonesian S2U! (Featured in BH2ND Jakarta.)",
+      },
+    },
     sourceLabel: "Weverse",
     sourceUrl: "https://weverse.io/hearts2hearts",
   },
@@ -135,6 +210,7 @@ export const SCHEDULE_EVENTS: ScheduleEvent[] = [
     date: "2026-06-22",
     type: "Release",
     description: "Release of Hearts2Hearts' refreshing summer 2nd Mini Album 'Lemon Tang'.",
+    descriptionId: "Perilisan mini-album musim panas ke-2 'Lemon Tang'.",
     sourceLabel: "Hearts2Hearts Japan Official",
     sourceUrl: "https://hearts2heartsofficial.jp/discography/",
   },
@@ -144,6 +220,7 @@ export const SCHEDULE_EVENTS: ScheduleEvent[] = [
     date: "2026-07-17",
     type: "Release",
     description: "Physical photobook & Summer Kit editions rollout.",
+    descriptionId: "Peluncuran edisi fisik Photobook & Summer Kit 'Lemon Tang'.",
     sourceLabel: "Hearts2Hearts Japan Official",
     sourceUrl: "https://hearts2heartsofficial.jp/discography/",
   },
@@ -154,8 +231,49 @@ export const SCHEDULE_EVENTS: ScheduleEvent[] = [
     type: "Release",
     location: "Japan & Global",
     description: "Official Japanese debut single album release.",
+    descriptionId: "Perilisan resmi single debut Jepang pertama Hearts2Hearts.",
     sourceLabel: "Hearts2Hearts Japan Official",
     sourceUrl: "https://hearts2heartsofficial.jp/discography/",
+  },
+  {
+    id: "collab-moonride",
+    title: "Digital Single 'Moonride' (Kia Collaboration)",
+    date: "2026-09-09",
+    type: "Release",
+    description: "Promotional collaboration single between Hearts2Hearts and Kia.",
+    descriptionId: "Single promosi hasil kolaborasi Hearts2Hearts bersama Kia.",
+    sourceLabel: "Hearts2Hearts Official YouTube",
+    sourceUrl: "https://www.youtube.com/watch?v=gNUMxMuxH20",
+  },
+  {
+    id: "single-iconic-heart-kr",
+    title: "'ICONIC HEART (Korean Ver.)' Release",
+    date: "2026-10-05",
+    type: "Release",
+    description: "Korean version release of Japan 1st Single 'ICONIC HEART'.",
+    descriptionId: "Perilisan versi bahasa Korea dari single debut Jepang 'ICONIC HEART'.",
+    sourceLabel: "Hearts2Hearts Official YouTube",
+    sourceUrl: "https://www.youtube.com/watch?v=DK_dr_n2rM4",
+  },
+  {
+    id: "ost-candy-box-lover",
+    title: "'Candy Box Lover' (Catch! Teenieping OST)",
+    date: "2026-10-11",
+    type: "Release",
+    description: "Upbeat OST single for animated series Catch! Teenieping.",
+    descriptionId: "Single OST ceria untuk serial animasi populer Catch! Teenieping.",
+    sourceLabel: "SM Entertainment",
+    sourceUrl: "https://www.smentertainment.com/artist/hearts2hearts/",
+  },
+  {
+    id: "collab-next-chapter",
+    title: "'Next Chapter' (Arena of Valor 10th Anniv.)",
+    date: "2026-10-16",
+    type: "Release",
+    description: "Special collaboration single celebrating Arena of Valor's 10th anniversary.",
+    descriptionId: "Single kolaborasi spesial ulang tahun ke-10 Arena of Valor.",
+    sourceLabel: "Hearts2Hearts Official YouTube",
+    sourceUrl: "https://www.youtube.com/watch?v=lu9GinsuyUQ",
   },
   // Member Birthdays (Annual)
   {
@@ -244,6 +362,7 @@ export const SCHEDULE_EVENTS: ScheduleEvent[] = [
     date: "2027-02-24",
     type: "Award / Milestone",
     description: "Two years since 'The Chase' debuted on February 24, 2025.",
+    descriptionId: "Dua tahun sejak debut 'The Chase' pada 24 Februari 2025.",
     sourceLabel: "SM Entertainment",
     sourceUrl: "https://www.smentertainment.com/artist/hearts2hearts/",
   },

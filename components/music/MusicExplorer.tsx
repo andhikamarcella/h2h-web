@@ -4,51 +4,46 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Bookmark, Disc3, ExternalLink, Play, Sparkles } from "lucide-react";
-import { DISCOGRAPHY } from "@/lib/data/discography";
+import { DISCOGRAPHY, DISCOGRAPHY_FILTER_TABS } from "@/lib/data/discography";
 import { useAppState } from "@/components/providers/AppStateProvider";
 
 export function MusicExplorer() {
-  const { savedAlbums, toggleSavedAlbum } = useAppState();
-  const [filter, setFilter] = useState<"All" | "Mini Albums" | "Singles" | "Saved">("All");
+  const { savedAlbums, toggleSavedAlbum, resolvedLanguage } = useAppState();
+  const isId = resolvedLanguage === "id";
+  const [filter, setFilter] = useState<(typeof DISCOGRAPHY_FILTER_TABS)[number]["id"]>("all");
 
   const filtered = DISCOGRAPHY.filter((a) => {
-    if (filter === "Saved") return savedAlbums.includes(a.slug);
-    if (filter === "Mini Albums") return a.type.toLowerCase().includes("mini album");
-    if (filter === "Singles") return a.type.toLowerCase().includes("single");
-    return true;
+    if (filter === "saved") return savedAlbums.includes(a.slug);
+    if (filter === "all") return true;
+    return a.filterCategory === filter;
   });
+
+  const showcaseAlbums = DISCOGRAPHY.filter((a) => Boolean(a.youtubeId)).slice(0, 4);
 
   return (
     <div className="space-y-10">
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
-          {(["All", "Mini Albums", "Singles", "Saved"] as const).map((tab) => (
+          {DISCOGRAPHY_FILTER_TABS.map((tab) => (
             <button
-              key={tab}
+              key={tab.id}
               type="button"
-              onClick={() => setFilter(tab)}
+              onClick={() => setFilter(tab.id)}
               className={`rounded-full px-4 py-2 text-xs font-bold transition cursor-pointer ${
-                filter === tab
+                filter === tab.id
                   ? "glossy-lemon-btn"
                   : "glass-pill text-[#162442] hover:bg-white"
               }`}
             >
-              {tab}
-              {tab === "Saved" && ` (${savedAlbums.length})`}
+              {isId ? tab.labelId : tab.labelEn}
+              {tab.id === "saved" && ` (${savedAlbums.length})`}
             </button>
           ))}
         </div>
         <p className="text-xs font-semibold text-slate-600">
-          Verified releases from{" "}
-          <a
-            href="https://hearts2heartsofficial.jp/discography/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sky-600 underline"
-          >
-            Official Discography
-          </a>
+          {filtered.length} / {DISCOGRAPHY.length}{" "}
+          {isId ? "rilisan terverifikasi" : "verified releases"}
         </p>
       </div>
 
@@ -56,10 +51,12 @@ export function MusicExplorer() {
         <div className="glass-card rounded-[2rem] p-12 text-center">
           <Bookmark className="mx-auto h-10 w-10 text-sky-400" />
           <h3 className="font-display mt-3 text-xl font-bold text-[#162442]">
-            No saved albums yet
+            {isId ? "Belum ada album tersimpan" : "No saved albums yet"}
           </h3>
           <p className="mt-1 text-sm text-slate-600">
-            Bookmark any Hearts2Hearts album to build your personal digital shelf!
+            {isId
+              ? "Tandai album favoritmu untuk menyusun rak koleksi digital!"
+              : "Bookmark any Hearts2Hearts album to build your personal digital shelf!"}
           </p>
         </div>
       ) : (
@@ -109,7 +106,7 @@ export function MusicExplorer() {
 
                   {/* Album Info */}
                   <div className="mt-4">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[10px] font-extrabold text-sky-800">
                         {album.type}
                       </span>
@@ -118,13 +115,19 @@ export function MusicExplorer() {
                       </span>
                     </div>
 
+                    {album.partner && (
+                      <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-pink-50 px-2.5 py-0.5 text-[10px] font-bold text-pink-700">
+                        × {album.partner}
+                      </span>
+                    )}
+
                     <Link href={`/music/${album.slug}`}>
                       <h2 className="font-display mt-2 text-2xl font-bold text-[#162442] group-hover:text-sky-600">
                         {album.title}
                       </h2>
                     </Link>
                     <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-slate-600">
-                      {album.conceptSummary}
+                      {isId ? album.conceptSummaryId : album.conceptSummary}
                     </p>
 
                     <div className="mt-3 flex flex-wrap gap-1.5">
@@ -150,7 +153,7 @@ export function MusicExplorer() {
                     href={`/music/${album.slug}`}
                     className="glossy-btn flex-1 rounded-full py-2.5 text-center text-xs font-bold"
                   >
-                    Tracklist &amp; MV
+                    {isId ? "Tracklist & Fanchant" : "Tracklist & MV"}
                   </Link>
                   <a
                     href={album.streamingLinks.youtube}
@@ -172,11 +175,11 @@ export function MusicExplorer() {
         <div className="mb-5 flex items-center gap-2">
           <Disc3 className="h-5 w-5 text-sky-500" />
           <h2 className="font-display text-2xl font-bold text-[#162442]">
-            Official Music Video Showcase
+            {isId ? "Video Musik Terbaru" : "Latest Official Music Videos"}
           </h2>
         </div>
         <div className="grid gap-5 md:grid-cols-2">
-          {DISCOGRAPHY.slice(0, 4).map((album) => (
+          {showcaseAlbums.map((album) => (
             <div key={album.slug} className="overflow-hidden rounded-3xl border-2 border-white bg-white/80 p-3 shadow-sm">
               <div className="aspect-video overflow-hidden rounded-2xl bg-slate-900">
                 <iframe

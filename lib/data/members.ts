@@ -29,6 +29,8 @@ export interface MemberProfile {
   gradientClass: string;
   badgeClass: string;
   bio: string;
+  bioId: string;
+  nicknames?: string[];
   verifiedFacts: string[];
   trivia: string[];
   featuredSongs: { title: string; slug: string; note: string }[];
@@ -59,7 +61,7 @@ export const MEMBERS: MemberProfile[] = [
     emoji: "🍓",
     emojiLabel: "Strawberry",
     portraitUrl: "https://static.wikia.nocookie.net/kpop/images/9/9c/Hearts2Hearts_Jiwoo_Next_Chapter_concept_photo_1.png/revision/latest/scale-to-width-down/800?cb=20261011110148",
-    officialPortraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_jiwoo.jpg?v=20457012",
+    officialPortraitUrl: "https://static.wikia.nocookie.net/kpop/images/9/9c/Hearts2Hearts_Jiwoo_Next_Chapter_concept_photo_1.png/revision/latest/scale-to-width-down/800?cb=20261011110148",
     backdropUrl: "https://static.wikia.nocookie.net/kpop/images/4/4f/Hearts2Hearts_Jiwoo_Rude%21_concept_photo_7.png/revision/latest/scale-to-width-down/1600?cb=20260217151630",
     backdropLabel: "RUDE! Solo Concept",
     eraBackdrops: [
@@ -82,6 +84,8 @@ export const MEMBERS: MemberProfile[] = [
     gradientClass: "from-pink-200 via-rose-100 to-sky-100",
     badgeClass: "bg-pink-100 text-pink-800 border-pink-200",
     bio: "Hearts2Hearts' dependable leader with 6–7 years of classical ballet training since age six, known for crisp stage lines, calm guidance, and warm strawberry-sweet charm.",
+    bioId: "Leader Hearts2Hearts yang dapat diandalkan dengan 6–7 tahun latihan balet klasik sejak usia enam tahun, dikenal lewat gerakan panggung rapi, bimbingan tenang, dan pesona manis stroberi.",
+    nicknames: ["Mychuu", "Cherry", "Juu"],
     verifiedFacts: [
       "Serves as the official leader of Hearts2Hearts.",
       "Born on September 7, 2006 in Seoul, South Korea.",
@@ -132,7 +136,7 @@ export const MEMBERS: MemberProfile[] = [
     emoji: "🌴",
     emojiLabel: "Palm Tree",
     portraitUrl: "https://static.wikia.nocookie.net/kpop/images/b/bf/Hearts2Hearts_Carmen_Lemon_Tang_concept_photo_1.png/revision/latest/scale-to-width-down/800?cb=20260609235548",
-    officialPortraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_carmen.jpg?v=20457012",
+    officialPortraitUrl: "https://static.wikia.nocookie.net/kpop/images/b/bf/Hearts2Hearts_Carmen_Lemon_Tang_concept_photo_1.png/revision/latest/scale-to-width-down/800?cb=20260609235548",
     backdropUrl: "https://static.wikia.nocookie.net/kpop/images/b/b3/Hearts2Hearts_Carmen%27s_birthday_Twitter_post_%28March_28%2C_2026%29.png/revision/latest/scale-to-width-down/1600?cb=20260327163012",
     backdropLabel: "2026 Sunny Birthday Editorial",
     eraBackdrops: [
@@ -155,6 +159,8 @@ export const MEMBERS: MemberProfile[] = [
     gradientClass: "from-sky-200 via-teal-100 to-amber-100",
     badgeClass: "bg-sky-100 text-sky-800 border-sky-200",
     bio: "Born in Denpasar, Bali, Carmen made K-pop history as the first Indonesian idol to debut under SM Entertainment, shining with bright ENFP energy and multi-instrumental talent.",
+    bioId: "Lahir di Denpasar, Bali, Carmen mencetak sejarah K-pop sebagai idol Indonesia pertama yang debut di bawah SM Entertainment, bersinar dengan energi ENFP ceria dan bakat multi-instrumen.",
+    nicknames: ["Bali Girl", "Lemen", "Happy Virus"],
     verifiedFacts: [
       "First Indonesian idol to debut under SM Entertainment.",
       "Born on March 28, 2006 in Denpasar, Bali, Indonesia.",
@@ -205,7 +211,7 @@ export const MEMBERS: MemberProfile[] = [
     emoji: "🎀",
     emojiLabel: "Ribbon",
     portraitUrl: "https://static.wikia.nocookie.net/kpop/images/0/00/Hearts2Hearts_Yuha_Focus_concept_photo_10.png/revision/latest/scale-to-width-down/800?cb=20251017155142",
-    officialPortraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_yuha.jpg?v=20457012",
+    officialPortraitUrl: "https://static.wikia.nocookie.net/kpop/images/0/00/Hearts2Hearts_Yuha_Focus_concept_photo_10.png/revision/latest/scale-to-width-down/800?cb=20251017155142",
     backdropUrl: "https://static.wikia.nocookie.net/kpop/images/2/28/Hearts2Hearts_Yuha_The_Chase_concept_photo_5.webp/revision/latest/scale-to-width-down/1600?cb=20250211151302",
     backdropLabel: "The Chase Solo Concept",
     eraBackdrops: [
@@ -228,6 +234,8 @@ export const MEMBERS: MemberProfile[] = [
     gradientClass: "from-violet-200 via-sky-100 to-indigo-100",
     badgeClass: "bg-violet-100 text-violet-800 border-violet-200",
     bio: "A powerhouse Main Vocalist and Lead Dancer from Wonju, Yuha blends crystal-clear vocal control with thoughtful INTJ artistry after drawing casting offers from seven major agencies.",
+    bioId: "Main Vocalist dan Lead Dancer bertenaga dari Wonju. Yuha memadukan kontrol vokal sejernih kristal dengan jiwa seni INTJ yang tenang setelah mendapat tawaran dari tujuh agensi besar.",
+    nicknames: ["First Love Girl", "Maria Yu"],
     verifiedFacts: [
       "Holds Main Vocalist, Lead Dancer, and Visual positions.",
       "Born on April 12, 2007 in Wonju, Gangwon-do, South Korea.",
@@ -277,7 +285,7 @@ export const MEMBERS: MemberProfile[] = [
     emoji: "🧁",
     emojiLabel: "Cupcake",
     portraitUrl: "https://static.wikia.nocookie.net/kpop/images/5/5c/Hearts2Hearts_Stella_Rude%21_concept_photo_1.png/revision/latest/scale-to-width-down/800?cb=20260216151028",
-    officialPortraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_stella.jpg?v=20457012",
+    officialPortraitUrl: "https://static.wikia.nocookie.net/kpop/images/5/5c/Hearts2Hearts_Stella_Rude%21_concept_photo_1.png/revision/latest/scale-to-width-down/800?cb=20260216151028",
     backdropUrl: "https://static.wikia.nocookie.net/kpop/images/2/24/Hearts2Hearts_Stella_Style_concept_photo_4.png/revision/latest/scale-to-width-down/1600?cb=20250617144032",
     backdropLabel: "STYLE Solo Concept",
     eraBackdrops: [
@@ -300,6 +308,8 @@ export const MEMBERS: MemberProfile[] = [
     gradientClass: "from-amber-200 via-yellow-100 to-pink-100",
     badgeClass: "bg-amber-100 text-amber-800 border-amber-200",
     bio: "Born in Ulsan and raised in Vancouver, Stella is a bilingual vocalist and band-instrument whiz who famously received casting offers from 32 out of 60 agencies at a single audition.",
+    bioId: "Lahir di Ulsan dan besar di Vancouver, Stella adalah vokalis dwibahasa sekaligus jago instrumen band yang terkenal menerima tawaran dari 32 dari 60 agensi dalam satu audisi.",
+    nicknames: ["Pink Princess", "Gorgeous Squid", "Tonyangi"],
     verifiedFacts: [
       "Born on June 18, 2007 in Ulsan, South Korea and raised in Vancouver, Canada.",
       "Fluent in both English and Korean.",
@@ -350,7 +360,7 @@ export const MEMBERS: MemberProfile[] = [
     emoji: "👾",
     emojiLabel: "Pixel Alien",
     portraitUrl: "https://static.wikia.nocookie.net/kpop/images/b/b5/Hearts2Hearts_Juun_The_Chase_concept_photo_1.webp/revision/latest/scale-to-width-down/800?cb=20250210153211",
-    officialPortraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_juun.jpg?v=20457012",
+    officialPortraitUrl: "https://static.wikia.nocookie.net/kpop/images/b/b5/Hearts2Hearts_Juun_The_Chase_concept_photo_1.webp/revision/latest/scale-to-width-down/800?cb=20250210153211",
     backdropUrl: "https://static.wikia.nocookie.net/kpop/images/f/f1/Hearts2Hearts_Juun_Focus_concept_photo_4.png/revision/latest/scale-to-width-down/1600?cb=20251015151729",
     backdropLabel: "FOCUS Solo Concept",
     eraBackdrops: [
@@ -373,6 +383,8 @@ export const MEMBERS: MemberProfile[] = [
     gradientClass: "from-emerald-200 via-cyan-100 to-violet-100",
     badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
     bio: "Scouted through Instagram DMs after her dance clips caught SM Entertainment's eye, Juun combines athletic stamina (10-minute planks!) with sharp, expressive choreography.",
+    bioId: "Direkrut lewat DM Instagram setelah video tariannya menarik perhatian SM Entertainment, Juun memadukan stamina atletis (plank 10 menit!) dengan koreografi tajam dan ekspresif.",
+    nicknames: ["Jamkuromi", "Jjun", "JJUUILIEN"],
     verifiedFacts: [
       "Born on December 3, 2008 in Ilsan, Goyang and grew up in Icheon, South Korea.",
       "Scouted directly by SM Entertainment via Instagram DMs after they watched her dance videos.",
@@ -422,7 +434,7 @@ export const MEMBERS: MemberProfile[] = [
     emoji: "🌻",
     emojiLabel: "Sunflower",
     portraitUrl: "https://static.wikia.nocookie.net/kpop/images/f/f2/Hearts2Hearts_A-na_2027_Season%27s_Greetings_concept_photo_1.png/revision/latest/scale-to-width-down/800?cb=20261010043215",
-    officialPortraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_ana.jpg?v=20457012",
+    officialPortraitUrl: "https://static.wikia.nocookie.net/kpop/images/f/f2/Hearts2Hearts_A-na_2027_Season%27s_Greetings_concept_photo_1.png/revision/latest/scale-to-width-down/800?cb=20261010043215",
     backdropUrl: "https://static.wikia.nocookie.net/kpop/images/2/20/Hearts2Hearts_A-na_Iconic_Heart_concept_photo_4.png/revision/latest/scale-to-width-down/1600?cb=20260805134506",
     backdropLabel: "ICONIC HEART Solo Concept",
     eraBackdrops: [
@@ -445,6 +457,8 @@ export const MEMBERS: MemberProfile[] = [
     gradientClass: "from-yellow-200 via-lime-100 to-sky-100",
     badgeClass: "bg-yellow-100 text-yellow-800 border-yellow-200",
     bio: "Named A-na for being 'the one with an A in everything,' the tallest member of Hearts2Hearts radiates golden sunflower warmth and famously sang the Korean national anthem at her SM audition.",
+    bioId: "Diberi nama A-na karena 'selalu mendapat nilai A di segalanya', member tertinggi Hearts2Hearts ini memancarkan kehangatan bunga matahari dan terkenal menyanyikan lagu kebangsaan Korea saat audisi SM.",
+    nicknames: ["Rohsoongie", "Roh-ori"],
     verifiedFacts: [
       "Born on December 20, 2008; grew up in Yongin, Gyeonggi-do, South Korea.",
       "Tallest member of Hearts2Hearts at around 171 cm (5'7\").",
@@ -494,7 +508,7 @@ export const MEMBERS: MemberProfile[] = [
     emoji: "🫛",
     emojiLabel: "Pea Pod",
     portraitUrl: "https://static.wikia.nocookie.net/kpop/images/e/e9/Hearts2Hearts_Ian_Iconic_Heart_concept_photo_11.png/revision/latest/scale-to-width-down/800?cb=20260810153900",
-    officialPortraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_ian.jpg?v=20457012",
+    officialPortraitUrl: "https://static.wikia.nocookie.net/kpop/images/e/e9/Hearts2Hearts_Ian_Iconic_Heart_concept_photo_11.png/revision/latest/scale-to-width-down/800?cb=20260810153900",
     backdropUrl: "https://static.wikia.nocookie.net/kpop/images/8/8e/Hearts2Hearts_Ian_Lemon_Tang_concept_photo_10.png/revision/latest/scale-to-width-down/1600?cb=20260617031029",
     backdropLabel: "Lemon Tang Solo Concept",
     eraBackdrops: [
@@ -517,6 +531,8 @@ export const MEMBERS: MemberProfile[] = [
     gradientClass: "from-blue-200 via-sky-100 to-pink-100",
     badgeClass: "bg-blue-100 text-blue-800 border-blue-200",
     bio: "Hearts2Hearts' sparkling Center born on Hangul Day, Ian is a former child model and ballet trainee who serves as the group's lively mood-maker with bold debut-showcase confidence.",
+    bioId: "Center Hearts2Hearts yang lahir pada Hari Hangul. Mantan model cilik dan trainee balet ini menjadi mood-maker ceria dengan rasa percaya diri tinggi sejak showcase debut.",
+    nicknames: ["Pea Pod", "Mood-Maker Ian"],
     verifiedFacts: [
       "Official Center, Vocalist, and Dancer of Hearts2Hearts.",
       "Born on October 9, 2009 (Hangul Day) in Seoul, South Korea.",
@@ -567,7 +583,7 @@ export const MEMBERS: MemberProfile[] = [
     emoji: "😊",
     emojiLabel: "Smiling Face",
     portraitUrl: "https://static.wikia.nocookie.net/kpop/images/a/ab/Hearts2Hearts_Ye-on_Style_concept_photo_1.png/revision/latest/scale-to-width-down/800?cb=20250615161634",
-    officialPortraitUrl: "https://hearts2heartsofficial.jp/assets/img/profile_yeon.jpg?v=20457012",
+    officialPortraitUrl: "https://static.wikia.nocookie.net/kpop/images/a/ab/Hearts2Hearts_Ye-on_Style_concept_photo_1.png/revision/latest/scale-to-width-down/800?cb=20250615161634",
     backdropUrl: "https://static.wikia.nocookie.net/kpop/images/d/df/Hearts2Hearts_Ye-on_Nicola_Magazine_Japan_June_2026_%281%29.png/revision/latest/scale-to-width-down/1600?cb=20260613180153",
     backdropLabel: "Nicola Magazine Japan Editorial",
     eraBackdrops: [
@@ -590,6 +606,8 @@ export const MEMBERS: MemberProfile[] = [
     gradientClass: "from-rose-200 via-pink-100 to-amber-100",
     badgeClass: "bg-rose-100 text-rose-800 border-rose-200",
     bio: "Making history as the first 2010-born idol to debut under SM Entertainment, maknae Lead Vocalist Ye-on brings musical-theater expressiveness, bright Jeju vlog energy, and quick MBTI intuition.",
+    bioId: "Mencetak sejarah sebagai idol kelahiran 2010 pertama yang debut di SM Entertainment, maknae sekaligus Lead Vocalist Ye-on membawa ekspresi teater musikal, energi vlog Jeju ceria, dan intuisi MBTI yang cepat.",
+    nicknames: ["Yesong-i", "Aeham", "Dumpling"],
     verifiedFacts: [
       "Lead Vocalist and Maknae (youngest member) of Hearts2Hearts.",
       "Born on April 19, 2010 in Yangsan, Gyeongsangnam-do, South Korea.",

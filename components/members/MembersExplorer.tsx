@@ -6,10 +6,11 @@ import Image from "next/image";
 import { Heart, Maximize2, MessageCircleHeart, Sparkles, X } from "lucide-react";
 import { MEMBERS, type MemberProfile } from "@/lib/data/members";
 import { MemberPortraitArtwork } from "@/components/members/MemberPortraitArtwork";
+import { S2UIdCardGenerator } from "@/components/members/S2UIdCardGenerator";
 import { useAppState } from "@/components/providers/AppStateProvider";
 
 export function MembersExplorer() {
-  const { favoriteMembers, toggleFavoriteMember, t } = useAppState();
+  const { favoriteMembers, toggleFavoriteMember, resolvedLanguage, t } = useAppState();
   const [filter, setFilter] = useState<"All" | "Vocalists" | "Dancers" | "Favorites">("All");
   const [popupMember, setPopupMember] = useState<MemberProfile | null>(null);
   const [popupMode, setPopupMode] = useState<"portrait" | "backdrop">("portrait");
@@ -148,7 +149,7 @@ export function MembersExplorer() {
                       ))}
                     </div>
                     <p className="mt-2.5 line-clamp-3 text-xs leading-relaxed text-slate-600">
-                      {member.bio}
+                      {resolvedLanguage === "id" ? member.bioId : member.bio}
                     </p>
                   </div>
                 </div>
@@ -174,6 +175,9 @@ export function MembersExplorer() {
           })}
         </div>
       )}
+
+      {/* S2U Digital ID Card Generator */}
+      <S2UIdCardGenerator />
 
       {/* Quick Full-Photo Popup Modal */}
       {popupMember && (

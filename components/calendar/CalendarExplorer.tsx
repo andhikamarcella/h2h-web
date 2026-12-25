@@ -8,9 +8,12 @@ import {
   Clock,
   ExternalLink,
   MapPin,
+  Music2,
   Sparkles,
+  X,
 } from "lucide-react";
-import { SCHEDULE_EVENTS, type EventType } from "@/lib/data/schedule";
+import { SCHEDULE_EVENTS, type EventType, type ScheduleEvent } from "@/lib/data/schedule";
+import { useAppState } from "@/components/providers/AppStateProvider";
 
 const EVENT_TYPES: ("All" | EventType)[] = [
   "All",
@@ -28,11 +31,14 @@ const TYPE_BADGE: Record<EventType, string> = {
 };
 
 export function CalendarExplorer() {
+  const { resolvedLanguage } = useAppState();
+  const isId = resolvedLanguage === "id";
   const [currentMonth, setCurrentMonth] = useState(() => new Date(2026, 11, 1)); // Dec 2026 (Juun & A-na birthdays!)
   const [typeFilter, setTypeFilter] = useState<"All" | EventType>("All");
   const [useKst, setUseKst] = useState(false);
   const [nowMs, setNowMs] = useState<number | null>(null);
   const [localTz, setLocalTz] = useState<string>("Local");
+  const [selectedTour, setSelectedTour] = useState<ScheduleEvent | null>(null);
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -271,7 +277,9 @@ export function CalendarExplorer() {
                   </span>
                 </div>
                 <h4 className="font-display mt-2 text-base font-bold text-[#162442]">{ev.title}</h4>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">{ev.description}</p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  {isId && ev.descriptionId ? ev.descriptionId : ev.description}
+                </p>
                 {ev.location && (
                   <p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-slate-500">
                     <MapPin className="h-3 w-3 text-pink-500" /> {ev.location}
@@ -279,18 +287,94 @@ export function CalendarExplorer() {
                 )}
               </div>
 
-              <a
-                href={ev.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-sky-600 hover:underline"
-              >
-                {ev.sourceLabel} <ExternalLink className="h-3 w-3" />
-              </a>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <a
+                  href={ev.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-600 hover:underline"
+                >
+                  {ev.sourceLabel} <ExternalLink className="h-3 w-3" />
+                </a>
+                {ev.tourDetail && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTour(ev)}
+                    className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-3 py-1 text-[11px] font-bold text-sky-800 transition hover:bg-sky-200 cursor-pointer"
+                  >
+                    <Music2 className="h-3 w-3" />
+                    {isId ? "Setlist & Momen" : "Setlist & Notes"}
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </div>
       </div>
+
+      {/* Tour Stop Setlist & Iconic Moment Modal */}
+      {selectedTour?.tourDetail && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={selectedTour.title}
+          onClick={() => setSelectedTour(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-md"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="glass-card relative w-full max-w-lg rounded-[2rem] border-2 border-white bg-white/95 p-6 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="rounded-full bg-sky-100 px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-sky-800">
+                  {selectedTour.date} · {selectedTour.tourDetail.city}
+                </span>
+                <h3 className="font-display mt-2 text-xl font-bold text-[#162442]">
+                  {selectedTour.title}
+                </h3>
+                <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-slate-600">
+                  <MapPin className="h-3.5 w-3.5 text-pink-500" />
+                  {selectedTour.tourDetail.venue}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedTour(null)}
+                aria-label="Close tour details"
+                className="glass-pill flex h-8 w-8 shrink-0 items-center justify-center rounded-full cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 rounded-2xl border border-pink-100 bg-pink-50/80 p-3.5">
+              <p className="text-[10px] font-extrabold text-pink-700 uppercase">
+                {isId ? "Catatan Momen Ikonik" : "Iconic Moment Note"}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-800">
+                {isId ? selectedTour.tourDetail.iconicNote.id : selectedTour.tourDetail.iconicNote.en}
+              </p>
+            </div>
+
+            <div className="mt-4">
+              <p className="text-[10px] font-extrabold text-sky-700 uppercase">
+                {isId ? "Sorotan Setlist" : "Featured Setlist"}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {selectedTour.tourDetail.setlist.map((song, idx) => (
+                  <span
+                    key={song}
+                    className="rounded-full border border-sky-100 bg-sky-50 px-3 py-1 text-xs font-semibold text-[#162442]"
+                  >
+                    {idx + 1}. {song}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

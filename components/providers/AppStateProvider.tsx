@@ -10,6 +10,8 @@ import {
   type UIStrings,
 } from "@/lib/data/i18n";
 
+export type CollectionStatus = "owned" | "wishlist";
+
 interface AppStateContextValue {
   language: SupportedLang;
   resolvedLanguage: ResolvedLang;
@@ -21,6 +23,8 @@ interface AppStateContextValue {
   toggleSavedAlbum: (slug: string) => void;
   favoriteGallery: string[];
   toggleFavoriteGallery: (id: string) => void;
+  collectionStatus: Record<string, CollectionStatus>;
+  setCollectionStatus: (key: string, status: CollectionStatus | null) => void;
   hydrated: boolean;
 }
 
@@ -35,6 +39,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [favoriteMembers, setFavoriteMembers] = useState<string[]>([]);
   const [savedAlbums, setSavedAlbums] = useState<string[]>([]);
   const [favoriteGallery, setFavoriteGallery] = useState<string[]>([]);
+  const [collectionStatus, setCollectionStatusState] = useState<Record<string, CollectionStatus>>({});
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -50,11 +55,15 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
             favoriteMembers: string[];
             savedAlbums: string[];
             favoriteGallery: string[];
+            collectionStatus: Record<string, CollectionStatus>;
           }>;
           if (parsed.language) setLanguageState(parsed.language);
           if (Array.isArray(parsed.favoriteMembers)) setFavoriteMembers(parsed.favoriteMembers);
           if (Array.isArray(parsed.savedAlbums)) setSavedAlbums(parsed.savedAlbums);
           if (Array.isArray(parsed.favoriteGallery)) setFavoriteGallery(parsed.favoriteGallery);
+          if (parsed.collectionStatus && typeof parsed.collectionStatus === "object") {
+            setCollectionStatusState(parsed.collectionStatus);
+          }
         }
       } catch {
         // Ignore malformed storage
@@ -83,12 +92,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     try {
       window.localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ language, favoriteMembers, savedAlbums, favoriteGallery })
+        JSON.stringify({ language, favoriteMembers, savedAlbums, favoriteGallery, collectionStatus })
       );
     } catch {
       // Ignore storage quota errors
     }
-  }, [language, favoriteMembers, savedAlbums, favoriteGallery, hydrated]);
+  }, [language, favoriteMembers, savedAlbums, favoriteGallery, collectionStatus, hydrated]);
 
   const resolvedLanguage = useMemo(
     () => resolveLanguageCode(language, browserLocale),
@@ -108,6 +117,18 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const setCollectionStatus = (key: string, status: CollectionStatus | null) => {
+    setCollectionStatusState((prev) => {
+      const next = { ...prev };
+      if (!status || next[key] === status) {
+        delete next[key];
+      } else {
+        next[key] = status;
+      }
+      return next;
+    });
+  };
+
   return (
     <AppStateContext.Provider
       value={{
@@ -121,6 +142,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         toggleSavedAlbum: (slug) => toggleItem(setSavedAlbums, slug),
         favoriteGallery,
         toggleFavoriteGallery: (id) => toggleItem(setFavoriteGallery, id),
+        collectionStatus,
+        setCollectionStatus,
         hydrated,
       }}
     >

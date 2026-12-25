@@ -24,6 +24,7 @@ import { MemberPortraitArtwork } from "@/components/members/MemberPortraitArtwor
 import { FramedMediaPlayer } from "@/components/media/FramedMediaPlayer";
 import { H2HLogo } from "@/components/brand/H2HLogo";
 import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
+import { S2UStarterGuide } from "@/components/home/S2UStarterGuide";
 import { useAppState } from "@/components/providers/AppStateProvider";
 
 export function HomeClient() {
@@ -118,7 +119,7 @@ export function HomeClient() {
                 className="group relative mt-3.5 block aspect-[4/3] overflow-hidden rounded-2xl border-2 border-white bg-white shadow-md sm:aspect-[16/11]"
               >
                 <Image
-                  src="https://hearts2heartsofficial.jp/assets/img/mv.jpg?v=20457012"
+                  src="https://i.ytimg.com/vi/chl0R8C4NJ8/maxresdefault.jpg"
                   alt="Hearts2Hearts official 8-member visual"
                   fill
                   unoptimized
@@ -389,6 +390,11 @@ export function HomeClient() {
             </div>
           </div>
         </section>
+      </RevealOnScroll>
+
+      {/* S2U STARTER GUIDE & MEMBER CHEMI */}
+      <RevealOnScroll delayMs={110}>
+        <S2UStarterGuide />
       </RevealOnScroll>
     </div>
   );

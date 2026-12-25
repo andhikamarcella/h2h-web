@@ -11,6 +11,98 @@ export interface MerchProduct {
   previewImage?: string;
 }
 
+export interface BrandCollab {
+  id: string;
+  brand: string;
+  category: string;
+  year: string;
+  description: { id: string; en: string };
+  accentGradient: string;
+  bh2ndVideoId?: string;
+}
+
+export const BRAND_COLLABS: BrandCollab[] = [
+  {
+    id: "mega-mgc-coffee",
+    brand: "Mega MGC Coffee",
+    category: "F&B Campaign",
+    year: "2025",
+    description: {
+      id: "Kampanye musiman penuh warna bersama jaringan kopi populer Korea Selatan, lengkap dengan BH2ND pemotretan.",
+      en: "Bright seasonal campaign with South Korea's popular coffee chain, accompanied by an official BH2ND photoshoot.",
+    },
+    accentGradient: "from-yellow-200 via-amber-100 to-white",
+    bh2ndVideoId: "fSC4oEjOFn4",
+  },
+  {
+    id: "musinsa",
+    brand: "MUSINSA",
+    category: "Fashion & Pop-up",
+    year: "2025–2026",
+    description: {
+      id: "Kolaborasi fashion & pop-up resmi MUSINSA termasuk edisi spesial era 'Lemon Tang'.",
+      en: "Official fashion lookbook & pop-up collaboration including the 'Lemon Tang' era showcase.",
+    },
+    accentGradient: "from-slate-200 via-sky-100 to-white",
+    bh2ndVideoId: "X8MNYapJmro",
+  },
+  {
+    id: "converse-korea",
+    brand: "Converse Korea",
+    category: "Footwear & Lifestyle",
+    year: "2025–2026",
+    description: {
+      id: "Pemotretan bergaya street-youth bersama Converse Korea yang menonjolkan energi delapan member.",
+      en: "Street-youth footwear campaign with Converse Korea spotlighting the group's fresh style.",
+    },
+    accentGradient: "from-indigo-100 via-sky-100 to-white",
+  },
+  {
+    id: "scarlett",
+    brand: "Scarlett",
+    category: "Beauty (Indonesia)",
+    year: "2025–2026",
+    description: {
+      id: "Kolaborasi kecantikan bersama brand asal Indonesia Scarlett yang disambut antusias oleh S2U.",
+      en: "Beauty campaign collaboration with leading Indonesian brand Scarlett, beloved by S2U.",
+    },
+    accentGradient: "from-pink-200 via-rose-100 to-white",
+  },
+  {
+    id: "barenbliss",
+    brand: "Barenbliss",
+    category: "K-Beauty",
+    year: "2025–2026",
+    description: {
+      id: "Kampanye lip & makeup bernuansa ceria dan ringan selaras dengan estetika pastel H2H.",
+      en: "Playful lip and beauty campaign matching Hearts2Hearts' radiant pastel aesthetic.",
+    },
+    accentGradient: "from-rose-200 via-amber-50 to-white",
+  },
+  {
+    id: "2an-korea",
+    brand: "2aN Korea",
+    category: "K-Beauty",
+    year: "2025–2026",
+    description: {
+      id: "Kolaborasi kosmetik modern bersama 2aN Korea yang menonjolkan nuansa segar para member.",
+      en: "Modern cosmetics lookbook collaboration with Korean beauty brand 2aN.",
+    },
+    accentGradient: "from-violet-100 via-pink-100 to-white",
+  },
+  {
+    id: "heartsping",
+    brand: "Heartsping (Catch! Teenieping)",
+    category: "Character Collab & OST",
+    year: "2026",
+    description: {
+      id: "Kolaborasi karakter menggemaskan sekaligus OST 'Candy Box Lover' (Oktober 2026).",
+      en: "Adorable character collaboration paired with the OST single 'Candy Box Lover' (Oct 2026).",
+    },
+    accentGradient: "from-pink-200 via-yellow-100 to-sky-100",
+  },
+];
+
 export const OFFICIAL_SHOPS = [
   {
     name: "SMTOWN Global Shop",
@@ -50,7 +142,7 @@ export const MERCH_ITEMS: MerchProduct[] = [
     shopUrl: "https://global.shop.smtown.com/collections/hearts2hearts",
     accentGradient: "from-yellow-200 via-lime-100 to-sky-100",
     badgeText: "2nd Mini Album",
-    previewImage: "https://hearts2heartsofficial.jp/assets/img/lemon-tang-photobook-single.jpg?v=20457012",
+    previewImage: "https://i.ytimg.com/vi/1VqxWNwgf5Q/maxresdefault.jpg",
   },
   {
     id: "lemon-tang-summer-kit",
@@ -63,7 +155,7 @@ export const MERCH_ITEMS: MerchProduct[] = [
     shopUrl: "https://global.shop.smtown.com/collections/hearts2hearts",
     accentGradient: "from-amber-200 via-yellow-100 to-pink-100",
     badgeText: "Summer Edition",
-    previewImage: "https://hearts2heartsofficial.jp/assets/img/lemon-tang-keyring.jpg?v=20457012",
+    previewImage: "https://i.ytimg.com/vi/SJFnAQf8-D4/maxresdefault.jpg",
   },
   {
     id: "iconic-heart-jp",
@@ -76,7 +168,7 @@ export const MERCH_ITEMS: MerchProduct[] = [
     shopUrl: "https://shop-smtown.jp/category/hearts2hearts",
     accentGradient: "from-pink-200 via-sky-100 to-lavender-100",
     badgeText: "Japan Debut",
-    previewImage: "https://hearts2heartsofficial.jp/assets/img/iconic-heart-regular.jpg?v=20457012",
+    previewImage: "https://i.ytimg.com/vi/chl0R8C4NJ8/maxresdefault.jpg",
   },
   {
     id: "focus-mini-album",

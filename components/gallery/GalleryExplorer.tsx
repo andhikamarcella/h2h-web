@@ -3,12 +3,14 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import {
+  Check,
   ExternalLink,
   Heart,
   ImageIcon,
   Maximize2,
   RotateCw,
   Sparkles,
+  Star,
   X,
   ZoomIn,
   ZoomOut,
@@ -19,7 +21,11 @@ import { MemberPortraitArtwork } from "@/components/members/MemberPortraitArtwor
 import { useAppState } from "@/components/providers/AppStateProvider";
 
 export function GalleryExplorer() {
-  const { favoriteGallery, toggleFavoriteGallery } = useAppState();
+  const { favoriteGallery, toggleFavoriteGallery, collectionStatus, setCollectionStatus, resolvedLanguage } =
+    useAppState();
+  const isId = resolvedLanguage === "id";
+  const ownedPhotocards = MEMBERS.filter((m) => collectionStatus[`pc:${m.id}`] === "owned").length;
+  const wishlistPhotocards = MEMBERS.filter((m) => collectionStatus[`pc:${m.id}`] === "wishlist").length;
   const [eraFilter, setEraFilter] = useState<string>("All");
   const [memberFilter, setMemberFilter] = useState<string>("All");
   const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
@@ -194,67 +200,105 @@ export function GalleryExplorer() {
               Holographic Digital Photocard Collection
             </h2>
             <p className="text-xs text-slate-600">
-              Tap any digital scrapbook photocard to flip it and reveal member trivia &amp; signature
-              stamps!
+              {isId
+                ? "Ketuk kartu untuk balik & tandai koleksi fisik Punya / Wishlist (tersimpan di perangkat)."
+                : "Tap any card to flip it and track your Owned / Wishlist photocard collection."}
             </p>
+          </div>
+          <div className="flex items-center gap-2 text-xs font-bold">
+            <span className="rounded-full bg-emerald-100 px-3 py-1 text-emerald-800">
+              ✓ {isId ? "Punya" : "Owned"}: {ownedPhotocards}/{MEMBERS.length}
+            </span>
+            <span className="rounded-full bg-amber-100 px-3 py-1 text-amber-900">
+              ★ Wishlist: {wishlistPhotocards}
+            </span>
           </div>
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {filteredMembers.map((member) => {
             const isFlipped = !!flippedCards[member.id];
+            const pcKey = `pc:${member.id}`;
+            const pcStatus = collectionStatus[pcKey];
             return (
-              <div
-                key={member.id}
-                onClick={() => toggleFlip(member.id)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    toggleFlip(member.id);
-                  }
-                }}
-                aria-label={`Flip ${member.name} collectible photocard`}
-                className="cursor-pointer transition-transform duration-300 hover:-translate-y-1.5"
-              >
-                {!isFlipped ? (
-                  <div className="relative">
-                    <MemberPortraitArtwork member={member} />
-                    <span className="glass-pill absolute bottom-12 right-4 z-20 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold text-[#162442]">
-                      <RotateCw className="h-3 w-3 text-sky-500" /> Flip Card
-                    </span>
-                  </div>
-                ) : (
-                  <div
-                    className={`aspect-[3/4] flex flex-col justify-between rounded-[1.75rem] border-2 border-white bg-gradient-to-br ${member.gradientClass} p-5 shadow-lg`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-xs font-bold text-[#162442]">
-                        S2U COLLECTIBLE #{member.birthMonthDay}
+              <div key={member.id} className="space-y-2">
+                <div
+                  onClick={() => toggleFlip(member.id)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      toggleFlip(member.id);
+                    }
+                  }}
+                  aria-label={`Flip ${member.name} collectible photocard`}
+                  className="cursor-pointer transition-transform duration-300 hover:-translate-y-1.5"
+                >
+                  {!isFlipped ? (
+                    <div className="relative">
+                      <MemberPortraitArtwork member={member} />
+                      <span className="glass-pill absolute bottom-12 right-4 z-20 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold text-[#162442]">
+                        <RotateCw className="h-3 w-3 text-sky-500" /> Flip Card
                       </span>
-                      <RotateCw className="h-4 w-4 text-sky-700" />
                     </div>
+                  ) : (
+                    <div
+                      className={`aspect-[3/4] flex flex-col justify-between rounded-[1.75rem] border-2 border-white bg-gradient-to-br ${member.gradientClass} p-5 shadow-lg`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-xs font-bold text-[#162442]">
+                          S2U COLLECTIBLE #{member.birthMonthDay}
+                        </span>
+                        <RotateCw className="h-4 w-4 text-sky-700" />
+                      </div>
 
-                    <div className="space-y-3 rounded-2xl border border-white bg-white/85 p-4 backdrop-blur-sm">
-                      <p className="font-display text-lg font-bold text-[#162442]">
-                        {member.emoji} {member.name} ({member.koreanName})
-                      </p>
-                      <p className="text-xs font-semibold text-sky-700">
-                        {member.positions.join(" · ")}
-                      </p>
-                      <ul className="space-y-1.5 text-xs text-slate-700">
-                        {member.trivia.map((t) => (
-                          <li key={t}>• {t}</li>
-                        ))}
-                      </ul>
-                    </div>
+                      <div className="space-y-3 rounded-2xl border border-white bg-white/85 p-4 backdrop-blur-sm">
+                        <p className="font-display text-lg font-bold text-[#162442]">
+                          {member.emoji} {member.name} ({member.koreanName})
+                        </p>
+                        <p className="text-xs font-semibold text-sky-700">
+                          {member.positions.join(" · ")}
+                        </p>
+                        <ul className="space-y-1.5 text-xs text-slate-700">
+                          {member.trivia.map((t) => (
+                            <li key={t}>• {t}</li>
+                          ))}
+                        </ul>
+                      </div>
 
-                    <div className="text-center font-mono text-[10px] font-bold tracking-widest text-slate-600 uppercase">
-                      H2H UNIVERSE DIGITAL SCRAPBOOK
+                      <div className="text-center font-mono text-[10px] font-bold tracking-widest text-slate-600 uppercase">
+                        H2H UNIVERSE DIGITAL SCRAPBOOK
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
+
+                {/* Owned / Wishlist Photocard Tracker */}
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setCollectionStatus(pcKey, "owned")}
+                    className={`inline-flex items-center justify-center gap-1 rounded-full py-1 text-[11px] font-bold transition cursor-pointer ${
+                      pcStatus === "owned"
+                        ? "bg-emerald-500 text-white shadow-xs"
+                        : "border border-white bg-white/80 text-emerald-800 hover:bg-emerald-50"
+                    }`}
+                  >
+                    <Check className="h-3 w-3" /> {isId ? "Punya" : "Owned"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCollectionStatus(pcKey, "wishlist")}
+                    className={`inline-flex items-center justify-center gap-1 rounded-full py-1 text-[11px] font-bold transition cursor-pointer ${
+                      pcStatus === "wishlist"
+                        ? "bg-amber-400 text-[#162442] shadow-xs"
+                        : "border border-white bg-white/80 text-amber-900 hover:bg-amber-50"
+                    }`}
+                  >
+                    <Star className="h-3 w-3" /> Wishlist
+                  </button>
+                </div>
               </div>
             );
           })}
