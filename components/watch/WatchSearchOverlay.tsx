@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Play, Search, X, ArrowUpRight, Plus, Check } from "lucide-react";
+import { VIBE_CHIPS, searchWatchSmart } from "@/lib/watch/search-index";
 import { useWatch } from "./WatchContext";
-import { searchWatchCatalog } from "./watch-helpers";
 
 export function WatchSearchOverlay() {
   const {
@@ -18,6 +18,7 @@ export function WatchSearchOverlay() {
     toggleMyList,
   } = useWatch();
   const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const router = useRouter();
 
@@ -40,8 +41,8 @@ export function WatchSearchOverlay() {
   }, [searchOpen, setSearchOpen]);
 
   const { matchedSeries, matchedEpisodes } = useMemo(
-    () => searchWatchCatalog(query, series, episodes),
-    [query, series, episodes],
+    () => searchWatchSmart(deferredQuery, series, episodes),
+    [deferredQuery, series, episodes],
   );
 
   if (!searchOpen) return null;
@@ -122,6 +123,25 @@ export function WatchSearchOverlay() {
                       </div>
                       <ArrowUpRight className="h-4 w-4 shrink-0 text-neutral-500 transition group-hover:text-white" />
                     </Link>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold tracking-[0.2em] text-neutral-400 uppercase">
+                  Browse by Vibe
+                </p>
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {VIBE_CHIPS.map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => setQuery(chip.query)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-[#1f1f1f] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:border-white hover:bg-[#e50914]"
+                    >
+                      <span>{chip.emoji}</span>
+                      {chip.label}
+                    </button>
                   ))}
                 </div>
               </div>

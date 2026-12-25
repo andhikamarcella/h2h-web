@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Clock, Flame, History, Play, Shuffle, Subtitles, Users } from "lucide-react";
+import { Clock, EyeOff, Flame, History, Play, Share2, Shuffle, Subtitles, Users } from "lucide-react";
 import {
   FEATURED_SPOTLIGHT_VIDEO_IDS,
   type WatchEpisode,
@@ -13,6 +13,7 @@ import { WATCH_CAST_MEMBERS } from "@/lib/watch/cast";
 import { FeaturedHero } from "./FeaturedHero";
 import { ContentRail, type RailItem } from "./ContentRail";
 import { CuratedShelvesSection } from "./CuratedShelvesSection";
+import { AiMoodPicker } from "./AiMoodPicker";
 import { SeriesRankRail } from "./SeriesRankRail";
 import { ShortsRail } from "./ShortsRail";
 import { CastRail } from "./CastRail";
@@ -145,6 +146,7 @@ export function WatchHomeClient() {
   const [eraFilter, setEraFilter] = useState<string>("All");
   const [shortOnly, setShortOnly] = useState(false);
   const [subIdOnly, setSubIdOnly] = useState(false);
+  const [unwatchedOnly, setUnwatchedOnly] = useState(false);
   const [timelineMode, setTimelineMode] = useState(false);
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [showMemberBar, setShowMemberBar] = useState(false);
@@ -378,7 +380,9 @@ export function WatchHomeClient() {
   }, [hydrated, myList, getEpisode, getSeries, getProgressForVideo, filterEpisodes]);
 
   const handleSurpriseMe = () => {
+    const watchedSet = new Set(watchHistory.map((h) => h.videoId));
     const pool = episodes.filter((ep) => {
+      if (unwatchedOnly && watchedSet.has(ep.videoId)) return false;
       if (shortOnly && ep.durationSeconds > 15 * 60) return false;
       if (!matchesEra(ep, eraFilter)) return false;
       if (subIdOnly && !hasIndonesianCue(ep)) return false;
@@ -498,6 +502,26 @@ export function WatchHomeClient() {
               )}
               <button
                 type="button"
+                onClick={() => setUnwatchedOnly((v) => !v)}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                  unwatchedOnly
+                    ? "border-emerald-400 bg-emerald-500 text-black"
+                    : "border-white/25 bg-black/55 text-neutral-200 hover:border-white/60"
+                }`}
+                title="Smart Gacha: skip watched videos"
+              >
+                <EyeOff className="h-3 w-3" />
+                Unwatched
+              </button>
+              <Link
+                href="/watch/mix"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/25 bg-black/55 px-3 py-1.5 text-[11px] font-semibold text-neutral-200 transition hover:border-white hover:text-white"
+              >
+                <Share2 className="h-3 w-3" />
+                Mix
+              </Link>
+              <button
+                type="button"
                 onClick={handleSurpriseMe}
                 className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#e50914]"
               >
@@ -539,6 +563,9 @@ export function WatchHomeClient() {
             </div>
           )}
         </div>
+
+        {/* AI Mood Picker ("Teman Nonton") with Gemini + instant local fallback */}
+        <AiMoodPicker />
 
         {/* Curated Mood Playlists (Binge Mode) */}
         <section className="mx-auto max-w-[1600px] px-4 sm:px-8 lg:px-14">

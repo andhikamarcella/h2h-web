@@ -10,6 +10,7 @@ import type {
 } from "@/lib/watch/catalog";
 import { compressProfilePhotoFile } from "@/lib/watch/profile-storage";
 import { NetflixGridSkeleton } from "./NetflixSkeletons";
+import { HeartflixWrapped } from "./HeartflixWrapped";
 import { useWatch } from "./WatchContext";
 import {
   formatLastWatchedRelative,
@@ -330,7 +331,12 @@ export function MyListClient() {
 
       {!hydrated ? (
         <NetflixGridSkeleton embedded cards={8} />
-      ) : nothingTracked ? (
+      ) : (
+        <>
+          <div className="mt-6">
+            <HeartflixWrapped />
+          </div>
+          {nothingTracked ? (
         <div className="py-20 text-center">
           <p className="text-lg font-semibold text-white">
             Nothing saved yet.
@@ -728,6 +734,8 @@ export function MyListClient() {
               </section>
             )}
         </div>
+          )}
+        </>
       )}
     </div>
   );
