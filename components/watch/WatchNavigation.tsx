@@ -93,6 +93,7 @@ export function WatchNavigation() {
     if (pathname === "/watch/indonesia") return "Indonesia";
     if (pathname === "/watch/series") return isId ? "Serial" : "Series";
     if (pathname.startsWith("/watch/series/")) return isId ? "Episode" : "Episodes";
+    if (pathname.startsWith("/watch/collection/")) return isId ? "Koleksi" : "Collection";
     if (pathname === "/watch/episodes") return isId ? "Terbaru" : "New & Hot";
     if (pathname === "/watch/my-list") return isId ? "Daftar Saya" : "My List";
     if (pathname === "/watch/mix") return isId ? "Playlist Mix" : "Mix Playlist";

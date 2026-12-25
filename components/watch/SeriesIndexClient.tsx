@@ -6,6 +6,11 @@ import { Play, Plus, Check, ArrowRight, CheckCircle2 } from "lucide-react";
 import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
 import { SERIES_VIBES } from "@/lib/watch/series-vibes";
 import { SERIES_POSTER_MAP } from "@/lib/watch/heartsflix-assets";
+import {
+  CARRD_EXTRA_SERIES,
+  CARRD_GROUP_LABELS,
+  type CarrdCollectionGroup,
+} from "@/lib/watch/carrd-collections";
 import { useAppState } from "@/components/providers/AppStateProvider";
 import { useWatch } from "./WatchContext";
 
@@ -32,6 +37,12 @@ export function SeriesIndexClient() {
   } = useWatch();
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [progressFilter, setProgressFilter] = useState<ProgressFilter>("all");
+  const [archiveGroup, setArchiveGroup] = useState<"all" | CarrdCollectionGroup>("all");
+
+  const filteredArchive =
+    archiveGroup === "all"
+      ? CARRD_EXTRA_SERIES
+      : CARRD_EXTRA_SERIES.filter((c) => c.group === archiveGroup);
 
   const getCompletion = (s: (typeof series)[number]) => {
     const total = s.episodes.length;
@@ -277,6 +288,90 @@ export function SeriesIndexClient() {
           })}
         </div>
       )}
+
+      {/* Complete Expanded Archive: Originals, Variety, Performances, Music Shows & Misc (39 Collections) */}
+      <section className="mt-14 border-t border-white/10 pt-10">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              {isId ? "Koleksi Lengkap Lainnya" : "More Collections & Archive"}
+            </h2>
+            <p className="mt-1 text-xs text-neutral-400 sm:text-sm">
+              {isId
+                ? `${CARRD_EXTRA_SERIES.length} serial tambahan — Originals, Variety Show, Performances, Music Show & Miscellaneous.`
+                : `${CARRD_EXTRA_SERIES.length} additional collections — Originals, Variety Shows, Performances, Music Shows & Miscellaneous.`}
+            </p>
+          </div>
+
+          <div className="flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] sm:flex-wrap [&::-webkit-scrollbar]:hidden">
+            {(
+              [
+                { id: "all", labelId: "Semua", labelEn: "All" },
+                { id: "originals", labelId: "Originals", labelEn: "Originals" },
+                { id: "variety", labelId: "Variety Show", labelEn: "Variety" },
+                { id: "performances", labelId: "Performances", labelEn: "Performances" },
+                { id: "music-shows", labelId: "Music Show", labelEn: "Music Shows" },
+                { id: "misc", labelId: "Miscellaneous", labelEn: "Miscellaneous" },
+              ] as const
+            ).map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => setArchiveGroup(g.id)}
+                className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
+                  archiveGroup === g.id
+                    ? "bg-white text-black"
+                    : "border border-white/15 bg-[#222] text-neutral-300 hover:border-white/40 hover:text-white"
+                }`}
+              >
+                {isId ? g.labelId : g.labelEn}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {filteredArchive.map((col) => {
+            const gLabel = CARRD_GROUP_LABELS[col.group];
+            return (
+              <Link
+                key={col.slug}
+                href={`/watch/collection/${col.slug}`}
+                className="group flex flex-col overflow-hidden rounded-lg border border-white/10 bg-[#1a1a1a] transition hover:-translate-y-0.5 hover:border-white/35"
+              >
+                <div className="relative aspect-video w-full overflow-hidden bg-black">
+                  <img
+                    src={col.poster}
+                    alt={col.title}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.04]"
+                  />
+                  <span className="absolute top-2 left-2 rounded bg-black/75 px-2 py-0.5 text-[10px] font-semibold text-neutral-100">
+                    {isId ? gLabel.id : gLabel.en}
+                  </span>
+                  <span className="absolute right-2 bottom-2 rounded bg-[#e50914] px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                    {col.episodes.length} EP
+                  </span>
+                </div>
+                <div className="flex flex-1 flex-col justify-between p-3.5">
+                  <div>
+                    <h3 className="line-clamp-1 text-sm font-bold text-white group-hover:text-amber-300">
+                      {col.title}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-neutral-400">
+                      {col.description}
+                    </p>
+                  </div>
+                  <p className="mt-2.5 text-[11px] font-medium text-neutral-300">
+                    {col.year} · {col.language}
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }
