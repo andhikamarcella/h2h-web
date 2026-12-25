@@ -98,7 +98,7 @@ export function SiteHeader() {
               <span>{favoriteMembers.length}</span>
             </Link>
 
-            <label className="glass-pill inline-flex max-w-[96px] shrink-0 items-center gap-1 rounded-full px-2 py-1.5 text-xs font-semibold text-[#162442] sm:max-w-[120px] sm:px-2.5">
+            <label className="glass-pill inline-flex max-w-[106px] shrink-0 items-center gap-1 rounded-full px-2 py-1.5 text-xs font-semibold text-[#162442] sm:max-w-[126px] sm:px-2.5">
               <Globe className="h-3.5 w-3.5 shrink-0 text-sky-500" />
               <span className="sr-only">Language</span>
               <select

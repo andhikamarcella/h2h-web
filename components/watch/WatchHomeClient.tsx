@@ -412,8 +412,8 @@ export function WatchHomeClient() {
       <div className="hf-tv-rails-wrap relative z-20 mt-3 space-y-4 pb-10 md:-mt-16 md:space-y-5 lg:-mt-20">
         {/* Quick Filter Bar: Era, Duration, Sub ID, Members (duo/unit), Timeline, Surprise Me! */}
         <div className="mx-auto max-w-[1600px] space-y-2.5 px-4 sm:px-8 lg:px-14">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {HEARTFLIX_ERA_FILTERS.map((era) => {
                 const active = eraFilter === era;
                 return (

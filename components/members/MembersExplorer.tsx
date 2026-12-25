@@ -86,16 +86,17 @@ export function MembersExplorer() {
                 style={{ animationDelay: `${idx * 55}ms` }}
                 className="glass-card animate-fade-up group relative flex flex-col justify-between overflow-hidden rounded-[2rem] p-4 transition duration-300 hover:-translate-y-1.5 active:scale-[0.99]"
               >
-                {/* Unique member subtle ambient concept backdrop */}
+                {/* Unique member subtle ambient concept backdrop (reuses already-cached portraitUrl to save ~1MB on mobile) */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-x-0 top-0 h-32 opacity-20 transition-opacity duration-500 group-hover:opacity-35"
                 >
                   <Image
-                    src={member.backdropUrl}
+                    src={member.portraitUrl}
                     alt=""
                     fill
                     unoptimized
+                    loading="lazy"
                     referrerPolicy="no-referrer"
                     sizes="(max-width: 768px) 90vw, 25vw"
                     className="object-cover object-top"
@@ -127,7 +128,7 @@ export function MembersExplorer() {
                       type="button"
                       onClick={() => toggleFavoriteMember(member.id)}
                       aria-label={isFav ? `Remove ${member.name} from favorites` : `Favorite ${member.name}`}
-                      className="glass-pill absolute top-3 right-3 z-20 flex h-9 w-9 items-center justify-center rounded-full transition hover:scale-110 cursor-pointer"
+                      className="glass-pill absolute top-11 right-3 z-20 flex h-8 w-8 items-center justify-center rounded-full transition hover:scale-110 cursor-pointer"
                     >
                       <Heart
                         className={`h-4 w-4 ${

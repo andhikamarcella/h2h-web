@@ -2,7 +2,17 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BookmarkPlus, Check, Flag, Moon, PictureInPicture2, Share2, Timer } from "lucide-react";
+import {
+  BookmarkPlus,
+  Check,
+  Flag,
+  Moon,
+  MoreHorizontal,
+  PictureInPicture2,
+  Share2,
+  Timer,
+  X,
+} from "lucide-react";
 import { useWatch } from "./WatchContext";
 
 const SLEEP_OPTIONS = [0, 15, 30, 60] as const;
@@ -23,6 +33,7 @@ export function PlayerQuickExtras({
   const [dimMode, setDimMode] = useState(false);
   const [sleepIdx, setSleepIdx] = useState(0);
   const [sleepEnded, setSleepEnded] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const reactions = reactionsByVideo[videoId] ?? { heart: 0, laugh: 0, fire: 0 };
 
   const sleepMinutes = SLEEP_OPTIONS[sleepIdx];
@@ -38,6 +49,7 @@ export function PlayerQuickExtras({
   }, [sleepMinutes]);
 
   const handleMiniPlayer = () => {
+    setMobileMenuOpen(false);
     openMiniPlayer({
       videoId,
       title,
@@ -69,8 +81,8 @@ export function PlayerQuickExtras({
 
   return (
     <>
+      {/* Desktop Inline Toolbar */}
       <div className="hidden items-center gap-1 lg:flex">
-        {/* Quick Reactions feeding Trending Now */}
         <button
           type="button"
           onClick={() => addReaction(videoId, "heart")}
@@ -102,7 +114,6 @@ export function PlayerQuickExtras({
           {reactions.fire > 0 && <span className="tabular-nums">{reactions.fire}</span>}
         </button>
 
-        {/* Sleep Timer (15 / 30 / 60 min) */}
         <button
           type="button"
           onClick={() => {
@@ -121,7 +132,6 @@ export function PlayerQuickExtras({
           {sleepMinutes > 0 && <span className="font-mono text-[10px]">{sleepMinutes}m</span>}
         </button>
 
-        {/* Dim Mode */}
         <button
           type="button"
           onClick={() => {
@@ -139,7 +149,6 @@ export function PlayerQuickExtras({
           <Moon className="h-3.5 w-3.5" />
         </button>
 
-        {/* Bookmark exact timestamp moment */}
         <button
           type="button"
           onClick={handleBookmarkMoment}
@@ -154,7 +163,6 @@ export function PlayerQuickExtras({
           )}
         </button>
 
-        {/* Share exact timestamp link */}
         <button
           type="button"
           onClick={handleShareTimestamp}
@@ -165,7 +173,6 @@ export function PlayerQuickExtras({
           {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Share2 className="h-3.5 w-3.5" />}
         </button>
 
-        {/* Floating Mini-Player (PiP) */}
         <button
           type="button"
           onClick={handleMiniPlayer}
@@ -176,7 +183,6 @@ export function PlayerQuickExtras({
           <PictureInPicture2 className="h-3.5 w-3.5" />
         </button>
 
-        {/* Report broken link / request subtitle */}
         <a
           href={reportUrl}
           target="_blank"
@@ -187,6 +193,119 @@ export function PlayerQuickExtras({
         >
           <Flag className="h-3.5 w-3.5" />
         </a>
+      </div>
+
+      {/* Mobile & Tablet Compact Tools Trigger (100% Feature Parity!) */}
+      <div className="relative lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen((v) => !v)}
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded bg-black/50 text-white ring-1 ring-white/25 transition hover:bg-white/20"
+          aria-label="Open player tools"
+          title="Player tools"
+        >
+          <MoreHorizontal className="h-4 w-4" />
+        </button>
+
+        {mobileMenuOpen && (
+          <div className="absolute top-10 right-0 z-50 w-56 rounded-lg border border-white/20 bg-[#181818]/98 p-2.5 shadow-2xl">
+            <div className="mb-2 flex items-center justify-between border-b border-white/10 pb-1.5">
+              <span className="text-[11px] font-bold text-neutral-300">Tools</span>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-neutral-400 hover:text-white"
+                aria-label="Close tools"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            {/* Reactions */}
+            <div className="mb-2 grid grid-cols-3 gap-1.5">
+              <button
+                type="button"
+                onClick={() => addReaction(videoId, "heart")}
+                className="flex items-center justify-center gap-1 rounded bg-white/10 py-1.5 text-xs text-white"
+              >
+                ❤️ {reactions.heart > 0 && reactions.heart}
+              </button>
+              <button
+                type="button"
+                onClick={() => addReaction(videoId, "laugh")}
+                className="flex items-center justify-center gap-1 rounded bg-white/10 py-1.5 text-xs text-white"
+              >
+                😂 {reactions.laugh > 0 && reactions.laugh}
+              </button>
+              <button
+                type="button"
+                onClick={() => addReaction(videoId, "fire")}
+                className="flex items-center justify-center gap-1 rounded bg-white/10 py-1.5 text-xs text-white"
+              >
+                🔥 {reactions.fire > 0 && reactions.fire}
+              </button>
+            </div>
+
+            <div className="space-y-1 text-xs">
+              <button
+                type="button"
+                onClick={handleBookmarkMoment}
+                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-neutral-200 hover:bg-white/10"
+              >
+                {bookmarked ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <BookmarkPlus className="h-3.5 w-3.5" />}
+                {bookmarked ? "Bookmarked!" : "Bookmark Moment"}
+              </button>
+              <button
+                type="button"
+                onClick={handleShareTimestamp}
+                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-neutral-200 hover:bg-white/10"
+              >
+                {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Share2 className="h-3.5 w-3.5" />}
+                {copied ? "Link Copied!" : "Share Timestamp"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSleepEnded(false);
+                  setSleepIdx((i) => (i + 1) % SLEEP_OPTIONS.length);
+                }}
+                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-neutral-200 hover:bg-white/10"
+              >
+                <Timer className="h-3.5 w-3.5" />
+                Sleep Timer: {sleepMinutes > 0 ? `${sleepMinutes}m` : "Off"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setSleepEnded(false);
+                  setDimMode((v) => !v);
+                }}
+                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-neutral-200 hover:bg-white/10"
+              >
+                <Moon className="h-3.5 w-3.5" />
+                {dimMode ? "Brighten Screen" : "Dim Mode"}
+              </button>
+              <button
+                type="button"
+                onClick={handleMiniPlayer}
+                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-neutral-200 hover:bg-white/10"
+              >
+                <PictureInPicture2 className="h-3.5 w-3.5" />
+                Mini-Player
+              </button>
+              <a
+                href={reportUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-red-300 hover:bg-red-500/20"
+              >
+                <Flag className="h-3.5 w-3.5" />
+                Report / Request Sub
+              </a>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Gentle Dim Mode Overlay */}

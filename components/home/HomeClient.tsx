@@ -252,6 +252,7 @@ export function HomeClient() {
                         alt={member.name}
                         fill
                         unoptimized
+                        loading="lazy"
                         sizes="56px"
                         className="object-cover object-top"
                       />
