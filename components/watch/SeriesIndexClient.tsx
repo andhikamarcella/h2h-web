@@ -5,11 +5,22 @@ import Link from "next/link";
 import { Play, Plus, Check, ArrowRight, CheckCircle2 } from "lucide-react";
 import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
 import { SERIES_VIBES } from "@/lib/watch/series-vibes";
+import { useAppState } from "@/components/providers/AppStateProvider";
 import { useWatch } from "./WatchContext";
 
 type ProgressFilter = "all" | "in-progress" | "completed" | "not-started";
 
+const CATEGORY_MAP = [
+  { id: "All", labelId: "Semua", labelEn: "All" },
+  { id: "Variety", labelId: "Variety", labelEn: "Variety" },
+  { id: "Reality & Travel", labelId: "Reality & Travel", labelEn: "Reality & Travel" },
+  { id: "Docu-Behind", labelId: "Di Balik Layar", labelEn: "Docu-Behind" },
+  { id: "Member Vlogs", labelId: "Vlog Member", labelEn: "Member Vlogs" },
+] as const;
+
 export function SeriesIndexClient() {
+  const { resolvedLanguage } = useAppState();
+  const isId = resolvedLanguage === "id";
   const {
     series,
     isInMyList,
@@ -20,14 +31,6 @@ export function SeriesIndexClient() {
   } = useWatch();
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [progressFilter, setProgressFilter] = useState<ProgressFilter>("all");
-
-  const categories = [
-    "All",
-    "Variety",
-    "Reality & Travel",
-    "Docu-Behind",
-    "Member Vlogs",
-  ];
 
   const getCompletion = (s: (typeof series)[number]) => {
     const total = s.episodes.length;
@@ -48,57 +51,59 @@ export function SeriesIndexClient() {
   });
 
   return (
-    <div className="mx-auto max-w-[1480px] px-4 pt-28 pb-20 sm:px-8 md:pt-24 lg:px-14">
-      <div className="flex flex-col gap-4 border-b border-white/10 pb-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto max-w-[1480px] px-4 pt-20 pb-20 sm:px-8 md:pt-24 lg:px-14">
+      <div className="flex flex-col gap-3.5 border-b border-white/10 pb-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Series
+            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-4xl">
+              {isId ? "Serial" : "Series"}
             </h1>
-            <p className="mt-1.5 max-w-2xl text-sm text-neutral-400">
-              Variety shows, travel diaries, behind-the-scenes, and member vlogs.
+            <p className="mt-1 max-w-2xl text-xs text-neutral-400 sm:text-sm">
+              {isId
+                ? "Variety show, catatan liburan, balik layar, dan vlog member."
+                : "Variety shows, travel diaries, behind-the-scenes, and member vlogs."}
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {categories.map((cat) => (
+          <div className="flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] sm:flex-wrap [&::-webkit-scrollbar]:hidden">
+            {CATEGORY_MAP.map((cat) => (
               <button
-                key={cat}
+                key={cat.id}
                 type="button"
-                onClick={() => setActiveCategory(cat)}
-                className={`cursor-pointer rounded-sm px-3.5 py-1.5 text-xs font-medium transition ${
-                  activeCategory === cat
+                onClick={() => setActiveCategory(cat.id)}
+                className={`shrink-0 cursor-pointer rounded-sm px-3 py-1.5 text-xs font-medium whitespace-nowrap transition ${
+                  activeCategory === cat.id
                     ? "bg-white text-black"
                     : "border border-white/15 bg-white/5 text-neutral-300 hover:border-white/35 hover:text-white"
                 }`}
               >
-                {cat}
+                {isId ? cat.labelId : cat.labelEn}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Completion Progress Filter Pills */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        {/* Completion Progress Filter Pills (single scrollable row on mobile) */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] sm:flex-wrap [&::-webkit-scrollbar]:hidden">
           {(
             [
-              { id: "all", label: "All Progress" },
-              { id: "in-progress", label: "In Progress" },
-              { id: "completed", label: "Completed" },
-              { id: "not-started", label: "Not Started" },
+              { id: "all", labelId: "Semua Progres", labelEn: "All Progress" },
+              { id: "in-progress", labelId: "Sedang Ditonton", labelEn: "In Progress" },
+              { id: "completed", labelId: "Selesai", labelEn: "Completed" },
+              { id: "not-started", labelId: "Belum Ditonton", labelEn: "Not Started" },
             ] as const
           ).map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setProgressFilter(tab.id)}
-              className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-semibold transition ${
+              className={`shrink-0 cursor-pointer rounded-full px-3 py-1 text-[11px] font-semibold whitespace-nowrap transition ${
                 progressFilter === tab.id
                   ? "bg-[#e50914] text-white"
                   : "border border-white/15 bg-black/40 text-neutral-300 hover:border-white/35 hover:text-white"
               }`}
             >
-              {tab.label}
+              {isId ? tab.labelId : tab.labelEn}
             </button>
           ))}
         </div>
@@ -106,10 +111,12 @@ export function SeriesIndexClient() {
 
       {filtered.length === 0 ? (
         <div className="py-16 text-center text-sm text-neutral-400">
-          No series match this progress filter yet.
+          {isId
+            ? "Belum ada serial di filter progres ini."
+            : "No series match this progress filter yet."}
         </div>
       ) : (
-        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid grid-cols-1 gap-5 md:mt-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">
           {filtered.map((s) => {
             const saved = isInMyList("series", s.slug);
             const resumeEp =
@@ -125,12 +132,12 @@ export function SeriesIndexClient() {
             return (
               <article
                 key={s.slug}
-                className="group flex flex-col overflow-hidden rounded-md border border-white/10 bg-[#1a1a1a] transition duration-300 hover:-translate-y-0.5 hover:border-white/25 hover:bg-[#202020]"
+                className="group flex flex-col overflow-hidden rounded-lg border border-white/10 bg-[#1a1a1a] transition duration-300 hover:-translate-y-0.5 hover:border-white/25 hover:bg-[#202020]"
               >
                 <button
                   type="button"
                   onClick={() => openInfoModal(s.slug)}
-                  aria-label={`Open live preview for ${s.title}`}
+                  aria-label={`${isId ? "Buka pratinjau" : "Open live preview for"} ${s.title}`}
                   className="relative aspect-video w-full cursor-pointer overflow-hidden bg-black text-left"
                 >
                   <img
@@ -144,7 +151,7 @@ export function SeriesIndexClient() {
                       }
                     }}
                     alt={s.title}
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                    className="h-full w-full scale-[1.04] object-cover transition duration-300 group-hover:scale-[1.08]"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#1a1a1a] via-black/25 to-transparent" />
                   {vibe && (
@@ -154,19 +161,19 @@ export function SeriesIndexClient() {
                   )}
                   <span className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-black shadow transition group-hover:scale-105">
                     <Play className="h-2.5 w-2.5 fill-black" />
-                    Preview
+                    {isId ? "Pratinjau" : "Preview"}
                   </span>
                   <div className="absolute right-3 bottom-3 left-3 flex items-center justify-between text-xs font-medium">
-                    <span className="rounded bg-black/75 px-2 py-0.5 text-neutral-200">
-                      {s.category}
+                    <span className="rounded bg-black/75 px-2 py-0.5 text-neutral-200 tabular-nums">
+                      {s.releaseYear}
                     </span>
                     <span className="rounded bg-black/75 px-2 py-0.5 text-white tabular-nums">
-                      {total} Episodes
+                      {total} {isId ? "Episode" : "Episodes"}
                     </span>
                   </div>
                 </button>
 
-                <div className="flex flex-1 flex-col justify-between p-5">
+                <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
                   <div>
                     <button
                       type="button"
@@ -180,7 +187,7 @@ export function SeriesIndexClient() {
                         {s.nativeTitle}
                       </p>
                     )}
-                    <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-neutral-300">
+                    <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-neutral-300">
                       {s.description}
                     </p>
 
@@ -195,7 +202,7 @@ export function SeriesIndexClient() {
                           }
                         >
                           {pct >= 100 && <CheckCircle2 className="h-3 w-3" />}
-                          {watchedCount}/{total} watched
+                          {watchedCount}/{total} {isId ? "ditonton" : "watched"}
                         </span>
                         <span className="font-mono text-neutral-300">{pct}%</span>
                       </div>
@@ -210,7 +217,7 @@ export function SeriesIndexClient() {
                     </div>
                   </div>
 
-                  <div className="mt-5 flex flex-wrap items-center gap-2">
+                  <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-5">
                     {resumeEp && (
                       <Link
                         href={`/watch/player/${resumeEp.videoId}`}
@@ -218,7 +225,17 @@ export function SeriesIndexClient() {
                         className="inline-flex items-center gap-1.5 rounded bg-white px-4 py-2 text-xs font-semibold text-black transition hover:bg-neutral-200 active:scale-95"
                       >
                         <Play className="h-3.5 w-3.5 fill-black" />
-                        {hasResume ? "Resume" : watchedCount > 0 ? "Up Next" : "Play"}
+                        {hasResume
+                          ? isId
+                            ? "Lanjut"
+                            : "Resume"
+                          : watchedCount > 0
+                            ? isId
+                              ? "Berikutnya"
+                              : "Up Next"
+                            : isId
+                              ? "Putar"
+                              : "Play"}
                       </Link>
                     )}
 
@@ -237,11 +254,11 @@ export function SeriesIndexClient() {
                     >
                       {saved ? (
                         <>
-                          <Check className="h-3.5 w-3.5" /> Saved
+                          <Check className="h-3.5 w-3.5" /> {isId ? "Tersimpan" : "Saved"}
                         </>
                       ) : (
                         <>
-                          <Plus className="h-3.5 w-3.5" /> My List
+                          <Plus className="h-3.5 w-3.5" /> {isId ? "Daftar" : "My List"}
                         </>
                       )}
                     </button>
@@ -250,7 +267,7 @@ export function SeriesIndexClient() {
                       href={`/watch/series/${s.slug}`}
                       className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-neutral-300 transition hover:text-white"
                     >
-                      Episodes <ArrowRight className="h-3.5 w-3.5" />
+                      {isId ? "Episode" : "Episodes"} <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
                 </div>

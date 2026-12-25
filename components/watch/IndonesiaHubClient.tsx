@@ -11,12 +11,12 @@ import {
 import { useAppState } from "@/components/providers/AppStateProvider";
 
 const ID_FILTERS = [
-  { id: "all", label: "Semua" },
-  { id: "jakarta", label: "Jakarta & Konser" },
-  { id: "bali", label: "Bali Vlogs" },
-  { id: "collab", label: "Kolaborasi & Media" },
-  { id: "scarlett", label: "Scarlett" },
-  { id: "carmen", label: "Carmen Focus" },
+  { id: "all", labelId: "Semua", labelEn: "All" },
+  { id: "jakarta", labelId: "Jakarta & Konser", labelEn: "Jakarta & Concerts" },
+  { id: "bali", labelId: "Vlog Bali", labelEn: "Bali Vlogs" },
+  { id: "collab", labelId: "Kolaborasi & Media", labelEn: "Collabs & Media" },
+  { id: "scarlett", labelId: "Scarlett", labelEn: "Scarlett" },
+  { id: "carmen", labelId: "Fokus Carmen", labelEn: "Carmen Focus" },
 ] as const;
 
 export function IndonesiaHubClient() {
@@ -68,17 +68,17 @@ export function IndonesiaHubClient() {
   };
 
   return (
-    <div className="mx-auto max-w-[1480px] px-4 pt-24 pb-20 sm:px-8 lg:px-14">
+    <div className="mx-auto max-w-[1480px] px-4 pt-20 pb-20 sm:px-8 md:pt-24 lg:px-14">
       <Link
         href="/watch"
-        className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-neutral-400 hover:text-white"
+        className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-neutral-400 hover:text-white"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Heartflix
+        {isId ? "Kembali ke Heartflix" : "Back to Heartflix"}
       </Link>
 
       {/* Hero Header */}
-      <div className="rounded-xl border border-white/15 bg-gradient-to-r from-[#5a0b12] via-[#1f1f1f] to-[#141414] p-6 sm:p-8">
+      <div className="rounded-xl border border-white/15 bg-gradient-to-r from-[#5a0b12] via-[#1f1f1f] to-[#141414] p-5 sm:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded bg-white px-2.5 py-0.5 text-[10px] font-black text-red-700">
@@ -86,58 +86,66 @@ export function IndonesiaHubClient() {
                 <span className="block h-1/2 bg-[#dc2626]" />
                 <span className="block h-1/2 bg-white" />
               </span>
-              INDONESIA HUB
+              {isId ? "KOLEKSI INDONESIA" : "INDONESIA HUB"}
             </span>
-            <h1 className="mt-2.5 text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              Hearts2Hearts in Indonesia
+            <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-white sm:text-4xl">
+              {isId ? "Hearts2Hearts di Indonesia" : "Hearts2Hearts in Indonesia"}
             </h1>
-            <p className="mt-1.5 max-w-2xl text-sm text-neutral-200/85">
-              {allItems.length} video terverifikasi — fanmeeting Jakarta, LaLaLa Festival, vlog liburan Bali bareng Carmen, Scarlett, wawancara media Indonesia, dan kolaborasi kreator lokal. Semua langsung diputar di Heartflix.
+            <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-neutral-200/85 sm:text-sm">
+              {isId
+                ? `${allItems.length} video terverifikasi — fanmeeting Jakarta, LaLaLa Festival, vlog Bali bareng Carmen, Scarlett, wawancara media, dan kolaborasi kreator lokal.`
+                : `${allItems.length} verified videos — Jakarta fanmeeting, LaLaLa Festival, Bali vlogs with Carmen, Scarlett, media interviews, and local creator collabs.`}
             </p>
           </div>
 
-          <div className="flex shrink-0 flex-wrap gap-2">
+          <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto">
             {filtered[0]?.youtubeId && (
               <Link
                 href={`/watch/player/${filtered[0].youtubeId}`}
-                className="inline-flex items-center gap-1.5 rounded bg-white px-4 py-2 text-xs font-bold text-black hover:bg-neutral-200"
+                className="inline-flex items-center justify-center gap-1.5 rounded bg-white px-4 py-2.5 text-xs font-bold text-black hover:bg-neutral-200 sm:py-2"
               >
                 <Play className="h-3.5 w-3.5 fill-black" />
-                Play Marathon
+                {isId ? "Putar Maraton" : "Play Marathon"}
               </Link>
             )}
             <button
               type="button"
               onClick={handleCopyShare}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold text-white hover:bg-white/20"
+              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/20 sm:py-2"
             >
               {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-              {copied ? "Link Copied" : "Share Hub"}
+              {copied
+                ? isId
+                  ? "Disalin"
+                  : "Link Copied"
+                : isId
+                  ? "Bagikan"
+                  : "Share Hub"}
             </button>
           </div>
         </div>
 
-        {/* Category Filter Pills */}
-        <div className="mt-5 flex flex-wrap gap-2">
+        {/* Category Filter Pills (clean single scrollable strip on mobile) */}
+        <div className="mt-5 flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] sm:flex-wrap [&::-webkit-scrollbar]:hidden">
           {ID_FILTERS.map((f) => (
             <button
               key={f.id}
               type="button"
               onClick={() => setFilter(f.id)}
-              className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
                 filter === f.id
                   ? "bg-white text-black"
                   : "border border-white/25 bg-black/40 text-neutral-200 hover:border-white"
               }`}
             >
-              {f.label}
+              {isId ? f.labelId : f.labelEn}
             </button>
           ))}
         </div>
       </div>
 
       {/* Video Grid */}
-      <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {filtered.map((item) => {
           const title = getCuratedItemTitle(item, isId);
           return (
@@ -146,13 +154,13 @@ export function IndonesiaHubClient() {
               href={`/watch/player/${item.youtubeId}`}
               className="group flex flex-col overflow-hidden rounded-lg border border-white/10 bg-[#1a1a1a] transition hover:-translate-y-0.5 hover:border-white/35"
             >
-              <div className="relative aspect-video w-full bg-black">
+              <div className="relative aspect-video w-full overflow-hidden bg-black">
                 <img
                   src={`https://i.ytimg.com/vi/${item.youtubeId}/hqdefault.jpg`}
                   alt={title}
                   loading="lazy"
                   decoding="async"
-                  className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  className="h-full w-full scale-[1.04] object-cover transition duration-300 group-hover:scale-[1.09]"
                 />
                 <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-[3px] bg-white px-1.5 py-0.5 text-[9px] font-black text-red-700 shadow">
                   <span className="inline-block h-2 w-2.5 overflow-hidden rounded-[1px] border border-black/10">
@@ -167,7 +175,7 @@ export function IndonesiaHubClient() {
                   </span>
                 )}
                 <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded bg-[#e50914] px-2 py-0.5 text-[10px] font-bold text-white">
-                  <Play className="h-2.5 w-2.5 fill-white" /> Watch
+                  <Play className="h-2.5 w-2.5 fill-white" /> {isId ? "Tonton" : "Watch"}
                 </span>
               </div>
 

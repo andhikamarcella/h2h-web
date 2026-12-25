@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { SeriesSlug, WatchEpisode } from "@/lib/watch/catalog";
+import { useAppState } from "@/components/providers/AppStateProvider";
 import { type ContinueWatchingEntry } from "./WatchContext";
 import { VideoCard } from "./VideoCard";
 
@@ -30,6 +31,8 @@ export function ContentRail({
   onRemoveProgress,
   showSeriesLabel = true,
 }: ContentRailProps) {
+  const { resolvedLanguage } = useAppState();
+  const isId = resolvedLanguage === "id";
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -67,7 +70,7 @@ export function ContentRail({
           >
             <span className="truncate">{title}</span>
             <span className="hidden items-center text-xs font-semibold text-[#54b9c5] opacity-0 transition-opacity duration-200 group-hover/title:opacity-100 md:inline-flex">
-              Explore All <ChevronRight className="h-3.5 w-3.5" />
+              {isId ? "Jelajahi" : "Explore All"} <ChevronRight className="h-3.5 w-3.5" />
             </span>
           </Link>
         ) : (
@@ -81,7 +84,7 @@ export function ContentRail({
             href={targetHref}
             className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-neutral-400 transition hover:text-white md:hidden"
           >
-            See All
+            {isId ? "Lihat Semua" : "See All"}
             <ChevronRight className="h-3.5 w-3.5" />
           </Link>
         )}

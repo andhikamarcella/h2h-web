@@ -18,22 +18,22 @@ import { useAppState } from "@/components/providers/AppStateProvider";
 import { SUBTITLE_LANG_OPTIONS } from "./useNetflixCaptions";
 
 const NAV_LINKS = [
-  { href: "/watch", label: "Home", exact: true },
-  { href: "/watch/series", label: "Series", exact: false },
-  { href: "/watch/indonesia", label: "Indonesia", exact: true },
-  { href: "/watch/episodes", label: "New & Hot", exact: true },
-  { href: "/watch/shorts", label: "Shorts", exact: false },
-  { href: "/watch/my-list", label: "My List", exact: true },
-  { href: "/watch/download", label: "Get App", exact: true },
+  { href: "/watch", labelEn: "Home", labelId: "Beranda", exact: true },
+  { href: "/watch/series", labelEn: "Series", labelId: "Serial", exact: false },
+  { href: "/watch/indonesia", labelEn: "Indonesia", labelId: "Indonesia", exact: true },
+  { href: "/watch/episodes", labelEn: "New & Hot", labelId: "Terbaru", exact: true },
+  { href: "/watch/shorts", labelEn: "Shorts", labelId: "Shorts", exact: false },
+  { href: "/watch/my-list", labelEn: "My List", labelId: "Daftar Saya", exact: true },
+  { href: "/watch/download", labelEn: "Get App", labelId: "Aplikasi", exact: true },
 ];
 
 const MOBILE_CATEGORY_PILLS = [
-  { href: "/watch/indonesia", label: "Indonesia" },
-  { href: "/watch/series", label: "Series" },
-  { href: "/watch/series/stages-specials", label: "Stages & MVs" },
-  { href: "/watch/series/solo-unit-vlogs", label: "Vlogs" },
-  { href: "/watch/series/bh2nd", label: "BH2ND" },
-  { href: "/watch/my-list", label: "My List" },
+  { href: "/watch/indonesia", labelEn: "Indonesia", labelId: "Indonesia" },
+  { href: "/watch/series", labelEn: "Series", labelId: "Serial" },
+  { href: "/watch/series/stages-specials", labelEn: "Stages & MVs", labelId: "Panggung & MV" },
+  { href: "/watch/series/solo-unit-vlogs", labelEn: "Vlogs", labelId: "Vlog" },
+  { href: "/watch/series/bh2nd", labelEn: "BH2ND", labelId: "BH2ND" },
+  { href: "/watch/my-list", labelEn: "My List", labelId: "Daftar Saya" },
 ];
 
 export function WatchNavigation() {
@@ -84,14 +84,24 @@ export function WatchNavigation() {
   }
 
   const activeProfile = getProfileDisplay(activeProfileId);
+  const isId = resolvedLanguage === "id";
   const isDownloadPage = pathname === "/watch/download";
-  const showMobilePills =
-    !scrolled && !isDownloadPage && pathname !== "/watch/search";
-  const mobileTitle = isDownloadPage
-    ? "Get App"
-    : activeProfileId === "s2u" && !activeProfile.isCustomAvatar
-      ? "For You"
-      : `For ${activeProfile.name}`;
+  const isWatchHome = pathname === "/watch";
+  const showMobilePills = !scrolled && isWatchHome;
+  const mobileTitle = (() => {
+    if (isDownloadPage) return isId ? "Aplikasi" : "Get App";
+    if (pathname === "/watch/indonesia") return "Indonesia";
+    if (pathname === "/watch/series") return isId ? "Serial" : "Series";
+    if (pathname.startsWith("/watch/series/")) return isId ? "Episode" : "Episodes";
+    if (pathname === "/watch/episodes") return isId ? "Terbaru" : "New & Hot";
+    if (pathname === "/watch/my-list") return isId ? "Daftar Saya" : "My List";
+    if (pathname === "/watch/mix") return isId ? "Playlist Mix" : "Mix Playlist";
+    if (pathname === "/watch/search") return isId ? "Cari" : "Search";
+    if (activeProfileId === "s2u" && !activeProfile.isCustomAvatar) {
+      return isId ? "Untuk Kamu" : "For You";
+    }
+    return isId ? `Untuk ${activeProfile.name}` : `For ${activeProfile.name}`;
+  })();
 
   const isLinkActive = (href: string, exact: boolean) => {
     if (exact) return pathname === href;
@@ -155,7 +165,7 @@ export function WatchNavigation() {
                       : "font-normal text-[#e5e5e5] hover:text-[#b3b3b3]"
                   }`}
                 >
-                  {item.label}
+                  {isId ? item.labelId : item.labelEn}
                   {item.href === "/watch/my-list" && myList.length > 0 && (
                     <span className="ml-1 text-[11px] text-neutral-400">
                       ({myList.length})
@@ -184,7 +194,7 @@ export function WatchNavigation() {
             type="button"
             onClick={() => setSearchOpen(true)}
             className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-sm text-white transition hover:opacity-80"
-            aria-label="Search Heartflix"
+            aria-label={isId ? "Cari di Heartflix" : "Search Heartflix"}
           >
             <Search className="h-[20px] w-[20px]" strokeWidth={2.2} />
           </button>
@@ -224,7 +234,7 @@ export function WatchNavigation() {
               <div className="heartflix-pop-in absolute right-0 mt-2.5 w-[min(calc(100vw-24px),280px)] rounded-[4px] border border-white/15 bg-[#141414] p-3.5 shadow-[0_18px_42px_rgba(0,0,0,0.9)]">
                 <div className="flex items-center justify-between pb-2">
                   <p className="text-[11px] font-bold tracking-wider text-neutral-400 uppercase">
-                    Switch Profile
+                    {isId ? "Ganti Profil" : "Switch Profile"}
                   </p>
                   <span className="text-[11px] font-semibold text-white">
                     {activeProfile.name}
@@ -310,11 +320,13 @@ export function WatchNavigation() {
                 <div className="border-t border-white/10 pt-2.5">
                   <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-neutral-400 uppercase">
                     <SlidersHorizontal className="h-3 w-3" />
-                    Settings
+                    {isId ? "Pengaturan" : "Settings"}
                   </p>
                   <div className="space-y-2 text-xs">
                     <label className="flex cursor-pointer items-center justify-between gap-3">
-                      <span className="text-neutral-200">Auto-play next</span>
+                      <span className="text-neutral-200">
+                        {isId ? "Putar berikutnya otomatis" : "Auto-play next"}
+                      </span>
                       <input
                         type="checkbox"
                         checked={settings.autoplayNext}
@@ -325,7 +337,9 @@ export function WatchNavigation() {
                       />
                     </label>
                     <label className="flex cursor-pointer items-center justify-between gap-3">
-                      <span className="text-neutral-200">Auto-play previews</span>
+                      <span className="text-neutral-200">
+                        {isId ? "Pratinjau hero otomatis" : "Auto-play previews"}
+                      </span>
                       <input
                         type="checkbox"
                         checked={settings.heroPreview}
@@ -336,7 +350,9 @@ export function WatchNavigation() {
                       />
                     </label>
                     <label className="flex cursor-pointer items-center justify-between gap-3">
-                      <span className="text-neutral-200">Hover previews</span>
+                      <span className="text-neutral-200">
+                        {isId ? "Pratinjau saat sorot" : "Hover previews"}
+                      </span>
                       <input
                         type="checkbox"
                         checked={settings.hoverPreview}
@@ -347,7 +363,9 @@ export function WatchNavigation() {
                       />
                     </label>
                     <label className="flex items-center justify-between gap-2 pt-0.5">
-                      <span className="text-neutral-200">Language</span>
+                      <span className="text-neutral-200">
+                        {isId ? "Bahasa" : "Language"}
+                      </span>
                       <button
                         type="button"
                         onClick={() => setLanguage(resolvedLanguage === "id" ? "en" : "id")}
@@ -357,17 +375,19 @@ export function WatchNavigation() {
                       </button>
                     </label>
                     <label className="flex items-center justify-between gap-2 pt-0.5">
-                      <span className="text-neutral-200">Subtitles</span>
+                      <span className="text-neutral-200">
+                        {isId ? "Subtitel" : "Subtitles"}
+                      </span>
                       <select
                         value={settings.captionLang || "auto"}
                         onChange={(e) =>
                           updateSettings({ captionLang: e.target.value })
                         }
-                        aria-label="Global subtitle language"
+                        aria-label={isId ? "Bahasa subtitel global" : "Global subtitle language"}
                         className="max-w-[120px] rounded border border-white/20 bg-[#222] px-1.5 py-1 text-[11px] font-semibold text-white outline-none focus:border-white"
                       >
-                        <option value="auto">Auto</option>
-                        <option value="off">Off</option>
+                        <option value="auto">{isId ? "Otomatis" : "Auto"}</option>
+                        <option value="off">{isId ? "Nonaktif" : "Off"}</option>
                         {SUBTITLE_LANG_OPTIONS.map((opt) => (
                           <option key={opt.code} value={opt.code}>
                             {opt.label}
@@ -386,7 +406,7 @@ export function WatchNavigation() {
                       className="flex w-full items-center justify-center gap-2 rounded-[4px] bg-[#e50914] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#f40612]"
                     >
                       <Download className="h-3.5 w-3.5" />
-                      Download App (APK / PC)
+                      {isId ? "Unduh Aplikasi (APK / PC)" : "Download App (APK / PC)"}
                     </Link>
                   </div>
                 )}
@@ -401,7 +421,7 @@ export function WatchNavigation() {
                     className="flex w-full cursor-pointer items-center justify-center gap-1.5 py-1 text-xs font-medium text-neutral-200 transition hover:text-white"
                   >
                     <Users className="h-3.5 w-3.5" />
-                    Switch Profile
+                    {isId ? "Kelola Profil" : "Manage Profiles"}
                   </button>
                   <Link
                     href="/"
@@ -417,25 +437,28 @@ export function WatchNavigation() {
         </div>
       </div>
 
-      {/* Netflix Mobile App Category Filter Pills */}
+      {/* Netflix Mobile App Category Filter Pills (Home only, clean subpages) */}
       {showMobilePills && (
-        <div className="mx-auto flex max-w-[1600px] items-center gap-2 overflow-x-auto px-4 pb-2.5 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
-          {MOBILE_CATEGORY_PILLS.map((item) => {
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={`pill-${item.href}`}
-                href={item.href}
-                className={`shrink-0 rounded-full border px-3.5 py-1 text-[12px] font-medium whitespace-nowrap transition ${
-                  active
-                    ? "border-white bg-white text-black"
-                    : "border-white/35 bg-[#141414]/65 text-neutral-100 hover:border-white/70"
-                }`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
+        <div className="relative mx-auto max-w-[1600px] md:hidden">
+          <div className="flex items-center gap-2 overflow-x-auto px-4 pr-8 pb-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {MOBILE_CATEGORY_PILLS.map((item) => {
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={`pill-${item.href}`}
+                  href={item.href}
+                  className={`shrink-0 rounded-full border px-3.5 py-1 text-[12px] font-medium whitespace-nowrap transition ${
+                    active
+                      ? "border-white bg-white text-black"
+                      : "border-white/30 bg-[#141414]/75 text-neutral-100 hover:border-white/70"
+                  }`}
+                >
+                  {isId ? item.labelId : item.labelEn}
+                </Link>
+              );
+            })}
+          </div>
+          <div className="pointer-events-none absolute top-0 right-0 bottom-2.5 w-8 bg-gradient-to-l from-[#141414] to-transparent" />
         </div>
       )}
     </header>

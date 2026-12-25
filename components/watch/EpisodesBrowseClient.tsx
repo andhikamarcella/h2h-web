@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Calendar, Play, Plus, Check, Info } from "lucide-react";
 import type { SeriesSlug } from "@/lib/watch/catalog";
 import { SCHEDULE_EVENTS } from "@/lib/data/schedule";
+import { useAppState } from "@/components/providers/AppStateProvider";
 import { useWatch } from "./WatchContext";
 import { formatReleaseDate, formatRemainingTime } from "./watch-helpers";
 
@@ -23,6 +24,8 @@ const MEMBER_FILTERS = [
 type SortMode = "catalog" | "duration-desc" | "duration-asc";
 
 export function EpisodesBrowseClient() {
+  const { resolvedLanguage } = useAppState();
+  const isId = resolvedLanguage === "id";
   const {
     series,
     episodes,
@@ -81,20 +84,20 @@ export function EpisodesBrowseClient() {
   }, [nowMs]);
 
   return (
-    <div className="mx-auto max-w-[1480px] px-4 pt-28 pb-20 sm:px-8 md:pt-24 lg:px-14">
+    <div className="mx-auto max-w-[1480px] px-4 pt-20 pb-20 sm:px-8 md:pt-24 lg:px-14">
       {/* Coming Soon / Upcoming Milestones Strip */}
       {upcomingEvents.length > 0 && (
         <div className="mb-6 rounded-xl border border-white/10 bg-[#1a1a1a] p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-[#e50914] uppercase">
               <Calendar className="h-3.5 w-3.5" />
-              Coming Soon &amp; Milestones
+              {isId ? "Segera Hadir & Jadwal" : "Coming Soon & Milestones"}
             </p>
             <Link
               href="/schedule"
               className="text-xs font-semibold text-neutral-400 transition hover:text-white"
             >
-              Full Calendar &rarr;
+              {isId ? "Kalender Lengkap" : "Full Calendar"} &rarr;
             </Link>
           </div>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -125,29 +128,31 @@ export function EpisodesBrowseClient() {
       )}
 
       <div className="border-b border-white/10 pb-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-3.5 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
-              New &amp; Hot
+            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-4xl">
+              {isId ? "Terbaru & Populer" : "New & Hot"}
             </h1>
-            <p className="mt-1.5 text-sm text-neutral-400">
-              {filtered.length} episodes across {series.length} series.
+            <p className="mt-1 text-xs text-neutral-400 sm:text-sm">
+              {isId
+                ? `${filtered.length} episode dari ${series.length} serial.`
+                : `${filtered.length} episodes across ${series.length} series.`}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <select
               value={selectedMember}
               onChange={(e) => {
                 setSelectedMember(e.target.value);
                 setLimit(48);
               }}
-              aria-label="Filter by member"
+              aria-label={isId ? "Filter member" : "Filter by member"}
               className="rounded border border-white/15 bg-[#1b1b1b] px-3 py-2 text-xs font-medium text-neutral-200 focus:border-white focus:outline-none"
             >
               {MEMBER_FILTERS.map((member) => (
                 <option key={member} value={member}>
-                  {member}
+                  {member === "All Members" && isId ? "Semua Member" : member}
                 </option>
               ))}
             </select>
@@ -155,31 +160,31 @@ export function EpisodesBrowseClient() {
             <select
               value={sortMode}
               onChange={(e) => setSortMode(e.target.value as SortMode)}
-              aria-label="Sort episodes"
+              aria-label={isId ? "Urutkan episode" : "Sort episodes"}
               className="rounded border border-white/15 bg-[#1b1b1b] px-3 py-2 text-xs font-medium text-neutral-200 focus:border-white focus:outline-none"
             >
-              <option value="catalog">Series Order</option>
-              <option value="duration-desc">Longest First</option>
-              <option value="duration-asc">Shortest First</option>
+              <option value="catalog">{isId ? "Urutan Serial" : "Series Order"}</option>
+              <option value="duration-desc">{isId ? "Terpanjang" : "Longest First"}</option>
+              <option value="duration-asc">{isId ? "Terpendek" : "Shortest First"}</option>
             </select>
           </div>
         </div>
 
-        {/* Series Filter Tabs */}
-        <div className="mt-5 flex flex-wrap gap-2">
+        {/* Series Filter Tabs (scrollable single row on mobile) */}
+        <div className="mt-4 flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] sm:mt-5 sm:flex-wrap [&::-webkit-scrollbar]:hidden">
           <button
             type="button"
             onClick={() => {
               setSelectedSeries("all");
               setLimit(48);
             }}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
               selectedSeries === "all"
                 ? "bg-white text-black"
                 : "border border-white/15 bg-[#222222] text-neutral-300 hover:border-white/35 hover:text-white"
             }`}
           >
-            All ({episodes.length})
+            {isId ? "Semua" : "All"} ({episodes.length})
           </button>
           {series.map((s) => (
             <button
@@ -189,7 +194,7 @@ export function EpisodesBrowseClient() {
                 setSelectedSeries(s.slug);
                 setLimit(48);
               }}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
                 selectedSeries === s.slug
                   ? "bg-white text-black"
                   : "border border-white/15 bg-[#222222] text-neutral-300 hover:border-white/35 hover:text-white"
@@ -204,7 +209,7 @@ export function EpisodesBrowseClient() {
       {filtered.length === 0 ? (
         <div className="py-20 text-center">
           <p className="text-base font-medium text-neutral-200">
-            No episodes found.
+            {isId ? "Episode tidak ditemukan." : "No episodes found."}
           </p>
           <button
             type="button"
@@ -214,7 +219,7 @@ export function EpisodesBrowseClient() {
             }}
             className="mt-4 rounded bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-neutral-200"
           >
-            Reset Filters
+            {isId ? "Reset Filter" : "Reset Filters"}
           </button>
         </div>
       ) : (
@@ -303,7 +308,7 @@ export function EpisodesBrowseClient() {
                           className="inline-flex items-center gap-1 rounded bg-white px-2.5 py-1 text-xs font-semibold text-black hover:bg-neutral-200"
                         >
                           <Play className="h-3 w-3 fill-black" />
-                          {epProgress ? "Resume" : "Play"}
+                          {epProgress ? (isId ? "Lanjut" : "Resume") : isId ? "Putar" : "Play"}
                         </Link>
                         <button
                           type="button"
@@ -343,8 +348,9 @@ export function EpisodesBrowseClient() {
                 onClick={() => setLimit((n) => n + 48)}
                 className="rounded border border-white/25 bg-white/5 px-6 py-2.5 text-sm font-medium text-white transition hover:border-white hover:bg-white/15"
               >
-                Load More Episodes ({filtered.length - visible.length}{" "}
-                remaining)
+                {isId
+                  ? `Muat Lebih Banyak (${filtered.length - visible.length} tersisa)`
+                  : `Load More Episodes (${filtered.length - visible.length} remaining)`}
               </button>
             </div>
           )}

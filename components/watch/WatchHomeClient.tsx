@@ -10,6 +10,7 @@ import {
 } from "@/lib/watch/catalog";
 import { HEARTFLIX_ERA_FILTERS } from "@/lib/watch/curated-shelves";
 import { WATCH_CAST_MEMBERS } from "@/lib/watch/cast";
+import { useAppState } from "@/components/providers/AppStateProvider";
 import { FeaturedHero } from "./FeaturedHero";
 import { ContentRail, type RailItem } from "./ContentRail";
 import { CuratedShelvesSection } from "./CuratedShelvesSection";
@@ -48,27 +49,36 @@ const NEW_TO_S2U_IDS = [
 const MOOD_PLAYLISTS = [
   {
     id: "mode-ngakak",
-    title: "Mode Ngakak",
-    subtitle: "Games, races & chaotic variety",
+    titleId: "Mode Ngakak",
+    titleEn: "Chaos & Laughs",
+    subtitleId: "Game seru, lomba & variety kocak",
+    subtitleEn: "Games, races & chaotic variety",
     gradient: "from-rose-900/80 via-[#1f1f1f] to-[#141414]",
     firstVideoId: "J3jGBOMU7oU",
-    countLabel: "Variety Binge",
+    countLabelId: "Maraton Variety",
+    countLabelEn: "Variety Binge",
   },
   {
     id: "chill-vlogs",
-    title: "Teman Makan & Chill",
-    subtitle: "Bali, Kyoto, Jeju & mukbang vlogs",
+    titleId: "Teman Makan & Chill",
+    titleEn: "Chill & Mukbang",
+    subtitleId: "Vlog Bali, Kyoto, Jeju & mukbang",
+    subtitleEn: "Bali, Kyoto, Jeju & mukbang vlogs",
     gradient: "from-sky-900/80 via-[#1f1f1f] to-[#141414]",
     firstVideoId: "gQnB2BABrqI",
-    countLabel: "Holiday Vlogs",
+    countLabelId: "Vlog Liburan",
+    countLabelEn: "Holiday Vlogs",
   },
   {
     id: "stage-marathon",
-    title: "Full Stage Marathon",
-    subtitle: "MAMA, MMA, MVs & dance practices",
+    titleId: "Maraton Panggung & MV",
+    titleEn: "Full Stage Marathon",
+    subtitleId: "MAMA, MMA, MV & dance practice",
+    subtitleEn: "MAMA, MMA, MVs & dance practices",
     gradient: "from-amber-900/75 via-[#1f1f1f] to-[#141414]",
     firstVideoId: "9KPXhIiRn2U",
-    countLabel: "4K Performances",
+    countLabelId: "Penampilan 4K",
+    countLabelEn: "4K Performances",
   },
 ];
 
@@ -124,6 +134,8 @@ function hasIndonesianCue(ep: WatchEpisode): boolean {
 
 export function WatchHomeClient() {
   const router = useRouter();
+  const { resolvedLanguage } = useAppState();
+  const isId = resolvedLanguage === "id";
   const {
     series,
     episodes,
@@ -412,80 +424,85 @@ export function WatchHomeClient() {
       <div className="hf-tv-rails-wrap relative z-20 mt-3 space-y-4 pb-10 md:-mt-16 md:space-y-5 lg:-mt-20">
         {/* Quick Filter Bar: Era, Duration, Sub ID, Members (duo/unit), Timeline, Surprise Me! */}
         <div className="mx-auto max-w-[1600px] space-y-2.5 px-4 sm:px-8 lg:px-14">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {HEARTFLIX_ERA_FILTERS.map((era) => {
-                const active = eraFilter === era;
-                return (
-                  <button
-                    key={era}
-                    type="button"
-                    onClick={() => setEraFilter(era)}
-                    className={`shrink-0 cursor-pointer rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
-                      active
-                        ? "border-white bg-white text-black"
-                        : "border-white/25 bg-black/55 text-neutral-200 hover:border-white/60"
-                    }`}
-                  >
-                    {era}
-                  </button>
-                );
-              })}
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+            <div className="relative min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 overflow-x-auto pr-8 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {HEARTFLIX_ERA_FILTERS.map((era) => {
+                  const active = eraFilter === era;
+                  const label = era === "All" && isId ? "Semua" : era;
+                  return (
+                    <button
+                      key={era}
+                      type="button"
+                      onClick={() => setEraFilter(era)}
+                      className={`shrink-0 cursor-pointer rounded-full border px-3 py-1 text-[11px] font-semibold whitespace-nowrap transition ${
+                        active
+                          ? "border-white bg-white text-black"
+                          : "border-white/25 bg-black/55 text-neutral-200 hover:border-white/60"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
 
-              <button
-                type="button"
-                onClick={() => setShortOnly((v) => !v)}
-                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
-                  shortOnly
-                    ? "border-[#e50914] bg-[#e50914] text-white"
-                    : "border-white/25 bg-black/55 text-neutral-200 hover:border-white/60"
-                }`}
-              >
-                <Clock className="h-3 w-3" />
-                {"< 15 min"}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setShortOnly((v) => !v)}
+                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold whitespace-nowrap transition ${
+                    shortOnly
+                      ? "border-[#e50914] bg-[#e50914] text-white"
+                      : "border-white/25 bg-black/55 text-neutral-200 hover:border-white/60"
+                  }`}
+                >
+                  <Clock className="h-3 w-3" />
+                  {isId ? "< 15 mnt" : "< 15 min"}
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setSubIdOnly((v) => !v)}
-                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
-                  subIdOnly
-                    ? "border-white bg-red-600 text-white"
-                    : "border-white/25 bg-black/55 text-neutral-200 hover:border-white/60"
-                }`}
-              >
-                <Subtitles className="h-3 w-3" />
-                Sub ID
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setSubIdOnly((v) => !v)}
+                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold whitespace-nowrap transition ${
+                    subIdOnly
+                      ? "border-white bg-red-600 text-white"
+                      : "border-white/25 bg-black/55 text-neutral-200 hover:border-white/60"
+                  }`}
+                >
+                  <Subtitles className="h-3 w-3" />
+                  Sub ID
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setShowMemberBar((v) => !v)}
-                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
-                  showMemberBar || selectedMembers.length > 0
-                    ? "border-white bg-white text-black"
-                    : "border-white/25 bg-black/55 text-neutral-200 hover:border-white/60"
-                }`}
-              >
-                <Users className="h-3 w-3" />
-                Members{selectedMembers.length > 0 ? ` (${selectedMembers.length})` : ""}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setShowMemberBar((v) => !v)}
+                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold whitespace-nowrap transition ${
+                    showMemberBar || selectedMembers.length > 0
+                      ? "border-white bg-white text-black"
+                      : "border-white/25 bg-black/55 text-neutral-200 hover:border-white/60"
+                  }`}
+                >
+                  <Users className="h-3 w-3" />
+                  {isId ? "Member" : "Members"}
+                  {selectedMembers.length > 0 ? ` (${selectedMembers.length})` : ""}
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setTimelineMode((v) => !v)}
-                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
-                  timelineMode
-                    ? "border-sky-400 bg-sky-500 text-white"
-                    : "border-white/25 bg-black/55 text-neutral-200 hover:border-white/60"
-                }`}
-              >
-                <History className="h-3 w-3" />
-                Timeline
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setTimelineMode((v) => !v)}
+                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold whitespace-nowrap transition ${
+                    timelineMode
+                      ? "border-sky-400 bg-sky-500 text-white"
+                      : "border-white/25 bg-black/55 text-neutral-200 hover:border-white/60"
+                  }`}
+                >
+                  <History className="h-3 w-3" />
+                  {isId ? "Kronologis" : "Timeline"}
+                </button>
+              </div>
+              <div className="pointer-events-none absolute top-0 right-0 bottom-1 w-8 bg-gradient-to-l from-[#141414] to-transparent" />
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {hasActiveFilters && (
                 <button
                   type="button"
@@ -495,7 +512,7 @@ export function WatchHomeClient() {
                     setSubIdOnly(false);
                     setSelectedMembers([]);
                   }}
-                  className="cursor-pointer text-[11px] font-semibold text-neutral-400 hover:text-white"
+                  className="shrink-0 cursor-pointer text-[11px] font-semibold text-neutral-400 hover:text-white"
                 >
                   Reset
                 </button>
@@ -503,19 +520,19 @@ export function WatchHomeClient() {
               <button
                 type="button"
                 onClick={() => setUnwatchedOnly((v) => !v)}
-                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap transition ${
                   unwatchedOnly
                     ? "border-emerald-400 bg-emerald-500 text-black"
                     : "border-white/25 bg-black/55 text-neutral-200 hover:border-white/60"
                 }`}
-                title="Smart Gacha: skip watched videos"
+                title={isId ? "Acak khusus video yang belum ditonton" : "Smart Gacha: skip watched videos"}
               >
                 <EyeOff className="h-3 w-3" />
-                Unwatched
+                {isId ? "Belum Ditonton" : "Unwatched"}
               </button>
               <Link
                 href="/watch/mix"
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/25 bg-black/55 px-3 py-1.5 text-[11px] font-semibold text-neutral-200 transition hover:border-white hover:text-white"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/25 bg-black/55 px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap text-neutral-200 transition hover:border-white hover:text-white"
               >
                 <Share2 className="h-3 w-3" />
                 Mix
@@ -523,10 +540,10 @@ export function WatchHomeClient() {
               <button
                 type="button"
                 onClick={handleSurpriseMe}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#e50914]"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3.5 py-1.5 text-[11px] font-bold whitespace-nowrap text-white transition hover:bg-[#e50914]"
               >
                 <Shuffle className="h-3 w-3" />
-                Surprise Me!
+                {isId ? "Acak!" : "Surprise Me!"}
               </button>
             </div>
           </div>
@@ -535,7 +552,7 @@ export function WatchHomeClient() {
           {showMemberBar && (
             <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-white/10 bg-[#1a1a1a]/90 p-2.5">
               <span className="mr-1 text-[10px] font-bold tracking-wider text-neutral-400 uppercase">
-                Filter duo/unit:
+                {isId ? "Filter duo/unit:" : "Filter duo/unit:"}
               </span>
               {MEMBER_FILTER_OPTIONS.map((name) => {
                 const selected = selectedMembers.includes(name);
@@ -579,12 +596,14 @@ export function WatchHomeClient() {
                 <div className="min-w-0">
                   <span className="inline-flex items-center gap-1 text-[10px] font-bold tracking-wider text-neutral-300 uppercase">
                     <Flame className="h-3 w-3 text-[#e50914]" />
-                    {pl.countLabel}
+                    {isId ? pl.countLabelId : pl.countLabelEn}
                   </span>
                   <h3 className="truncate text-sm font-bold text-white sm:text-base">
-                    {pl.title}
+                    {isId ? pl.titleId : pl.titleEn}
                   </h3>
-                  <p className="truncate text-[11px] text-neutral-300/80">{pl.subtitle}</p>
+                  <p className="truncate text-[11px] text-neutral-300/80">
+                    {isId ? pl.subtitleId : pl.subtitleEn}
+                  </p>
                 </div>
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-black transition group-hover:scale-105">
                   <Play className="ml-0.5 h-4 w-4 fill-black" />
@@ -599,7 +618,7 @@ export function WatchHomeClient() {
         {/* Timeline Mode (Chronological Debut -> Latest) */}
         {timelineMode && timelineItems.length > 0 && (
           <ContentRail
-            title="Timeline: Debut → Latest"
+            title={isId ? "Kronologis: Debut → Terbaru" : "Timeline: Debut → Latest"}
             items={timelineItems}
             exploreHref="/watch/episodes"
           />
@@ -607,7 +626,7 @@ export function WatchHomeClient() {
 
         {continueWatchingItems.length > 0 && (
           <ContentRail
-            title="Continue Watching"
+            title={isId ? "Lanjut Menonton" : "Continue Watching"}
             items={continueWatchingItems}
             exploreHref="/watch/my-list"
             onRemoveProgress={removeFromContinueWatching}
@@ -620,7 +639,7 @@ export function WatchHomeClient() {
             style={{ borderColor: activeAccent }}
           >
             <ContentRail
-              title={`Spotlight: ${activeProfile.name}`}
+              title={isId ? `Sorotan: ${activeProfile.name}` : `Spotlight: ${activeProfile.name}`}
               items={topPicksForProfile}
               exploreHref="/watch/series"
             />
@@ -629,7 +648,7 @@ export function WatchHomeClient() {
 
         {newToS2UItems.length > 0 && (
           <ContentRail
-            title="New to S2U? Start Here"
+            title={isId ? "Baru Jadi S2U? Mulai di Sini" : "New to S2U? Start Here"}
             items={newToS2UItems}
             exploreHref="/watch/series/hearts-chase"
           />
@@ -637,7 +656,7 @@ export function WatchHomeClient() {
 
         {recentlyAddedItems.length > 0 && (
           <ContentRail
-            title="New Releases"
+            title={isId ? "Rilisan Baru" : "New Releases"}
             items={recentlyAddedItems}
             exploreHref="/watch/episodes"
           />
@@ -656,7 +675,7 @@ export function WatchHomeClient() {
 
         {awardFestivalItems.length > 0 && (
           <ContentRail
-            title="Award & Festival Stages"
+            title={isId ? "Panggung Award & Festival" : "Award & Festival Stages"}
             seriesSlug="stages-specials"
             items={awardFestivalItems}
             showSeriesLabel={false}
@@ -665,7 +684,7 @@ export function WatchHomeClient() {
 
         {performanceVaultItems.length > 0 && (
           <ContentRail
-            title="Music Videos & Dance Vault"
+            title={isId ? "Arsip MV & Dance" : "Music Videos & Dance Vault"}
             seriesSlug="stages-specials"
             items={performanceVaultItems}
             showSeriesLabel={false}
@@ -674,7 +693,7 @@ export function WatchHomeClient() {
 
         {starterItems.length > 0 && (
           <ContentRail
-            title="Trending Now"
+            title={isId ? "Sedang Trending" : "Trending Now"}
             items={starterItems}
             exploreHref="/watch/series"
           />
@@ -682,7 +701,7 @@ export function WatchHomeClient() {
 
         {watchAgainItems.length > 0 && (
           <ContentRail
-            title="Watch It Again"
+            title={isId ? "Tonton Lagi" : "Watch It Again"}
             items={watchAgainItems}
             exploreHref="/watch/my-list"
             onRemoveProgress={removeFromWatchHistory}
@@ -716,7 +735,7 @@ export function WatchHomeClient() {
 
         {featuredEpisodeItems.length > 0 && (
           <ContentRail
-            title="Popular Now"
+            title={isId ? "Populer Sekarang" : "Popular Now"}
             items={featuredEpisodeItems}
             exploreHref="/watch/episodes"
           />
@@ -724,7 +743,7 @@ export function WatchHomeClient() {
 
         {myListItems.length > 0 && (
           <ContentRail
-            title="My List"
+            title={isId ? "Daftar Saya" : "My List"}
             items={myListItems}
             exploreHref="/watch/my-list"
           />

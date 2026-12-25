@@ -5,16 +5,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Flame, Home, Laugh } from "lucide-react";
 import { useWatch } from "./WatchContext";
+import { useAppState } from "@/components/providers/AppStateProvider";
 
 const TABS = [
-  { href: "/watch", label: "Home", icon: Home, exact: true },
-  { href: "/watch/episodes", label: "New & Hot", icon: Flame, exact: true },
-  { href: "/watch/shorts", label: "Shorts", icon: Laugh, exact: false },
+  { href: "/watch", labelEn: "Home", labelId: "Beranda", icon: Home, exact: true },
+  { href: "/watch/episodes", labelEn: "New & Hot", labelId: "Terbaru", icon: Flame, exact: true },
+  { href: "/watch/shorts", labelEn: "Shorts", labelId: "Shorts", icon: Laugh, exact: false },
 ] as const;
 
 export function NetflixBottomBar() {
   const pathname = usePathname();
   const { myList, activeProfileId, getProfileDisplay } = useWatch();
+  const { resolvedLanguage } = useAppState();
+  const isId = resolvedLanguage === "id";
 
   if (
     pathname.startsWith("/watch/player/") ||
@@ -60,7 +63,7 @@ export function NetflixBottomBar() {
                   active ? "text-white" : "text-[#808080]"
                 }`}
               >
-                {tab.label}
+                {isId ? tab.labelId : tab.labelEn}
               </span>
             </Link>
           );
@@ -109,7 +112,7 @@ export function NetflixBottomBar() {
               isMyHeartflixActive ? "text-white" : "text-[#808080]"
             }`}
           >
-            My List
+            {isId ? "Daftar Saya" : "My List"}
           </span>
         </Link>
       </div>

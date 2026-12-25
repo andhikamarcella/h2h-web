@@ -5,9 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Play, Search, X, ArrowUpRight, Plus, Check } from "lucide-react";
 import { VIBE_CHIPS, searchWatchSmart } from "@/lib/watch/search-index";
+import { useAppState } from "@/components/providers/AppStateProvider";
 import { useWatch } from "./WatchContext";
 
 export function WatchSearchOverlay() {
+  const { resolvedLanguage } = useAppState();
+  const isId = resolvedLanguage === "id";
   const {
     searchOpen,
     setSearchOpen,
@@ -76,7 +79,11 @@ export function WatchSearchOverlay() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search titles, members, or episodes..."
+            placeholder={
+              isId
+                ? "Cari judul, member, atau episode..."
+                : "Search titles, members, or episodes..."
+            }
             className="w-full bg-transparent text-lg font-medium text-white placeholder:text-neutral-500 focus:outline-none sm:text-2xl"
           />
           {query && (
@@ -84,7 +91,7 @@ export function WatchSearchOverlay() {
               type="button"
               onClick={() => setQuery("")}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-neutral-300 touch-manipulation transition hover:bg-white/10 hover:text-white active:scale-90"
-              aria-label="Clear search query"
+              aria-label={isId ? "Hapus pencarian" : "Clear search query"}
             >
               <X className="h-5 w-5" />
             </button>
@@ -94,7 +101,7 @@ export function WatchSearchOverlay() {
             onClick={() => setSearchOpen(false)}
             className="flex h-10 shrink-0 items-center justify-center rounded-md border border-white/20 px-3 text-xs font-semibold tracking-wide text-neutral-200 touch-manipulation transition hover:bg-white/10 hover:text-white active:scale-95"
           >
-            Close
+            {isId ? "Tutup" : "Close"}
           </button>
         </form>
 
@@ -103,7 +110,7 @@ export function WatchSearchOverlay() {
             <div className="space-y-6">
               <div>
                 <p className="text-xs font-semibold tracking-[0.2em] text-neutral-400 uppercase">
-                  Browse Series
+                  {isId ? "Jelajahi Serial" : "Browse Series"}
                 </p>
                 <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {series.map((s) => (
@@ -129,7 +136,7 @@ export function WatchSearchOverlay() {
 
               <div>
                 <p className="text-xs font-semibold tracking-[0.2em] text-neutral-400 uppercase">
-                  Browse by Vibe
+                  {isId ? "Cari Berdasarkan Suasana" : "Browse by Vibe"}
                 </p>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   {VIBE_CHIPS.map((chip) => (
@@ -148,7 +155,7 @@ export function WatchSearchOverlay() {
 
               <div>
                 <p className="text-xs font-semibold tracking-[0.2em] text-neutral-400 uppercase">
-                  Quick Searches
+                  {isId ? "Pencarian Cepat" : "Quick Searches"}
                 </p>
                 <div className="mt-2.5 flex flex-wrap gap-2">
                   {[
@@ -177,10 +184,14 @@ export function WatchSearchOverlay() {
           ) : matchedSeries.length === 0 && matchedEpisodes.length === 0 ? (
             <div className="py-16 text-center">
               <p className="text-base font-medium text-neutral-200">
-                No results for &ldquo;{query.trim()}&rdquo;.
+                {isId
+                  ? `Tidak ada hasil untuk "${query.trim()}".`
+                  : `No results for "${query.trim()}".`}
               </p>
               <p className="mt-2 text-sm text-neutral-400">
-                Try another title or member name.
+                {isId
+                  ? "Coba judul atau nama member lain."
+                  : "Try another title or member name."}
               </p>
             </div>
           ) : (
@@ -283,11 +294,11 @@ export function WatchSearchOverlay() {
                               >
                                 {saved ? (
                                   <>
-                                    <Check className="h-3.5 w-3.5" /> Saved
+                                    <Check className="h-3.5 w-3.5" /> {isId ? "Tersimpan" : "Saved"}
                                   </>
                                 ) : (
                                   <>
-                                    <Plus className="h-3.5 w-3.5" /> My List
+                                    <Plus className="h-3.5 w-3.5" /> {isId ? "Daftar" : "My List"}
                                   </>
                                 )}
                               </button>
@@ -299,7 +310,7 @@ export function WatchSearchOverlay() {
                                 }}
                                 className="rounded border border-white/15 px-2 py-1 text-xs text-neutral-300 transition hover:border-white/40 hover:text-white"
                               >
-                                Details
+                                {isId ? "Detail" : "Details"}
                               </button>
                             </div>
                           </div>

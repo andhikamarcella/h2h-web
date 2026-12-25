@@ -10,6 +10,7 @@ import {
   type YTPlayerInstance,
 } from "@/lib/watch/yt-api";
 import { HeartflixRibbon } from "./HeartflixLogo";
+import { useAppState } from "@/components/providers/AppStateProvider";
 import { useWatch } from "./WatchContext";
 
 function cleanShortTitle(raw: string): string {
@@ -22,6 +23,8 @@ function cleanShortTitle(raw: string): string {
 
 export function ShortsRail() {
   const { shorts, setActivePreviewId } = useWatch();
+  const { resolvedLanguage } = useAppState();
+  const isId = resolvedLanguage === "id";
   const router = useRouter();
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -174,7 +177,7 @@ export function ShortsRail() {
         >
           <span>Shorts</span>
           <span className="hidden items-center text-xs font-semibold text-[#54b9c5] opacity-0 transition-opacity duration-200 group-hover/title:opacity-100 md:inline-flex">
-            See All ({shorts.length.toLocaleString()}) <ChevronRight className="h-3.5 w-3.5" />
+            {isId ? "Lihat Semua" : "See All"} ({shorts.length.toLocaleString()}) <ChevronRight className="h-3.5 w-3.5" />
           </span>
         </Link>
 
@@ -185,13 +188,13 @@ export function ShortsRail() {
             className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-white/20"
           >
             <Shuffle className="h-3 w-3 text-[#e50914]" />
-            Shuffle
+            {isId ? "Acak" : "Shuffle"}
           </button>
           <Link
             href="/watch/shorts"
             className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium whitespace-nowrap text-neutral-400 transition hover:text-white md:hidden"
           >
-            See All
+            {isId ? "Lihat Semua" : "See All"}
             <ChevronRight className="h-3.5 w-3.5" />
           </Link>
         </div>
@@ -316,10 +319,10 @@ export function ShortsRail() {
                 +{(shorts.length - visibleCount).toLocaleString()}
               </span>
               <span className="text-xs font-semibold text-white">
-                Load All Shorts
+                {isId ? "Muat Semua Shorts" : "Load All Shorts"}
               </span>
               <span className="text-[10px] text-neutral-400">
-                Total {shorts.length.toLocaleString()} clips
+                {isId ? "Total" : "Total"} {shorts.length.toLocaleString()} {isId ? "klip" : "clips"}
               </span>
             </button>
           )}

@@ -29,6 +29,7 @@ import {
   type YTPlayerInstance,
 } from "@/lib/watch/yt-api";
 import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
+import { useAppState } from "@/components/providers/AppStateProvider";
 import { HeartflixRibbon } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
 import { useNetflixCaptions } from "./useNetflixCaptions";
@@ -78,6 +79,8 @@ function pickRandomOtherIndex(length: number, currentIndex: number): number {
 }
 
 export function FeaturedHero() {
+  const { resolvedLanguage } = useAppState();
+  const isId = resolvedLanguage === "id";
   const {
     series,
     recentlyAddedIds,
@@ -661,13 +664,17 @@ export function FeaturedHero() {
   const primaryLabel = useMemo(() => {
     if (seriesProgress) {
       return featuredEpisode.episodeNumber !== undefined
-        ? `Resume EP.${featuredEpisode.episodeNumber}`
-        : "Resume";
+        ? `${isId ? "Lanjut" : "Resume"} EP.${featuredEpisode.episodeNumber}`
+        : isId
+          ? "Lanjut"
+          : "Resume";
     }
     return featuredEpisode.episodeNumber !== undefined
-      ? `Play EP.${featuredEpisode.episodeNumber}`
-      : "Play";
-  }, [seriesProgress, featuredEpisode.episodeNumber]);
+      ? `${isId ? "Putar" : "Play"} EP.${featuredEpisode.episodeNumber}`
+      : isId
+        ? "Putar"
+        : "Play";
+  }, [seriesProgress, featuredEpisode.episodeNumber, isId]);
 
   return (
     <div className="bg-[#141414] pt-[98px] pb-3 md:pt-0 md:pb-0">
@@ -735,7 +742,7 @@ export function FeaturedHero() {
               aria-label="Jump to next highlight moment"
             >
               <SkipForward className="h-3 w-3 text-[#e50914]" />
-              Moment
+              {isId ? "Momen" : "Moment"}
             </button>
           )}
           {previewPlaying && shouldRunPreview && (
@@ -832,7 +839,7 @@ export function FeaturedHero() {
             <div className="flex items-center gap-2">
               <HeartflixRibbon className="h-[18px] w-auto sm:h-[22px]" />
               <span className="text-[11px] font-bold tracking-[0.36em] text-[#dcdcdc] uppercase sm:text-xs">
-                SERIES
+                {isId ? "SERIAL" : "SERIES"}
               </span>
             </div>
 
@@ -849,7 +856,9 @@ export function FeaturedHero() {
               <span className="text-neutral-400">·</span>
               <span>{featuredSeries.releaseYear}</span>
               <span className="text-neutral-400">·</span>
-              <span>{featuredSeries.episodes.length} Episodes</span>
+              <span>
+                {featuredSeries.episodes.length} {isId ? "Episode" : "Episodes"}
+              </span>
               <span className="hidden text-neutral-400 sm:inline">·</span>
               <span className="hidden sm:inline">{totalRuntime}</span>
               <span className="hidden rounded-xs border border-white/30 px-1 text-[10px] font-semibold text-neutral-200 md:inline">
@@ -895,7 +904,7 @@ export function FeaturedHero() {
               >
                 <Clock className="h-3.5 w-3.5 shrink-0 text-[#e50914]" />
                 <span>
-                  Resume{" "}
+                  {isId ? "Lanjut" : "Resume"}{" "}
                   <strong className="text-white">
                     {resumeEpisode.seriesTitle}
                     {resumeEpisode.episodeNumber !== undefined
@@ -928,7 +937,13 @@ export function FeaturedHero() {
                 ) : (
                   <Plus className="h-4 w-4" />
                 )}
-                {inMyList ? "Saved" : "My List"}
+                {inMyList
+                  ? isId
+                    ? "Tersimpan"
+                    : "Saved"
+                  : isId
+                    ? "Daftar Saya"
+                    : "My List"}
               </button>
               <button
                 type="button"
@@ -936,7 +951,7 @@ export function FeaturedHero() {
                   openInfoModal(featuredSeries.slug, featuredEpisode.videoId)
                 }
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] bg-[#2a2a2a] text-white transition active:scale-95"
-                aria-label="More Info"
+                aria-label={isId ? "Info Lainnya" : "More Info"}
               >
                 <Info className="h-4 w-4" />
               </button>
@@ -961,7 +976,7 @@ export function FeaturedHero() {
                 className="inline-flex cursor-pointer items-center gap-2.5 rounded-[4px] bg-[#6d6d6e]/70 px-6 py-2.5 text-[16px] font-semibold text-white transition hover:bg-[#6d6d6e]/40 active:scale-95"
               >
                 <Info className="h-5 w-5" />
-                More Info
+                {isId ? "Info Lainnya" : "More Info"}
               </button>
 
               <button

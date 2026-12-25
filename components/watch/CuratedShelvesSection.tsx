@@ -139,7 +139,7 @@ function CuratedShelfRow({
                         loading="lazy"
                         decoding="async"
                         draggable={false}
-                        className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                        className="h-full w-full scale-[1.04] object-cover transition duration-300 group-hover:scale-[1.09]"
                       />
                     ) : (
                       <div className="flex h-full w-full flex-col items-center justify-center p-4 text-center">
@@ -170,7 +170,7 @@ function CuratedShelfRow({
                       )}
                       {isForBias && (
                         <span className="rounded-[3px] bg-amber-400 px-1.5 py-0.5 text-[9px] font-black text-black shadow">
-                          Bias Pick
+                          {isId ? "Pilihan Bias" : "Bias Pick"}
                         </span>
                       )}
                     </div>
@@ -182,7 +182,7 @@ function CuratedShelfRow({
                     )}
 
                     <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded-[3px] bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-200">
-                      <Play className="h-2.5 w-2.5 fill-white text-white" /> Watch
+                      <Play className="h-2.5 w-2.5 fill-white text-white" /> {isId ? "Tonton" : "Watch"}
                     </span>
                   </div>
 

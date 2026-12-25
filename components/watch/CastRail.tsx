@@ -3,10 +3,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { WATCH_CAST_MEMBERS } from "@/lib/watch/cast";
+import { useAppState } from "@/components/providers/AppStateProvider";
 import { useWatch } from "./WatchContext";
 
 export function CastRail() {
   const { openCastModal } = useWatch();
+  const { resolvedLanguage } = useAppState();
+  const isId = resolvedLanguage === "id";
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -41,7 +44,7 @@ export function CastRail() {
     <section className="hf-rail-section relative">
       <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-8 lg:px-14">
         <h2 className="text-[16px] font-semibold tracking-tight text-[#e5e5e5] sm:text-[18px] lg:text-[21px]">
-          Starring Hearts2Hearts
+          {isId ? "Pemeran Hearts2Hearts" : "Starring Hearts2Hearts"}
         </h2>
       </div>
 
