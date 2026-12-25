@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Play, Plus, Check, Info } from "lucide-react";
+import { Calendar, Play, Plus, Check, Info } from "lucide-react";
 import type { SeriesSlug } from "@/lib/watch/catalog";
+import { SCHEDULE_EVENTS } from "@/lib/data/schedule";
 import { useWatch } from "./WatchContext";
 import { formatReleaseDate, formatRemainingTime } from "./watch-helpers";
 
@@ -65,8 +66,64 @@ export function EpisodesBrowseClient() {
 
   const visible = filtered.slice(0, limit);
 
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  useEffect(() => {
+    const t = window.setTimeout(() => setNowMs(Date.now()), 0);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  const upcomingEvents = useMemo(() => {
+    if (nowMs === null) return [];
+    const todayIso = new Date(nowMs).toISOString().slice(0, 10);
+    return SCHEDULE_EVENTS.filter((e) => e.date >= todayIso)
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(0, 3);
+  }, [nowMs]);
+
   return (
     <div className="mx-auto max-w-[1480px] px-4 pt-28 pb-20 sm:px-8 md:pt-24 lg:px-14">
+      {/* Coming Soon / Upcoming Milestones Strip */}
+      {upcomingEvents.length > 0 && (
+        <div className="mb-6 rounded-xl border border-white/10 bg-[#1a1a1a] p-4">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-[#e50914] uppercase">
+              <Calendar className="h-3.5 w-3.5" />
+              Coming Soon &amp; Milestones
+            </p>
+            <Link
+              href="/schedule"
+              className="text-xs font-semibold text-neutral-400 transition hover:text-white"
+            >
+              Full Calendar &rarr;
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {upcomingEvents.map((ev) => {
+              const days = Math.max(
+                0,
+                Math.ceil((new Date(ev.date).getTime() - (nowMs ?? 0)) / 86_400_000),
+              );
+              return (
+                <div
+                  key={ev.id}
+                  className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-[#141414] px-3.5 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-white">{ev.title}</p>
+                    <p className="mt-0.5 font-mono text-[10px] text-neutral-400">
+                      {ev.date} · {ev.type}
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded bg-white/10 px-2 py-1 font-mono text-[10px] font-bold text-white">
+                    D-{days}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div className="border-b border-white/10 pb-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>

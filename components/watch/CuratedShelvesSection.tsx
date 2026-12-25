@@ -236,10 +236,14 @@ function CuratedShelfRow({
 export function CuratedShelvesSection({
   eraFilter,
   shortOnly,
+  selectedMembers,
+  subIdOnly,
   activeMemberId,
 }: {
   eraFilter: string;
   shortOnly: boolean;
+  selectedMembers: string[];
+  subIdOnly: boolean;
   activeMemberId: string;
 }) {
   const { resolvedLanguage } = useAppState();
@@ -249,6 +253,15 @@ export function CuratedShelvesSection({
     if (eraFilter !== "All" && item.era !== eraFilter) return false;
     if (shortOnly && (item.durationMinutes === undefined || item.durationMinutes > 15)) {
       return false;
+    }
+    if (subIdOnly && !item.subtitles.includes("ID") && !item.isIndonesiaCollab) {
+      return false;
+    }
+    if (selectedMembers.length > 0 && !item.featuredMembers.includes("all")) {
+      const hasAll = selectedMembers.every((m) =>
+        item.featuredMembers.includes(m.toLowerCase()),
+      );
+      if (!hasAll) return false;
     }
     return true;
   };

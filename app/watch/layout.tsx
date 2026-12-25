@@ -13,6 +13,7 @@ import { HeartflixIntro } from "@/components/watch/HeartflixIntro";
 import { NetflixBottomBar } from "@/components/watch/NetflixBottomBar";
 import { HeartflixProfilePickerWrapper } from "@/components/watch/HeartflixProfilePickerWrapper";
 import { TvSpatialNavigation } from "@/components/watch/TvSpatialNavigation";
+import { FloatingMiniPlayer } from "@/components/watch/FloatingMiniPlayer";
 import "./heartflix.css";
 
 const netflixSans = localFont({
@@ -81,6 +82,7 @@ export default function WatchLayout({
           <SeriesInfoModal />
           <CastProfileModal />
           <div className="min-h-screen pb-20 md:pb-8">{children}</div>
+          <FloatingMiniPlayer />
           <NetflixBottomBar />
         </div>
       </WatchProvider>

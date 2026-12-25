@@ -1,13 +1,15 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Clock, Shuffle } from "lucide-react";
+import { Clock, Flame, History, Play, Shuffle, Subtitles, Users } from "lucide-react";
 import {
   FEATURED_SPOTLIGHT_VIDEO_IDS,
   type WatchEpisode,
 } from "@/lib/watch/catalog";
 import { HEARTFLIX_ERA_FILTERS } from "@/lib/watch/curated-shelves";
+import { WATCH_CAST_MEMBERS } from "@/lib/watch/cast";
 import { FeaturedHero } from "./FeaturedHero";
 import { ContentRail, type RailItem } from "./ContentRail";
 import { CuratedShelvesSection } from "./CuratedShelvesSection";
@@ -33,13 +35,63 @@ const EPISODE_ONE_STARTER_IDS = [
 
 /** Curated starter episodes for "New to S2U? Start Here" */
 const NEW_TO_S2U_IDS = [
-  "Ay7nG31ayEM", // Hearts Chase EP.1
-  "VWUfiEFptYY", // Two Three H2H EP.0
-  "q-uF3WtQWow", // Chat Hearts2Hearts Teaser
-  "R6Wz7CSLxTc", // S2cret Diary EP.1
-  "iHNHdNlSWxA", // The Chase MV Commentary
-  "E4eggaqtjr8", // Carmen Bali Vlog
+  "Ay7nG31ayEM",
+  "VWUfiEFptYY",
+  "q-uF3WtQWow",
+  "R6Wz7CSLxTc",
+  "iHNHdNlSWxA",
+  "E4eggaqtjr8",
 ];
+
+/** Curated Mood Playlists (Binge Mode) */
+const MOOD_PLAYLISTS = [
+  {
+    id: "mode-ngakak",
+    title: "Mode Ngakak",
+    subtitle: "Games, races & chaotic variety",
+    gradient: "from-rose-900/80 via-[#1f1f1f] to-[#141414]",
+    firstVideoId: "J3jGBOMU7oU",
+    countLabel: "Variety Binge",
+  },
+  {
+    id: "chill-vlogs",
+    title: "Teman Makan & Chill",
+    subtitle: "Bali, Kyoto, Jeju & mukbang vlogs",
+    gradient: "from-sky-900/80 via-[#1f1f1f] to-[#141414]",
+    firstVideoId: "gQnB2BABrqI",
+    countLabel: "Holiday Vlogs",
+  },
+  {
+    id: "stage-marathon",
+    title: "Full Stage Marathon",
+    subtitle: "MAMA, MMA, MVs & dance practices",
+    gradient: "from-amber-900/75 via-[#1f1f1f] to-[#141414]",
+    firstVideoId: "9KPXhIiRn2U",
+    countLabel: "4K Performances",
+  },
+];
+
+const MEMBER_FILTER_OPTIONS = [
+  "JIWOO",
+  "CARMEN",
+  "YUHA",
+  "STELLA",
+  "JUUN",
+  "A-NA",
+  "IAN",
+  "YE-ON",
+];
+
+const MEMBER_ACCENTS: Record<string, string> = {
+  jiwoo: "#FF85B3",
+  carmen: "#38BDF8",
+  yuha: "#A78BFA",
+  stella: "#F59E0B",
+  juun: "#34D399",
+  "a-na": "#EAB308",
+  ian: "#60A5FA",
+  "ye-on": "#FB7185",
+};
 
 function shuffleStrings(input: string[]): string[] {
   const arr = [...input];
@@ -54,6 +106,19 @@ function matchesEra(ep: WatchEpisode, era: string): boolean {
   if (era === "All") return true;
   const hay = `${ep.title} ${ep.collection ?? ""} ${ep.description ?? ""}`.toLowerCase();
   return hay.includes(era.toLowerCase());
+}
+
+function hasIndonesianCue(ep: WatchEpisode): boolean {
+  const hay = `${ep.title} ${ep.description ?? ""} ${ep.seriesTitle}`.toLowerCase();
+  return (
+    hay.includes("jakarta") ||
+    hay.includes("bali") ||
+    hay.includes("indonesia") ||
+    hay.includes("enak") ||
+    hay.includes("satu hari") ||
+    hay.includes("nungguin") ||
+    ep.seriesSlug === "solo-unit-vlogs"
+  );
 }
 
 export function WatchHomeClient() {
@@ -73,11 +138,16 @@ export function WatchHomeClient() {
     myList,
     activeProfileId,
     getProfileDisplay,
+    reactionsByVideo,
     hydrated,
   } = useWatch();
 
   const [eraFilter, setEraFilter] = useState<string>("All");
   const [shortOnly, setShortOnly] = useState(false);
+  const [subIdOnly, setSubIdOnly] = useState(false);
+  const [timelineMode, setTimelineMode] = useState(false);
+  const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
+  const [showMemberBar, setShowMemberBar] = useState(false);
 
   const [starterOrderIds, setStarterOrderIds] = useState<string[]>(
     EPISODE_ONE_STARTER_IDS,
@@ -109,15 +179,28 @@ export function WatchHomeClient() {
   }, [series, episodes, recentlyAddedIds, catalogSyncedAt]);
 
   const activeProfile = getProfileDisplay(activeProfileId);
+  const activeAccent = MEMBER_ACCENTS[activeProfileId] ?? "#e50914";
+
+  const toggleMemberFilter = (name: string) => {
+    setSelectedMembers((prev) =>
+      prev.includes(name) ? prev.filter((m) => m !== name) : [...prev, name],
+    );
+  };
 
   const filterEpisodes = useMemo(() => {
     return (list: RailItem[]) =>
       list.filter(({ episode }) => {
         if (shortOnly && episode.durationSeconds > 15 * 60) return false;
         if (!matchesEra(episode, eraFilter)) return false;
+        if (subIdOnly && !hasIndonesianCue(episode)) return false;
+        if (selectedMembers.length > 0) {
+          const hay = `${episode.title} ${(episode.members ?? []).join(" ")}`.toUpperCase();
+          const hasAll = selectedMembers.every((m) => hay.includes(m));
+          if (!hasAll) return false;
+        }
         return true;
       });
-  }, [eraFilter, shortOnly]);
+  }, [eraFilter, shortOnly, subIdOnly, selectedMembers]);
 
   const orderedSeries = useMemo(() => {
     const map = new Map(series.map((s) => [s.slug, s]));
@@ -126,6 +209,22 @@ export function WatchHomeClient() {
       .filter((s): s is (typeof series)[number] => Boolean(s));
     return resolved.length === series.length ? resolved : series;
   }, [series, seriesSlugsOrder]);
+
+  const timelineItems = useMemo<RailItem[]>(() => {
+    if (!timelineMode) return [];
+    const withDates = [...episodes].sort((a, b) => {
+      if (a.publishedAt && b.publishedAt) return a.publishedAt.localeCompare(b.publishedAt);
+      if (a.publishedAt) return -1;
+      if (b.publishedAt) return 1;
+      return (a.episodeNumber ?? 999) - (b.episodeNumber ?? 999);
+    });
+    return filterEpisodes(
+      withDates.slice(0, 36).map((episode) => ({
+        episode,
+        progress: getProgressForVideo(episode.videoId),
+      })),
+    );
+  }, [timelineMode, episodes, filterEpisodes, getProgressForVideo]);
 
   const topPicksForProfile = useMemo<RailItem[]>(() => {
     if (!hydrated || activeProfileId === "s2u") return [];
@@ -186,6 +285,11 @@ export function WatchHomeClient() {
     );
   }, [getSeries, filterEpisodes, getProgressForVideo]);
 
+  const reactionScore = (videoId: string) => {
+    const r = reactionsByVideo[videoId];
+    return r ? r.heart + r.laugh + r.fire : 0;
+  };
+
   const starterItems = useMemo<RailItem[]>(() => {
     const items: RailItem[] = [];
     for (const id of starterOrderIds) {
@@ -194,8 +298,11 @@ export function WatchHomeClient() {
         items.push({ episode: ep, progress: getProgressForVideo(ep.videoId) });
       }
     }
-    return filterEpisodes(items);
-  }, [starterOrderIds, getEpisode, getProgressForVideo, filterEpisodes]);
+    return filterEpisodes(items).sort(
+      (a, b) => reactionScore(b.episode.videoId) - reactionScore(a.episode.videoId),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [starterOrderIds, getEpisode, getProgressForVideo, filterEpisodes, reactionsByVideo]);
 
   const continueWatchingItems = useMemo<RailItem[]>(() => {
     if (!hydrated) return [];
@@ -273,7 +380,13 @@ export function WatchHomeClient() {
   const handleSurpriseMe = () => {
     const pool = episodes.filter((ep) => {
       if (shortOnly && ep.durationSeconds > 15 * 60) return false;
-      return matchesEra(ep, eraFilter);
+      if (!matchesEra(ep, eraFilter)) return false;
+      if (subIdOnly && !hasIndonesianCue(ep)) return false;
+      if (selectedMembers.length > 0) {
+        const hay = `${ep.title} ${(ep.members ?? []).join(" ")}`.toUpperCase();
+        return selectedMembers.every((m) => hay.includes(m));
+      }
+      return true;
     });
     const list = pool.length > 0 ? pool : episodes;
     const pick = list[Math.floor(Math.random() * list.length)];
@@ -282,56 +395,188 @@ export function WatchHomeClient() {
     }
   };
 
+  const hasActiveFilters =
+    eraFilter !== "All" || shortOnly || subIdOnly || selectedMembers.length > 0;
+
   return (
-    <div className="min-h-screen bg-[#141414]">
+    <div
+      className="min-h-screen bg-[#141414]"
+      style={{ ["--hf-member-accent" as string]: activeAccent }}
+    >
       <FeaturedHero />
 
       <div className="hf-tv-rails-wrap relative z-20 mt-3 space-y-4 pb-10 md:-mt-16 md:space-y-5 lg:-mt-20">
-        {/* Quick Filter Bar: Era, Duration (<15m), Surprise Me! */}
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2.5 px-4 sm:px-8 lg:px-14">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {HEARTFLIX_ERA_FILTERS.map((era) => {
-              const active = eraFilter === era;
-              return (
+        {/* Quick Filter Bar: Era, Duration, Sub ID, Members (duo/unit), Timeline, Surprise Me! */}
+        <div className="mx-auto max-w-[1600px] space-y-2.5 px-4 sm:px-8 lg:px-14">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {HEARTFLIX_ERA_FILTERS.map((era) => {
+                const active = eraFilter === era;
+                return (
+                  <button
+                    key={era}
+                    type="button"
+                    onClick={() => setEraFilter(era)}
+                    className={`shrink-0 cursor-pointer rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                      active
+                        ? "border-white bg-white text-black"
+                        : "border-white/25 bg-black/55 text-neutral-200 hover:border-white/60"
+                    }`}
+                  >
+                    {era}
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={() => setShortOnly((v) => !v)}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                  shortOnly
+                    ? "border-[#e50914] bg-[#e50914] text-white"
+                    : "border-white/25 bg-black/55 text-neutral-200 hover:border-white/60"
+                }`}
+              >
+                <Clock className="h-3 w-3" />
+                {"< 15 min"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSubIdOnly((v) => !v)}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                  subIdOnly
+                    ? "border-white bg-red-600 text-white"
+                    : "border-white/25 bg-black/55 text-neutral-200 hover:border-white/60"
+                }`}
+              >
+                <Subtitles className="h-3 w-3" />
+                Sub ID
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowMemberBar((v) => !v)}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                  showMemberBar || selectedMembers.length > 0
+                    ? "border-white bg-white text-black"
+                    : "border-white/25 bg-black/55 text-neutral-200 hover:border-white/60"
+                }`}
+              >
+                <Users className="h-3 w-3" />
+                Members{selectedMembers.length > 0 ? ` (${selectedMembers.length})` : ""}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTimelineMode((v) => !v)}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                  timelineMode
+                    ? "border-sky-400 bg-sky-500 text-white"
+                    : "border-white/25 bg-black/55 text-neutral-200 hover:border-white/60"
+                }`}
+              >
+                <History className="h-3 w-3" />
+                Timeline
+              </button>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              {hasActiveFilters && (
                 <button
-                  key={era}
                   type="button"
-                  onClick={() => setEraFilter(era)}
-                  className={`shrink-0 cursor-pointer rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
-                    active
-                      ? "border-white bg-white text-black"
-                      : "border-white/25 bg-black/55 text-neutral-200 hover:border-white/60"
-                  }`}
+                  onClick={() => {
+                    setEraFilter("All");
+                    setShortOnly(false);
+                    setSubIdOnly(false);
+                    setSelectedMembers([]);
+                  }}
+                  className="cursor-pointer text-[11px] font-semibold text-neutral-400 hover:text-white"
                 >
-                  {era}
+                  Reset
                 </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => setShortOnly((v) => !v)}
-              className={`inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
-                shortOnly
-                  ? "border-[#e50914] bg-[#e50914] text-white"
-                  : "border-white/25 bg-black/55 text-neutral-200 hover:border-white/60"
-              }`}
-            >
-              <Clock className="h-3 w-3" />
-              {"< 15 min"}
-            </button>
+              )}
+              <button
+                type="button"
+                onClick={handleSurpriseMe}
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#e50914]"
+              >
+                <Shuffle className="h-3 w-3" />
+                Surprise Me!
+              </button>
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleSurpriseMe}
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/30 bg-white/15 px-3.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#e50914]"
-          >
-            <Shuffle className="h-3 w-3" />
-            Surprise Me!
-          </button>
+          {/* Multi-select Member Filter Strip (for Solo / Duo / Unit Moments) */}
+          {showMemberBar && (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-white/10 bg-[#1a1a1a]/90 p-2.5">
+              <span className="mr-1 text-[10px] font-bold tracking-wider text-neutral-400 uppercase">
+                Filter duo/unit:
+              </span>
+              {MEMBER_FILTER_OPTIONS.map((name) => {
+                const selected = selectedMembers.includes(name);
+                const memberMeta = WATCH_CAST_MEMBERS.find(
+                  (m) => m.name.toUpperCase() === name,
+                );
+                const accent = MEMBER_ACCENTS[name.toLowerCase()] ?? "#e50914";
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => toggleMemberFilter(name)}
+                    style={selected ? { borderColor: accent, backgroundColor: `${accent}33` } : undefined}
+                    className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                      selected
+                        ? "text-white"
+                        : "border-white/15 bg-black/50 text-neutral-300 hover:border-white/40"
+                    }`}
+                  >
+                    {memberMeta?.emoji && <span>{memberMeta.emoji}</span>}
+                    {name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
+        {/* Curated Mood Playlists (Binge Mode) */}
+        <section className="mx-auto max-w-[1600px] px-4 sm:px-8 lg:px-14">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {MOOD_PLAYLISTS.map((pl) => (
+              <Link
+                key={pl.id}
+                href={`/watch/player/${pl.firstVideoId}`}
+                className={`group flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-gradient-to-r ${pl.gradient} px-4 py-3 transition hover:border-white/35`}
+              >
+                <div className="min-w-0">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-bold tracking-wider text-neutral-300 uppercase">
+                    <Flame className="h-3 w-3 text-[#e50914]" />
+                    {pl.countLabel}
+                  </span>
+                  <h3 className="truncate text-sm font-bold text-white sm:text-base">
+                    {pl.title}
+                  </h3>
+                  <p className="truncate text-[11px] text-neutral-300/80">{pl.subtitle}</p>
+                </div>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-black transition group-hover:scale-105">
+                  <Play className="ml-0.5 h-4 w-4 fill-black" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
         {!hydrated && <NetflixRailSkeleton titleWidth="w-40" />}
+
+        {/* Timeline Mode (Chronological Debut -> Latest) */}
+        {timelineMode && timelineItems.length > 0 && (
+          <ContentRail
+            title="Timeline: Debut → Latest"
+            items={timelineItems}
+            exploreHref="/watch/episodes"
+          />
+        )}
 
         {continueWatchingItems.length > 0 && (
           <ContentRail
@@ -343,11 +588,16 @@ export function WatchHomeClient() {
         )}
 
         {topPicksForProfile.length > 0 && (
-          <ContentRail
-            title={`Top Picks for ${activeProfile.name}`}
-            items={topPicksForProfile}
-            exploreHref="/watch/series"
-          />
+          <div
+            className="border-l-4"
+            style={{ borderColor: activeAccent }}
+          >
+            <ContentRail
+              title={`Spotlight: ${activeProfile.name}`}
+              items={topPicksForProfile}
+              exploreHref="/watch/series"
+            />
+          </div>
         )}
 
         {newToS2UItems.length > 0 && (
@@ -370,6 +620,8 @@ export function WatchHomeClient() {
         <CuratedShelvesSection
           eraFilter={eraFilter}
           shortOnly={shortOnly}
+          selectedMembers={selectedMembers}
+          subIdOnly={subIdOnly}
           activeMemberId={activeProfileId}
         />
 

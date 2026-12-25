@@ -30,6 +30,21 @@ const SETTINGS_STORAGE_KEY = "h2h-watch-settings-v1";
 const LIKED_SHORTS_STORAGE_KEY = "h2h-watch-liked-shorts-v1";
 const PROFILE_STORAGE_KEY = "heartflix_active_profile_v1";
 const CUSTOM_PROFILES_STORAGE_KEY = "heartflix_custom_profiles_v1";
+const REACTIONS_STORAGE_KEY = "h2h-watch-reactions-v1";
+
+export type ReactionKind = "heart" | "laugh" | "fire";
+
+export interface VideoReactions {
+  heart: number;
+  laugh: number;
+  fire: number;
+}
+
+export interface MiniPlayerState {
+  videoId: string;
+  title: string;
+  startSeconds: number;
+}
 
 export interface ContinueWatchingEntry {
   videoId: string;
@@ -144,6 +159,13 @@ interface WatchContextValue {
     isGuest: boolean;
     isCustomAvatar: boolean;
   };
+  miniPlayer: MiniPlayerState | null;
+  openMiniPlayer: (state: MiniPlayerState) => void;
+  closeMiniPlayer: () => void;
+  reactionsByVideo: Record<string, VideoReactions>;
+  addReaction: (videoId: string, kind: ReactionKind) => void;
+  exportBackupJson: () => string;
+  importBackupJson: (raw: string) => { ok: boolean; message: string };
   hydrated: boolean;
 }
 
@@ -223,6 +245,8 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
   const [customProfiles, setCustomProfiles] = useState<
     Record<string, CustomProfileOverride>
   >({});
+  const [miniPlayer, setMiniPlayer] = useState<MiniPlayerState | null>(null);
+  const [reactionsByVideo, setReactionsByVideo] = useState<Record<string, VideoReactions>>({});
   const [hydrated, setHydrated] = useState(false);
 
   const selectProfile = useCallback((id: string) => {
@@ -313,6 +337,13 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       >(CUSTOM_PROFILES_STORAGE_KEY, {});
       if (savedCustomProfiles && typeof savedCustomProfiles === "object") {
         setCustomProfiles(savedCustomProfiles);
+      }
+      const savedReactions = safeReadJson<Record<string, VideoReactions>>(
+        REACTIONS_STORAGE_KEY,
+        {},
+      );
+      if (savedReactions && typeof savedReactions === "object") {
+        setReactionsByVideo(savedReactions);
       }
       if (Array.isArray(savedLikedShorts)) {
         setLikedShorts(
@@ -572,6 +603,18 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
+        return;
+      }
+      const active = document.activeElement as HTMLElement | null;
+      const isTyping =
+        active &&
+        (active.tagName === "INPUT" ||
+          active.tagName === "TEXTAREA" ||
+          active.tagName === "SELECT" ||
+          active.isContentEditable);
+      if (!isTyping && e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        setSearchOpen(true);
       }
     };
 
@@ -822,6 +865,114 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     setActiveCastMemberId(null);
   }, []);
 
+  const openMiniPlayer = useCallback((state: MiniPlayerState) => {
+    setMiniPlayer(state);
+  }, []);
+
+  const closeMiniPlayer = useCallback(() => {
+    setMiniPlayer(null);
+  }, []);
+
+  const addReaction = useCallback((videoId: string, kind: ReactionKind) => {
+    setReactionsByVideo((prev) => {
+      const cur = prev[videoId] ?? { heart: 0, laugh: 0, fire: 0 };
+      const next = {
+        ...prev,
+        [videoId]: {
+          ...cur,
+          [kind]: (cur[kind] ?? 0) + 1,
+        },
+      };
+      safeWriteJson(REACTIONS_STORAGE_KEY, next);
+      return next;
+    });
+  }, []);
+
+  const exportBackupJson = useCallback(() => {
+    return JSON.stringify(
+      {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        activeProfileId,
+        customProfiles,
+        settings,
+        myList,
+        continueWatching,
+        watchHistory,
+        likedShorts,
+        reactionsByVideo,
+      },
+      null,
+      2,
+    );
+  }, [
+    activeProfileId,
+    customProfiles,
+    settings,
+    myList,
+    continueWatching,
+    watchHistory,
+    likedShorts,
+    reactionsByVideo,
+  ]);
+
+  const importBackupJson = useCallback((raw: string): { ok: boolean; message: string } => {
+    try {
+      const parsed = JSON.parse(raw) as Partial<{
+        activeProfileId: string;
+        customProfiles: Record<string, CustomProfileOverride>;
+        settings: WatchSettings;
+        myList: MyListEntry[];
+        continueWatching: ContinueWatchingEntry[];
+        watchHistory: WatchHistoryEntry[];
+        likedShorts: string[];
+        reactionsByVideo: Record<string, VideoReactions>;
+      }>;
+      if (!parsed || typeof parsed !== "object") {
+        return { ok: false, message: "Invalid backup JSON format." };
+      }
+      if (typeof parsed.activeProfileId === "string") {
+        setActiveProfileId(parsed.activeProfileId);
+        setProfileSelected(true);
+        window.localStorage.setItem(PROFILE_STORAGE_KEY, parsed.activeProfileId);
+      }
+      if (parsed.customProfiles && typeof parsed.customProfiles === "object") {
+        setCustomProfiles(parsed.customProfiles);
+        safeWriteJson(CUSTOM_PROFILES_STORAGE_KEY, parsed.customProfiles);
+      }
+      if (parsed.settings && typeof parsed.settings === "object") {
+        setSettings((prev) => {
+          const next = { ...prev, ...parsed.settings };
+          safeWriteJson(SETTINGS_STORAGE_KEY, next);
+          return next;
+        });
+      }
+      if (Array.isArray(parsed.myList)) {
+        setMyList(parsed.myList);
+        safeWriteJson(MY_LIST_STORAGE_KEY, parsed.myList);
+      }
+      if (Array.isArray(parsed.continueWatching)) {
+        setContinueWatching(parsed.continueWatching);
+        safeWriteJson(PROGRESS_STORAGE_KEY, parsed.continueWatching);
+      }
+      if (Array.isArray(parsed.watchHistory)) {
+        setWatchHistory(parsed.watchHistory);
+        safeWriteJson(WATCH_HISTORY_STORAGE_KEY, parsed.watchHistory);
+      }
+      if (Array.isArray(parsed.likedShorts)) {
+        setLikedShorts(parsed.likedShorts);
+        safeWriteJson(LIKED_SHORTS_STORAGE_KEY, parsed.likedShorts);
+      }
+      if (parsed.reactionsByVideo && typeof parsed.reactionsByVideo === "object") {
+        setReactionsByVideo(parsed.reactionsByVideo);
+        safeWriteJson(REACTIONS_STORAGE_KEY, parsed.reactionsByVideo);
+      }
+      return { ok: true, message: "Backup restored!" };
+    } catch {
+      return { ok: false, message: "Could not parse backup JSON." };
+    }
+  }, []);
+
   const value = useMemo<WatchContextValue>(
     () => ({
       series,
@@ -873,6 +1024,13 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       customProfiles,
       updateCustomProfile,
       getProfileDisplay,
+      miniPlayer,
+      openMiniPlayer,
+      closeMiniPlayer,
+      reactionsByVideo,
+      addReaction,
+      exportBackupJson,
+      importBackupJson,
       hydrated,
     }),
     [
@@ -921,6 +1079,13 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       customProfiles,
       updateCustomProfile,
       getProfileDisplay,
+      miniPlayer,
+      openMiniPlayer,
+      closeMiniPlayer,
+      reactionsByVideo,
+      addReaction,
+      exportBackupJson,
+      importBackupJson,
       hydrated,
     ],
   );

@@ -2,7 +2,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Camera, Download, Play, Trash2, Info, RotateCcw, Users } from "lucide-react";
+import { Camera, Check, Copy, Download, Play, Trash2, Info, RotateCcw, Upload, Users } from "lucide-react";
 import type {
   WatchEpisode,
   WatchSeries,
@@ -36,10 +36,16 @@ export function MyListClient() {
     setShowProfilePicker,
     getProfileDisplay,
     updateCustomProfile,
+    exportBackupJson,
+    importBackupJson,
     hydrated,
   } = useWatch();
 
   const [activeTab, setActiveTab] = useState<ListTab>("all");
+  const [backupOpen, setBackupOpen] = useState(false);
+  const [backupText, setBackupText] = useState("");
+  const [backupStatus, setBackupStatus] = useState<string | null>(null);
+  const [copiedBackup, setCopiedBackup] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const activeProfile = getProfileDisplay(activeProfileId);
 
@@ -189,6 +195,17 @@ export function MyListClient() {
             </button>
             <button
               type="button"
+              onClick={() => {
+                setBackupOpen((v) => !v);
+                setBackupStatus(null);
+              }}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-white/20 sm:px-3.5 sm:py-2 sm:text-xs"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              <span>Backup</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setShowProfilePicker(true)}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-white/20 sm:px-3.5 sm:py-2 sm:text-xs"
             >
@@ -198,6 +215,73 @@ export function MyListClient() {
             </button>
           </div>
         </div>
+
+        {/* Local Backup / Sync Panel (Export / Import JSON between Web, APK & Windows PC) */}
+        {backupOpen && (
+          <div className="mb-5 rounded-xl border border-white/15 bg-[#1b1b1b] p-4">
+            <p className="text-sm font-bold text-white">Sync / Backup Profile Data (JSON)</p>
+            <p className="mt-1 text-xs text-neutral-400">
+              Export your My List, Continue Watching, Watched history, and settings to move between Web, APK, and Windows PC.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const raw = exportBackupJson();
+                  setBackupText(raw);
+                  const blob = new Blob([raw], { type: "application/json" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `heartflix-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  setBackupStatus("Backup JSON downloaded.");
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-white px-3 py-1.5 text-xs font-semibold text-black hover:bg-neutral-200"
+              >
+                <Download className="h-3.5 w-3.5" /> Download JSON
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const raw = exportBackupJson();
+                  setBackupText(raw);
+                  void navigator.clipboard?.writeText(raw);
+                  setCopiedBackup(true);
+                  setBackupStatus("Backup code copied to clipboard.");
+                  window.setTimeout(() => setCopiedBackup(false), 1800);
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+              >
+                {copiedBackup ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedBackup ? "Copied" : "Copy Code"}
+              </button>
+            </div>
+            <textarea
+              value={backupText}
+              onChange={(e) => setBackupText(e.target.value)}
+              placeholder="Paste backup JSON here to restore..."
+              rows={4}
+              className="mt-3 w-full rounded border border-white/15 bg-black/60 p-2.5 font-mono text-[11px] text-neutral-200 outline-none focus:border-white/50"
+            />
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const res = importBackupJson(backupText);
+                  setBackupStatus(res.message);
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-[#e50914] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#f40612]"
+              >
+                <Upload className="h-3.5 w-3.5" /> Restore Backup
+              </button>
+              {backupStatus && (
+                <span className="text-xs font-medium text-emerald-300">{backupStatus}</span>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>

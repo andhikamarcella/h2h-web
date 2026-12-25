@@ -39,6 +39,7 @@ import {
   isMobileViewport,
 } from "@/lib/watch/mobile-fullscreen";
 import { HeartflixLogo } from "./HeartflixLogo";
+import { PlayerQuickExtras } from "./PlayerQuickExtras";
 import { useWatch } from "./WatchContext";
 import {
   SUBTITLE_LANG_OPTIONS,
@@ -1578,6 +1579,12 @@ export function NetflixPlayer({
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <PlayerQuickExtras
+                videoId={episode.videoId}
+                title={episode.title}
+                getCurrentTime={() => playerRef.current?.getCurrentTime?.() ?? currentTime}
+              />
+
               <button
                 type="button"
                 onClick={() => toggleWatched(episode.videoId)}
