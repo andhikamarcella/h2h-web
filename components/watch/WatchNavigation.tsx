@@ -15,6 +15,7 @@ import { HeartflixLogo, HeartflixRibbon } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
 import { usePwa } from "./PwaManager";
 import { useAppState } from "@/components/providers/AppStateProvider";
+import { useAutoHideChrome } from "@/lib/watch/useAutoHideChrome";
 import { SUBTITLE_LANG_OPTIONS } from "./useNetflixCaptions";
 
 const NAV_LINKS = [
@@ -53,6 +54,7 @@ export function WatchNavigation() {
   const [scrolled, setScrolled] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const chromeHidden = useAutoHideChrome(!profileMenuOpen);
 
   const isFullscreenRoute =
     pathname.startsWith("/watch/player/") ||
@@ -118,12 +120,20 @@ export function WatchNavigation() {
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-40 transition-colors duration-300 select-none ${
+      className={`fixed inset-x-0 top-0 z-40 transition-[background-color,transform] duration-300 select-none will-change-transform ${
+        chromeHidden && !profileMenuOpen
+          ? "-translate-y-full md:translate-y-0"
+          : "translate-y-0"
+      } ${
         scrolled
           ? "bg-[#141414]"
           : "bg-gradient-to-b from-black/80 via-black/40 to-transparent"
       }`}
-      style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
+      style={{
+        paddingTop: "env(safe-area-inset-top, 0px)",
+        paddingLeft: "env(safe-area-inset-left, 0px)",
+        paddingRight: "env(safe-area-inset-right, 0px)",
+      }}
     >
       <div className="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-3 px-4 sm:h-[68px] sm:px-8 lg:px-14">
         {/* Left: Desktop = Crisp HEARTFLIX Wordmark + Nav | Mobile = 3D Ribbon + "For {Profile}" */}

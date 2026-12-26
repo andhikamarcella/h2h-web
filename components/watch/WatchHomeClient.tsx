@@ -425,7 +425,7 @@ export function WatchHomeClient() {
     >
       <FeaturedHero />
 
-      <div className="hf-tv-rails-wrap relative z-20 mt-3 space-y-4 pb-10 md:-mt-16 md:space-y-5 lg:-mt-20">
+      <div className="hf-tv-rails-wrap relative z-20 mt-3 space-y-4 pb-10 md:-mt-16 md:space-y-5 lg:-mt-20 [@media(max-height:500px)]:mt-3">
         {/* Quick Filter Bar: Era, Duration, Sub ID, Members (duo/unit), Timeline, Surprise Me! */}
         <div className="mx-auto max-w-[1600px] space-y-2.5 px-4 sm:px-8 lg:px-14">
           <div className="flex flex-col gap-2 2xl:flex-row 2xl:items-center 2xl:justify-between">

@@ -691,7 +691,7 @@ export function FeaturedHero() {
             ? { transform: `translate3d(${dragOffset}px, 0, 0)` }
             : undefined
         }
-        className="hf-tv-hero group/hero relative isolate mx-4 flex min-h-[430px] flex-col justify-end overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl transition-transform duration-150 will-change-transform sm:mx-8 sm:min-h-[470px] md:mx-0 md:min-h-[76vh] md:rounded-none md:border-0 md:shadow-none lg:h-[85vh] lg:max-h-[860px]"
+        className="hf-tv-hero group/hero relative isolate mx-4 flex h-[54svh] min-h-[340px] max-h-[480px] flex-col justify-end overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl transition-transform duration-150 will-change-transform sm:mx-8 sm:min-h-[420px] sm:max-h-[520px] md:mx-0 md:h-[76vh] md:min-h-[320px] md:max-h-[860px] md:rounded-none md:border-0 md:shadow-none lg:h-[85vh] [@media(max-height:500px)]:h-[92svh] [@media(max-height:500px)]:min-h-[310px]"
       >
         {/* Full-bleed poster backdrop fallback (never hidden by opacity-0 so SSR/cached posters paint instantly) */}
         <div
@@ -834,7 +834,7 @@ export function FeaturedHero() {
         </button>
 
         {/* Hero Foreground Container: Mobile Centered Netflix Card vs Desktop/TV Left Netflix Billboard */}
-        <div className="hf-tv-hero-body relative z-20 mx-auto flex w-full max-w-[1600px] items-end justify-between gap-4 px-4 pt-20 pb-4 sm:px-8 sm:pb-6 md:pt-24 md:pb-16 lg:px-14 lg:pb-24">
+        <div className="hf-tv-hero-body relative z-20 mx-auto flex w-full max-w-[1600px] items-end justify-between gap-4 px-4 pt-16 pb-4 sm:px-8 sm:pb-6 md:pt-20 md:pb-14 lg:px-14 lg:pb-24 [@media(max-height:500px)]:pb-5 [@media(max-height:500px)]:pt-14">
           <div className="flex w-full flex-col items-center text-center md:max-w-xl md:items-start md:text-left">
             {/* Iconic Netflix "[H] SERIES" Lockup + Official Hearts2Hearts Gothic Wordmark */}
             <div className="flex flex-wrap items-center justify-center gap-2 md:justify-start">
@@ -879,9 +879,9 @@ export function FeaturedHero() {
               {featuredSeries.description}
             </p>
 
-            {/* Highlight Moment Strip (desktop only, shown only once loaded to avoid jarring empty bars) */}
+            {/* Highlight Moment Strip (desktop only, hidden on short landscape phones) */}
             {activeHighlight ? (
-              <div className="mt-2.5 hidden max-w-lg items-center gap-2 rounded-[4px] border border-white/15 bg-black/65 px-2.5 py-1.5 text-left text-[11px] text-neutral-200 md:flex">
+              <div className="mt-2.5 hidden max-w-lg items-center gap-2 rounded-[4px] border border-white/15 bg-black/65 px-2.5 py-1.5 text-left text-[11px] text-neutral-200 md:flex [@media(max-height:500px)]:hidden">
                 <Flame className="h-3.5 w-3.5 shrink-0 text-[#e50914]" />
                 <span className="shrink-0 font-bold text-white tabular-nums">
                   {activeHighlight.timestampLabel}

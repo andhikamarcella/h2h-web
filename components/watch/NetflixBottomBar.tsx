@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Flame, Home, Laugh } from "lucide-react";
 import { useWatch } from "./WatchContext";
 import { useAppState } from "@/components/providers/AppStateProvider";
+import { useAutoHideChrome } from "@/lib/watch/useAutoHideChrome";
 
 const TABS = [
   { href: "/watch", labelEn: "Home", labelId: "Beranda", icon: Home, exact: true },
@@ -18,6 +19,7 @@ export function NetflixBottomBar() {
   const { myList, activeProfileId, getProfileDisplay } = useWatch();
   const { resolvedLanguage } = useAppState();
   const isId = resolvedLanguage === "id";
+  const chromeHidden = useAutoHideChrome(true);
 
   if (
     pathname.startsWith("/watch/player/") ||
@@ -32,8 +34,14 @@ export function NetflixBottomBar() {
   return (
     <nav
       aria-label="Heartflix app navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#121212] md:hidden"
-      style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+      className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#121212] transition-transform duration-300 will-change-transform md:hidden ${
+        chromeHidden ? "translate-y-full pointer-events-none" : "translate-y-0"
+      }`}
+      style={{
+        paddingBottom: "env(safe-area-inset-bottom, 0px)",
+        paddingLeft: "env(safe-area-inset-left, 0px)",
+        paddingRight: "env(safe-area-inset-right, 0px)",
+      }}
     >
       <div className="grid h-[58px] grid-cols-4">
         {TABS.map((tab) => {
