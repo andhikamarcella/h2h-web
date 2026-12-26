@@ -16,6 +16,7 @@ import { TvSpatialNavigation } from "@/components/watch/TvSpatialNavigation";
 import { FloatingMiniPlayer } from "@/components/watch/FloatingMiniPlayer";
 import { KeyboardShortcutsModal } from "@/components/watch/KeyboardShortcutsModal";
 import { BackToTopButton } from "@/components/watch/BackToTopButton";
+import { HeartflixFooter } from "@/components/watch/HeartflixFooter";
 import "./heartflix.css";
 
 const netflixSans = localFont({
@@ -83,7 +84,8 @@ export default function WatchLayout({
           <MobilePreviewSheet />
           <SeriesInfoModal />
           <CastProfileModal />
-          <div className="min-h-screen pb-20 md:pb-8">{children}</div>
+          <div className="min-h-screen pb-8 md:pb-4">{children}</div>
+          <HeartflixFooter />
           <FloatingMiniPlayer />
           <BackToTopButton />
           <KeyboardShortcutsModal />

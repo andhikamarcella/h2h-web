@@ -1,7 +1,13 @@
 import { NextRequest } from "next/server";
 import { createGeminiClient } from "@/lib/gemini/client";
 import { checkRateLimit } from "@/lib/gemini/rate-limit";
-import { buildSystemInstruction } from "@/lib/knowledge/h2h-knowledge";
+import {
+  ADULT_COMPANION_IDS,
+  buildSystemInstruction,
+  type AuTrope,
+  type ChatMode,
+  type TypingStyle,
+} from "@/lib/knowledge/h2h-knowledge";
 import { MEMBERS } from "@/lib/data/members";
 import { LANGUAGE_OPTIONS, type SupportedLang } from "@/lib/data/i18n";
 
@@ -72,6 +78,9 @@ export async function POST(req: NextRequest) {
     companionId?: unknown;
     language?: unknown;
     messages?: unknown;
+    mode?: unknown;
+    typingStyle?: unknown;
+    auTrope?: unknown;
   };
 
   const companionId =
@@ -82,6 +91,31 @@ export async function POST(req: NextRequest) {
     typeof raw.language === "string" && VALID_LANGS.has(raw.language as SupportedLang)
       ? (raw.language as SupportedLang)
       : "auto";
+  const validModes = new Set<ChatMode>(["bestie", "date", "au"]);
+  const validStyles = new Set<TypingStyle>(["santai", "manis", "kocak"]);
+  const validTropes = new Set<AuTrope>([
+    "cafe",
+    "kampus",
+    "tetangga",
+    "roadtrip",
+    "misteri",
+    "timeloop",
+  ]);
+  const rawMode: ChatMode =
+    typeof raw.mode === "string" && validModes.has(raw.mode as ChatMode)
+      ? (raw.mode as ChatMode)
+      : "bestie";
+  // Server-side safety clamp: virtual date mode strictly for 18+ adult fictional companions
+  const mode: ChatMode =
+    rawMode === "date" && !ADULT_COMPANION_IDS.has(companionId) ? "bestie" : rawMode;
+  const typingStyle: TypingStyle =
+    typeof raw.typingStyle === "string" && validStyles.has(raw.typingStyle as TypingStyle)
+      ? (raw.typingStyle as TypingStyle)
+      : "santai";
+  const auTrope: AuTrope =
+    typeof raw.auTrope === "string" && validTropes.has(raw.auTrope as AuTrope)
+      ? (raw.auTrope as AuTrope)
+      : "cafe";
 
   if (!Array.isArray(raw.messages) || raw.messages.length === 0) {
     return Response.json({ error: "Messages array is required." }, { status: 400 });
@@ -123,7 +157,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const systemInstruction = buildSystemInstruction(companionId, language);
+  const systemInstruction = buildSystemInstruction(companionId, language, {
+    mode,
+    typingStyle,
+    auTrope,
+  });
   const historyTranscript =
     sanitizedMessages.length > 1
       ? sanitizedMessages
@@ -167,7 +205,7 @@ export async function POST(req: NextRequest) {
                 model: candidateModel,
                 input: promptInput,
                 system_instruction: systemInstruction,
-                generation_config: { max_output_tokens: 900 },
+                generation_config: { max_output_tokens: mode === "au" ? 1150 : 900 },
                 store: false,
                 stream: true,
               }),

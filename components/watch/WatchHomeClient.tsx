@@ -591,14 +591,14 @@ export function WatchHomeClient() {
         {/* AI Mood Picker ("Teman Nonton") with Gemini + instant local fallback */}
         <AiMoodPicker />
 
-        {/* Curated Mood Playlists (Binge Mode) */}
+        {/* Curated Mood Playlists (Netflix-styled dark quick picks) */}
         <section className="mx-auto max-w-[1600px] px-4 sm:px-8 lg:px-14">
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-2.5">
             {MOOD_PLAYLISTS.map((pl) => (
               <Link
                 key={pl.id}
                 href={`/watch/player/${pl.firstVideoId}`}
-                className={`group flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-gradient-to-r ${pl.gradient} px-4 py-3 transition hover:border-white/35`}
+                className="group flex items-center justify-between gap-3 rounded-[4px] border border-white/10 border-l-[3px] border-l-[#e50914] bg-[#181818] px-4 py-3 transition hover:border-white/25 hover:bg-[#232323]"
               >
                 <div className="min-w-0">
                   <span className="inline-flex items-center gap-1 text-[10px] font-bold tracking-wider text-neutral-300 uppercase">

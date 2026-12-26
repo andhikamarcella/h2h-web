@@ -7,10 +7,14 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
   AlertTriangle,
+  Bookmark,
+  BookOpen,
   Bot,
   Check,
   Copy,
   Globe,
+  Heart,
+  Lock,
   RefreshCw,
   Send,
   Sparkles,
@@ -18,6 +22,12 @@ import {
 } from "lucide-react";
 import { MEMBERS } from "@/lib/data/members";
 import { LANGUAGE_OPTIONS, type SupportedLang } from "@/lib/data/i18n";
+import {
+  ADULT_COMPANION_IDS,
+  type AuTrope,
+  type ChatMode,
+  type TypingStyle,
+} from "@/lib/knowledge/h2h-knowledge";
 import { useAppState } from "@/components/providers/AppStateProvider";
 import { H2HLogo } from "@/components/brand/H2HLogo";
 
@@ -25,6 +35,14 @@ interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
+}
+
+interface SavedAuStory {
+  id: string;
+  companionName: string;
+  trope: AuTrope;
+  content: string;
+  savedAt: number;
 }
 
 const DEFAULT_STARTERS = [
@@ -35,7 +53,64 @@ const DEFAULT_STARTERS = [
   "Tell me about the members!",
 ];
 
-const CHAT_STORAGE_PREFIX = "h2h-ai-history-v1-";
+const DATE_STARTERS_ID = [
+  "Udah makan belum? Lagi ngapain nih?",
+  "Andai sore ini kita jalan berdua, mau ke mana?",
+  "Lagi capek banget hari ini, semangatin dong hehe",
+  "Temenin aku ngopi sambil ngobrol santai yuk",
+];
+
+const DATE_STARTERS_EN = [
+  "Have you eaten yet? What are you up to?",
+  "If we went on a cozy walk this evening, where should we go?",
+  "Had a tiring day, cheer me up?",
+  "Keep me company for a coffee chat!",
+];
+
+const AU_STARTERS_ID: Record<AuTrope, string> = {
+  cafe: "Mulai AU Cafe Barista pas hujan sore, aku baru masuk kedai kamu",
+  kampus: "Mulai AU Kampus, kita sekelompok tugas tapi ketiduran di perpus",
+  tetangga: "Mulai AU Tetangga Sebelah, malem ini mati lampu di lorong kosan",
+  roadtrip: "Mulai AU Roadtrip, mobil kita nyasar ke pantai pas matahari terbenam",
+  misteri: "Mulai AU Misteri, kita nemu surat misterius di loker klub",
+  timeloop: "Mulai AU Time-Loop, jam 17:00 hari ini terus keulang dan cuma kita yang sadar",
+};
+
+const AU_TROPES: { id: AuTrope; label: string; emoji: string }[] = [
+  { id: "cafe", label: "Cafe Barista", emoji: "☕" },
+  { id: "kampus", label: "Kampus", emoji: "🎒" },
+  { id: "tetangga", label: "Tetangga", emoji: "🏠" },
+  { id: "roadtrip", label: "Roadtrip", emoji: "🚗" },
+  { id: "misteri", label: "Misteri", emoji: "🔎" },
+  { id: "timeloop", label: "Time-Loop", emoji: "⏳" },
+];
+
+const TYPING_STYLES: { id: TypingStyle; labelId: string; labelEn: string }[] = [
+  { id: "santai", labelId: "Santai", labelEn: "Casual" },
+  { id: "manis", labelId: "Manis", labelEn: "Sweet" },
+  { id: "kocak", labelId: "Kocak", labelEn: "Playful" },
+];
+
+const CHAT_STORAGE_PREFIX = "h2h-ai-history-v2-";
+const SAVED_AU_STORAGE_KEY = "h2h-ai-saved-au-v1";
+
+function extractAuChoices(text: string): { body: string; choices: { key: string; label: string }[] } {
+  const lines = text.split("\n");
+  const choices: { key: string; label: string }[] = [];
+  const bodyLines: string[] = [];
+  for (const line of lines) {
+    const m = line.trim().match(/^\[([ABC])\]\s+(.+)$/);
+    if (m) {
+      choices.push({ key: m[1], label: m[2].trim() });
+    } else {
+      bodyLines.push(line);
+    }
+  }
+  return {
+    body: bodyLines.join("\n").trim(),
+    choices: choices.length >= 2 ? choices : [],
+  };
+}
 
 function makeMessageId(prefix: string, seq: number): string {
   return `${prefix}-${seq}-${Math.random().toString(36).slice(2, 7)}`;
@@ -44,13 +119,30 @@ function makeMessageId(prefix: string, seq: number): string {
 export function AIChatStudio() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { language, setLanguage, t } = useAppState();
+  const { language, setLanguage, resolvedLanguage, t } = useAppState();
+  const isId = resolvedLanguage === "id";
 
   const rawParam = searchParams.get("companion");
   const companionId =
     rawParam && (rawParam === "assistant" || MEMBERS.some((m) => m.id === rawParam))
       ? rawParam
       : "assistant";
+
+  const isAdultCompanion = ADULT_COMPANION_IDS.has(companionId);
+  const [chatMode, setChatMode] = useState<ChatMode>("bestie");
+  const [typingStyle, setTypingStyle] = useState<TypingStyle>("santai");
+  const [auTrope, setAuTrope] = useState<AuTrope>("cafe");
+  const [savedStories, setSavedStories] = useState<SavedAuStory[]>([]);
+  const [showSavedAu, setShowSavedAu] = useState(false);
+
+  const effectiveMode: ChatMode =
+    companionId === "assistant"
+      ? "bestie"
+      : chatMode === "date" && !isAdultCompanion
+        ? "bestie"
+        : chatMode;
+
+  const storageKey = `${CHAT_STORAGE_PREFIX}${companionId}-${effectiveMode}`;
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -76,6 +168,42 @@ export function AIChatStudio() {
     [companionId]
   );
 
+  useEffect(() => {
+    const tId = window.setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem(SAVED_AU_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as SavedAuStory[];
+          if (Array.isArray(parsed)) setSavedStories(parsed);
+        }
+      } catch {
+        // ignore
+      }
+    }, 0);
+    return () => window.clearTimeout(tId);
+  }, []);
+
+  const saveAuScene = (content: string) => {
+    seqRef.current += 1;
+    const now = new Date().getTime();
+    const entry: SavedAuStory = {
+      id: makeMessageId("au", seqRef.current),
+      companionName: activeMember?.name ?? "H2H",
+      trope: auTrope,
+      content,
+      savedAt: now,
+    };
+    setSavedStories((prev) => {
+      const next = [entry, ...prev].slice(0, 20);
+      try {
+        window.localStorage.setItem(SAVED_AU_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
   const companionMeta = useMemo(() => {
     if (!activeMember) {
       return {
@@ -93,19 +221,39 @@ export function AIChatStudio() {
       };
     }
 
+    const modeGreeting =
+      effectiveMode === "date"
+        ? isId
+          ? `haii kamu akhirnya dateng juga ${activeMember.emoji}\nhari ini gimana, capek ga? cerita sini yuk, aku temenin`
+          : `hey you're finally here ${activeMember.emoji}\nhow was your day? come tell me everything`
+        : effectiveMode === "au"
+          ? isId
+            ? `oke sip, siap bikin cerita AU bareng ${activeMember.name} ${activeMember.emoji}!\npilih trope di atas terus pencet starter biar langsung mulai ya`
+            : `ready to write an interactive AU thread with ${activeMember.name} ${activeMember.emoji}!\npick a trope above and hit a starter to begin`
+          : activeMember.aiCompanion.greeting;
+
+    const modeStarters =
+      effectiveMode === "date"
+        ? isId
+          ? DATE_STARTERS_ID
+          : DATE_STARTERS_EN
+        : effectiveMode === "au"
+          ? [AU_STARTERS_ID[auTrope], isId ? "Bikin plot twist kocak!" : "Add a funny plot twist!"]
+          : [...activeMember.aiCompanion.starterPrompts, "Ngobrol santai soal Lemon Tang yuk!"];
+
     return {
       id: activeMember.id,
       title: activeMember.aiCompanion.title,
       subtitle: `${activeMember.name} (${activeMember.koreanName}) · ${activeMember.aiCompanion.tagline}`,
       emoji: activeMember.emoji,
-      portraitUrl: activeMember.portraitUrl,
       accentHex: activeMember.accentHex,
       accentGradient: activeMember.gradientClass,
-      greeting: activeMember.aiCompanion.greeting,
-      starters: [...activeMember.aiCompanion.starterPrompts, "Let's talk about Lemon Tang!"],
+      portraitUrl: `/images/heartsflix/member-${activeMember.id}.webp`,
+      greeting: modeGreeting,
+      starters: modeStarters,
       isFictionalRoleplay: true,
     };
-  }, [activeMember, t.ai.assistantSub, t.ai.assistantTitle]);
+  }, [activeMember, effectiveMode, isId, auTrope, t.ai.assistantSub, t.ai.assistantTitle]);
 
   const selectCompanion = (nextId: string) => {
     if (streaming) return;
@@ -116,7 +264,7 @@ export function AIChatStudio() {
     const timer = window.setTimeout(() => {
       setErrorMsg(null);
       try {
-        const saved = window.localStorage.getItem(`${CHAT_STORAGE_PREFIX}${companionId}`);
+        const saved = window.localStorage.getItem(storageKey);
         if (saved) {
           const parsed = JSON.parse(saved) as ChatMessage[];
           if (Array.isArray(parsed) && parsed.length > 0) {
@@ -129,7 +277,7 @@ export function AIChatStudio() {
       }
       setMessages([
         {
-          id: `greeting-${companionId}`,
+          id: `greeting-${storageKey}`,
           role: "assistant",
           content: companionMeta.greeting,
         },
@@ -137,19 +285,16 @@ export function AIChatStudio() {
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, [companionId, companionMeta.greeting]);
+  }, [storageKey, companionMeta.greeting]);
 
   useEffect(() => {
     if (messages.length === 0) return;
     try {
-      window.localStorage.setItem(
-        `${CHAT_STORAGE_PREFIX}${companionId}`,
-        JSON.stringify(messages.slice(-30))
-      );
+      window.localStorage.setItem(storageKey, JSON.stringify(messages.slice(-30)));
     } catch {
       // Ignore storage quota
     }
-  }, [messages, companionId]);
+  }, [messages, storageKey]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -195,6 +340,9 @@ export function AIChatStudio() {
         body: JSON.stringify({
           companionId,
           language,
+          mode: effectiveMode,
+          typingStyle,
+          auTrope,
           messages: apiMessages,
         }),
       });
@@ -279,7 +427,7 @@ export function AIChatStudio() {
     setMessages(reset);
     setErrorMsg(null);
     try {
-      window.localStorage.setItem(`${CHAT_STORAGE_PREFIX}${companionId}`, JSON.stringify(reset));
+      window.localStorage.setItem(storageKey, JSON.stringify(reset));
     } catch {
       // Ignore
     }
@@ -350,7 +498,7 @@ export function AIChatStudio() {
                   style={{ borderColor: member.accentHex }}
                 >
                   <Image
-                    src={member.portraitUrl}
+                    src={`/images/heartsflix/member-${member.id}.webp`}
                     alt={member.name}
                     fill
                     unoptimized
@@ -421,7 +569,7 @@ export function AIChatStudio() {
                   >
                     <div className="relative h-full w-full overflow-hidden rounded-[0.45rem]">
                       <Image
-                        src={member.portraitUrl}
+                        src={`/images/heartsflix/member-${member.id}.webp`}
                         alt={member.name}
                         fill
                         unoptimized
@@ -535,19 +683,160 @@ export function AIChatStudio() {
           </div>
 
           {companionMeta.isFictionalRoleplay && (
-            <div className="mt-3 rounded-2xl border border-amber-200/90 bg-amber-50/90 px-3.5 py-2 text-[11px] font-extrabold tracking-wide text-amber-900">
-              {t.ai.disclaimer}
+            <div className="mt-3 space-y-2">
+              {/* Mode Switcher: Bestie / Pacar Virtual (18+) / Cerita AU */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setChatMode("bestie")}
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                    effectiveMode === "bestie"
+                      ? "bg-[#162442] text-white shadow-xs"
+                      : "bg-white/75 text-slate-700 hover:bg-white"
+                  }`}
+                >
+                  <Sparkles className="h-3 w-3" />
+                  {isId ? "Teman" : "Bestie"}
+                </button>
+                <button
+                  type="button"
+                  disabled={!isAdultCompanion}
+                  onClick={() => isAdultCompanion && setChatMode("date")}
+                  title={
+                    !isAdultCompanion
+                      ? isId
+                        ? "Mode Pacar Virtual hanya untuk persona dewasa 18+."
+                        : "Virtual Date mode is only for 18+ adult personas."
+                      : undefined
+                  }
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                    !isAdultCompanion
+                      ? "cursor-not-allowed bg-white/40 text-slate-400"
+                      : effectiveMode === "date"
+                        ? "cursor-pointer bg-rose-500 text-white shadow-xs"
+                        : "cursor-pointer bg-white/75 text-rose-700 hover:bg-white"
+                  }`}
+                >
+                  {isAdultCompanion ? <Heart className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
+                  {isId ? "Pacar Virtual" : "Virtual Date"}
+                  {!isAdultCompanion && " (18+)"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChatMode("au")}
+                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                    effectiveMode === "au"
+                      ? "bg-indigo-600 text-white shadow-xs"
+                      : "bg-white/75 text-indigo-700 hover:bg-white"
+                  }`}
+                >
+                  <BookOpen className="h-3 w-3" />
+                  {isId ? "Cerita AU" : "AU Story"}
+                </button>
+
+                {/* Typing Style Selector */}
+                <div className="ml-auto flex items-center gap-1 rounded-full bg-white/60 p-0.5">
+                  {TYPING_STYLES.map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setTypingStyle(st.id)}
+                      className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[10px] font-bold transition ${
+                        typingStyle === st.id
+                          ? "bg-sky-500 text-white"
+                          : "text-slate-600 hover:text-[#162442]"
+                      }`}
+                    >
+                      {isId ? st.labelId : st.labelEn}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* AU Trope Pills + Saved AU toggle */}
+              {effectiveMode === "au" && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {AU_TROPES.map((tr) => (
+                    <button
+                      key={tr.id}
+                      type="button"
+                      onClick={() => setAuTrope(tr.id)}
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
+                        auTrope === tr.id
+                          ? "border-indigo-500 bg-indigo-50 text-indigo-800"
+                          : "border-white bg-white/65 text-slate-600 hover:bg-white"
+                      }`}
+                    >
+                      <span>{tr.emoji}</span>
+                      {tr.label}
+                    </button>
+                  ))}
+                  {savedStories.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowSavedAu((v) => !v)}
+                      className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-800"
+                    >
+                      <Bookmark className="h-3 w-3" />
+                      {isId ? `Tersimpan (${savedStories.length})` : `Saved (${savedStories.length})`}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              <div className="rounded-xl border border-amber-200/90 bg-amber-50/90 px-3 py-1.5 text-[10px] font-bold text-amber-900">
+                {effectiveMode === "date"
+                  ? isId
+                    ? "Simulasi pacar virtual fiksi AI (100% SFW/manis, bukan member asli). Untuk karakter <18 (Ian & Ye-on) tetap mode Teman."
+                    : "Fictional AI virtual-date simulation (wholesome SFW, not the real member). Minor personas stay in Bestie mode."
+                  : t.ai.disclaimer}
+              </div>
             </div>
           )}
         </div>
+
+        {/* Saved AU Drawer */}
+        {showSavedAu && savedStories.length > 0 && (
+          <div className="max-h-44 overflow-y-auto border-b border-amber-200/80 bg-amber-50/90 p-3 text-xs">
+            <div className="mb-2 flex items-center justify-between">
+              <p className="font-bold text-amber-900">
+                {isId ? "Cerita AU Tersimpan" : "Saved AU Scenes"}
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowSavedAu(false)}
+                className="cursor-pointer text-[11px] font-bold text-amber-700 hover:underline"
+              >
+                {isId ? "Tutup" : "Close"}
+              </button>
+            </div>
+            <div className="space-y-2">
+              {savedStories.map((st) => (
+                <div key={st.id} className="rounded-xl border border-amber-200 bg-white p-2.5">
+                  <p className="text-[10px] font-bold text-indigo-600 uppercase">
+                    {st.companionName} · {st.trope}
+                  </p>
+                  <p className="mt-0.5 line-clamp-3 whitespace-pre-line text-slate-700">
+                    {st.content}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Messages Feed */}
         <div
           ref={scrollRef}
           className="scrapbook-grid flex-1 space-y-4 overflow-y-auto p-4 sm:p-6"
         >
-          {messages.map((msg) => {
+          {messages.map((msg, msgIdx) => {
             const isUser = msg.role === "user";
+            const auParsed =
+              !isUser && effectiveMode === "au" && msg.content
+                ? extractAuChoices(msg.content)
+                : { body: msg.content, choices: [] };
+            const isLatestAi = !isUser && msgIdx === messages.length - 1;
             return (
               <div
                 key={msg.id}
@@ -592,31 +881,62 @@ export function AIChatStudio() {
                   {isUser ? (
                     <p className="whitespace-pre-wrap">{msg.content}</p>
                   ) : msg.content ? (
-                    <div className="prose prose-sm max-w-none prose-p:my-1.5 prose-ul:my-1.5 prose-a:text-sky-600 prose-a:font-semibold">
-                      <ReactMarkdown
-                        remarkPlugins={[remarkGfm]}
-                        components={{
-                          a: ({ href, children }) => (
-                            <a href={href} target="_blank" rel="noopener noreferrer">
-                              {children}
-                            </a>
-                          ),
-                        }}
-                      >
-                        {msg.content}
-                      </ReactMarkdown>
-                    </div>
+                    <>
+                      <div className="prose prose-sm max-w-none prose-p:my-1.5 prose-ul:my-1.5 prose-a:text-sky-600 prose-a:font-semibold">
+                        <ReactMarkdown
+                          remarkPlugins={[remarkGfm]}
+                          components={{
+                            a: ({ href, children }) => (
+                              <a href={href} target="_blank" rel="noopener noreferrer">
+                                {children}
+                              </a>
+                            ),
+                          }}
+                        >
+                          {auParsed.body}
+                        </ReactMarkdown>
+                      </div>
+                      {isLatestAi && !streaming && auParsed.choices.length > 0 && (
+                        <div className="mt-3 flex flex-col gap-1.5 border-t border-slate-100 pt-2.5">
+                          <p className="text-[10px] font-bold tracking-wider text-indigo-600 uppercase">
+                            {isId ? "Pilih Lanjutan Cerita:" : "Choose Next Action:"}
+                          </p>
+                          {auParsed.choices.map((ch) => (
+                            <button
+                              key={ch.key}
+                              type="button"
+                              onClick={() => void sendMessage(`${ch.key}. ${ch.label}`)}
+                              className="cursor-pointer rounded-xl border border-indigo-200 bg-indigo-50/80 px-3 py-1.5 text-left text-xs font-semibold text-indigo-900 transition hover:bg-indigo-100"
+                            >
+                              <span className="mr-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white">
+                                {ch.key}
+                              </span>
+                              {ch.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </>
                   ) : (
                     <div className="flex items-center gap-1.5 py-1 text-xs font-semibold text-sky-600">
                       <span className="h-2 w-2 animate-bounce rounded-full bg-sky-400" />
                       <span className="h-2 w-2 animate-bounce rounded-full bg-yellow-400 [animation-delay:120ms]" />
                       <span className="h-2 w-2 animate-bounce rounded-full bg-pink-400 [animation-delay:240ms]" />
-                      <span className="ml-1">{t.ai.thinking}</span>
+                      <span className="ml-1">{isId ? "lagi ngetik..." : t.ai.thinking}</span>
                     </div>
                   )}
 
                   {!isUser && msg.content && (
-                    <div className="mt-2 flex items-center justify-end gap-2 border-t border-slate-100 pt-1.5 text-[11px] text-slate-400">
+                    <div className="mt-2 flex items-center justify-end gap-2.5 border-t border-slate-100 pt-1.5 text-[11px] text-slate-400">
+                      {effectiveMode === "au" && !msg.id.startsWith("greeting-") && (
+                        <button
+                          type="button"
+                          onClick={() => saveAuScene(auParsed.body)}
+                          className="inline-flex cursor-pointer items-center gap-1 hover:text-amber-600"
+                        >
+                          <Bookmark className="h-3 w-3" /> {isId ? "Simpan AU" : "Save AU"}
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => handleCopy(msg.id, msg.content)}

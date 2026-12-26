@@ -32,7 +32,7 @@ export function BackToTopButton() {
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
       aria-label={isId ? "Kembali ke atas" : "Back to top"}
       title={isId ? "Kembali ke atas" : "Back to top"}
-      className="fixed bottom-20 left-4 z-40 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-[#181818]/90 text-white shadow-lg transition hover:bg-[#e50914] md:bottom-6 md:left-6"
+      className="fixed right-4 bottom-20 z-40 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-[#181818]/90 text-white shadow-lg transition hover:bg-[#e50914] md:right-6 md:bottom-6"
     >
       <ArrowUp className="h-4 w-4" />
     </button>

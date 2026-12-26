@@ -156,11 +156,24 @@ function PosterShelfRow({
         )}
       </div>
 
-      <div className="mx-auto max-w-[1600px]">
+      <div className="group/poster relative mx-auto max-w-[1600px]">
+        <button
+          type="button"
+          onClick={() => scrollDir("left")}
+          aria-label={`Scroll ${title} left`}
+          className={`absolute top-0 bottom-2 left-0 z-30 hidden w-12 cursor-pointer items-center justify-center bg-[#141414]/75 text-white transition-opacity duration-200 hover:bg-[#141414]/90 md:flex ${
+            canScrollLeft
+              ? "opacity-0 group-hover/poster:opacity-100"
+              : "pointer-events-none opacity-0"
+          }`}
+        >
+          <ChevronLeft className="h-8 w-8" />
+        </button>
+
         <div
           ref={scrollerRef}
           onScroll={updateScroll}
-          className="flex gap-2.5 overflow-x-auto scroll-smooth px-4 pb-2 [scrollbar-width:none] sm:gap-3 sm:px-8 lg:px-14 [&::-webkit-scrollbar]:hidden"
+          className="flex gap-1.5 overflow-x-auto scroll-smooth px-4 pb-2 [scrollbar-width:none] sm:gap-2 sm:px-8 lg:px-14 [&::-webkit-scrollbar]:hidden"
         >
           {shelf.items.map((item, idx) => (
             <Link
@@ -168,7 +181,7 @@ function PosterShelfRow({
               href={item.href}
               className="group w-[196px] shrink-0 sm:w-[232px] lg:w-[258px]"
             >
-              <div className="hf-skeleton relative aspect-video w-full overflow-hidden rounded-lg border border-white/10 bg-[#1a1a1a] transition duration-200 group-hover:scale-[1.02] group-hover:border-white/40">
+              <div className="hf-skeleton relative aspect-video w-full overflow-hidden rounded-[4px] bg-[#181818] transition duration-200 group-hover:scale-[1.03] group-hover:ring-1 group-hover:ring-white/45">
                 <img
                   src={item.image}
                   alt={item.title}
@@ -180,17 +193,30 @@ function PosterShelfRow({
                   className="h-full w-full object-cover select-none transition duration-300 group-hover:scale-[1.04]"
                 />
                 {item.badge && (
-                  <span className="absolute top-2 left-2 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-white uppercase">
+                  <span className="absolute top-1.5 left-1.5 rounded-[2px] bg-[#e50914] px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-white uppercase">
                     {item.badge}
                   </span>
                 )}
               </div>
-              <p className="mt-1.5 truncate text-xs font-semibold text-neutral-200 group-hover:text-white sm:text-[13px]">
+              <p className="mt-1.5 truncate text-xs font-medium text-neutral-300 group-hover:text-white sm:text-[13px]">
                 {item.title}
               </p>
             </Link>
           ))}
         </div>
+
+        <button
+          type="button"
+          onClick={() => scrollDir("right")}
+          aria-label={`Scroll ${title} right`}
+          className={`absolute top-0 right-0 bottom-2 z-30 hidden w-12 cursor-pointer items-center justify-center bg-[#141414]/75 text-white transition-opacity duration-200 hover:bg-[#141414]/90 md:flex ${
+            canScrollRight
+              ? "opacity-0 group-hover/poster:opacity-100"
+              : "pointer-events-none opacity-0"
+          }`}
+        >
+          <ChevronRight className="h-8 w-8" />
+        </button>
       </div>
     </section>
   );
@@ -216,11 +242,11 @@ export function HeartsflixArtworkShelves() {
         <PosterShelfRow key={shelf.id} shelf={shelf} isId={isId} />
       ))}
 
-      {/* Subtle Group Banner Card using local Heartsflix artwork */}
+      {/* Group Banner Card using local Heartsflix artwork (clean Netflix feature card) */}
       <section className="mx-auto max-w-[1600px] px-4 pt-2 sm:px-8 lg:px-14">
         <Link
           href="/members"
-          className="group relative block overflow-hidden rounded-xl border border-white/10 bg-[#1a1a1a]"
+          className="group relative block overflow-hidden rounded-[4px] border border-white/10 bg-[#181818]"
         >
           <div className="relative aspect-[16/7] w-full overflow-hidden bg-black sm:aspect-[21/7]">
             <img
@@ -231,7 +257,7 @@ export function HeartsflixArtworkShelves() {
               draggable={false}
               className="h-full w-full object-cover object-center transition duration-500 group-hover:scale-[1.03]"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/45 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#141414]/90 via-[#141414]/45 to-transparent" />
             <div className="absolute inset-y-0 left-0 flex flex-col justify-center p-5 sm:p-8">
               <img
                 src={HEARTSFLIX_BRAND_ASSETS.h2hAltLogo}
@@ -251,17 +277,6 @@ export function HeartsflixArtworkShelves() {
             </div>
           </div>
         </Link>
-        <p className="mt-2 text-center text-[10px] text-neutral-500">
-          {isId ? "Referensi artwork arsip: " : "Archive artwork reference: "}
-          <a
-            href="https://heartsflix.carrd.co/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline hover:text-neutral-300"
-          >
-            heartsflix.carrd.co
-          </a>
-        </p>
       </section>
     </div>
   );

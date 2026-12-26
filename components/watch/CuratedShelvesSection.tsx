@@ -130,7 +130,7 @@ function CuratedShelfRow({
                 href={`/watch/player/${item.youtubeId || ""}`}
                 className="shrink-0"
               >
-                <div className="group relative flex h-full w-[240px] flex-col overflow-hidden rounded-[6px] border border-white/10 bg-[#1c1c1c] transition duration-200 hover:border-white/35 hover:bg-[#242424] sm:w-[270px]">
+                <div className="group relative flex h-full w-[240px] flex-col overflow-hidden rounded-[4px] bg-[#181818] transition duration-200 hover:scale-[1.03] hover:ring-1 hover:ring-white/45 sm:w-[270px]">
                   <div className="relative aspect-video w-full overflow-hidden bg-gradient-to-br from-[#2a1518] via-[#1c1c1c] to-[#0f172a]">
                     {thumbUrl ? (
                       <img

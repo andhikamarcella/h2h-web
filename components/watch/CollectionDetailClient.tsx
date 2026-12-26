@@ -2,13 +2,14 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ExternalLink, Headphones, Play, Tv } from "lucide-react";
+import { ArrowLeft, Check, CheckCircle2, ExternalLink, Headphones, Play, Plus, Tv } from "lucide-react";
 import {
   CARRD_GROUP_LABELS,
   type CarrdEpisodeItem,
   type CarrdExtraSeries,
 } from "@/lib/watch/carrd-collections";
 import { useAppState } from "@/components/providers/AppStateProvider";
+import { useWatch } from "./WatchContext";
 
 export function CollectionDetailClient({
   collection,
@@ -16,6 +17,7 @@ export function CollectionDetailClient({
   collection: CarrdExtraSeries;
 }) {
   const { resolvedLanguage } = useAppState();
+  const { isWatched, toggleWatched, isInMyList, toggleMyList } = useWatch();
   const isId = resolvedLanguage === "id";
 
   // Inline player state for Archive.org embeds, MP4s, or Spotify episodes
@@ -45,6 +47,13 @@ export function CollectionDetailClient({
 
   const firstYtEp = collection.episodes.find((e) => e.youtubeId);
   const groupLabel = CARRD_GROUP_LABELS[collection.group];
+
+  const trackKey = (ep: CarrdEpisodeItem) => ep.youtubeId || `${collection.slug}-${ep.number}`;
+  const watchedTotal = collection.episodes.filter((e) => isWatched(trackKey(e))).length;
+  const progressPct =
+    collection.episodes.length > 0
+      ? Math.round((watchedTotal / collection.episodes.length) * 100)
+      : 0;
 
   const getEpisodeThumb = (ep: CarrdEpisodeItem) => {
     if (ep.thumbnail) return ep.thumbnail;
@@ -177,6 +186,32 @@ export function CollectionDetailClient({
             {collection.genres}
           </p>
         </div>
+
+        {/* Collection Marathon Progress Bar */}
+        <div className="mt-4">
+          <div className="mb-1 flex items-center justify-between text-[11px] font-semibold">
+            <span
+              className={
+                progressPct >= 100
+                  ? "inline-flex items-center gap-1 text-emerald-400"
+                  : "text-neutral-400"
+              }
+            >
+              {progressPct >= 100 && <CheckCircle2 className="h-3 w-3" />}
+              {watchedTotal}/{collection.episodes.length}{" "}
+              {isId ? "ditonton" : "watched"}
+            </span>
+            <span className="font-mono text-neutral-300">{progressPct}%</span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+            <div
+              className={`h-full transition-all duration-300 ${
+                progressPct >= 100 ? "bg-emerald-400" : "bg-[#e50914]"
+              }`}
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+        </div>
       </div>
 
       {/* Category Sub-Tabs (if present in data) */}
@@ -225,6 +260,9 @@ export function CollectionDetailClient({
             const isSelected = activeInlineIdx === globalIdx;
             const thumb = getEpisodeThumb(ep);
             const isYtThumb = !ep.thumbnail && Boolean(ep.youtubeId);
+            const epKey = trackKey(ep);
+            const watched = isWatched(epKey);
+            const saved = ep.youtubeId ? isInMyList("episode", ep.youtubeId) : false;
 
             const cardInner = (
               <>
@@ -288,11 +326,49 @@ export function CollectionDetailClient({
                   <h3 className="line-clamp-2 text-xs leading-snug font-bold text-white group-hover:text-amber-300 sm:text-sm">
                     {ep.title}
                   </h3>
-                  {ep.category && (
-                    <p className="mt-1.5 text-[10px] font-medium text-neutral-400">
-                      {ep.category}
-                    </p>
-                  )}
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <span className="truncate text-[10px] font-medium text-neutral-400">
+                      {ep.category || collection.year}
+                    </span>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          toggleWatched(epKey);
+                        }}
+                        aria-label={watched ? "Mark unwatched" : "Mark watched"}
+                        title={isId ? (watched ? "Sudah ditonton" : "Tandai selesai") : watched ? "Watched" : "Mark watched"}
+                        className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border text-[10px] transition ${
+                          watched
+                            ? "border-emerald-400 bg-emerald-500 text-black"
+                            : "border-white/25 bg-black/40 text-neutral-300 hover:border-white"
+                        }`}
+                      >
+                        <Check className="h-3 w-3" strokeWidth={3} />
+                      </button>
+                      {ep.youtubeId && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            toggleMyList("episode", ep.youtubeId!);
+                          }}
+                          aria-label={saved ? "Remove from My List" : "Add to My List"}
+                          title={isId ? (saved ? "Hapus dari Daftar" : "Simpan ke Daftar") : saved ? "In My List" : "Add to My List"}
+                          className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border text-[10px] transition ${
+                            saved
+                              ? "border-white bg-white text-black"
+                              : "border-white/25 bg-black/40 text-neutral-300 hover:border-white"
+                          }`}
+                        >
+                          {saved ? <Check className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </>
             );

@@ -125,7 +125,7 @@ export function AiMoodPicker() {
 
   return (
     <section className="mx-auto max-w-[1600px] px-4 sm:px-8 lg:px-14">
-      <div className="rounded-xl border border-white/10 bg-gradient-to-r from-[#1d1d1d] via-[#181818] to-[#1a1516] p-4 sm:p-5">
+      <div className="rounded-[4px] border border-white/10 bg-[#181818] p-3.5 sm:p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <p className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[#e50914] uppercase">
@@ -219,7 +219,7 @@ export function AiMoodPicker() {
                   <Link
                     key={pick.id}
                     href={`/watch/player/${item.id}`}
-                    className="group flex flex-col overflow-hidden rounded-lg border border-white/10 bg-[#141414] transition hover:border-white/35"
+                    className="group flex flex-col overflow-hidden rounded-[4px] border border-white/10 bg-[#141414] transition hover:border-white/40"
                   >
                     <div className="relative aspect-video w-full overflow-hidden bg-black">
                       <img

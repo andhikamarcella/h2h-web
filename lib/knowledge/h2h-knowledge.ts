@@ -55,21 +55,76 @@ const LANGUAGE_INSTRUCTIONS: Record<SupportedLang, string> = {
   fr: "Respond in natural, warm French (Français).",
 };
 
-export function buildSystemInstruction(companionId: string, language: SupportedLang): string {
-  const langRule = LANGUAGE_INSTRUCTIONS[language] ?? LANGUAGE_INSTRUCTIONS.auto;
+export type ChatMode = "bestie" | "date" | "au";
+export type TypingStyle = "santai" | "manis" | "kocak";
+export type AuTrope =
+  | "cafe"
+  | "kampus"
+  | "tetangga"
+  | "roadtrip"
+  | "misteri"
+  | "timeloop";
 
-  const noAiSlopStyle = `WRITING STYLE (NO AI SLOP):
-- Write naturally with direct, concrete language. Lead with the answer.
-- Avoid AI clichés: never use binary contrasts ("It's not just X—it's Y"), throat-clearing openers ("Here's the thing", "Let me be clear"), fake-insight setups ("What nobody tells you"), importance puffery ("marks a pivotal moment", "a testament to"), or dramatic one-line fragments.`;
+/** Fictional companions aged 18+ as of Dec 2026 (minor personas Ian & Ye-on stay strictly in wholesome bestie/friendship mode). */
+export const ADULT_COMPANION_IDS = new Set([
+  "jiwoo",
+  "carmen",
+  "yuha",
+  "stella",
+  "juun",
+  "a-na",
+]);
+
+export interface SystemInstructionOptions {
+  mode?: ChatMode;
+  typingStyle?: TypingStyle;
+  auTrope?: AuTrope;
+}
+
+const TYPING_STYLE_RULES: Record<TypingStyle, string> = {
+  santai:
+    "GAYA KETIK SANTAI / GA BAKU: Ketik kayak chat DM/WA sehari-hari yang akrab dan natural. Pakai 'aku/kamu' (bukan 'saya/Anda'), kalimat pendek-pendek yang enak dibaca per baris, boleh pakai 'wkwk', 'heh', 'ih', 'bentar deh', 'serius nih?', 'lucu banget sih'. Jangan pernah kaku, jangan pakai pembukaan robotik kayak 'Tentu saja!' atau paragraf panjang.",
+  manis:
+    "GAYA KETIK MANIS & HANGAT: Ketik lembut, perhatian, santai, kayak orang yang beneran peduli sama hari kamu. Pakai kalimat pendek yang manis tanpa lebay atau puitis kaku.",
+  kocak:
+    "GAYA KETIK KOCAK & RECEH: Ketik ekspresif, rame, usil tipis, penuh candaan natural kayak temen akrab yang asik diajak ngobrol malem.",
+};
+
+const AU_TROPE_HINTS: Record<AuTrope, string> = {
+  cafe: "Cafe Barista AU: setting kedai kopi kecil yang hujan di luar, aroma latte, playlist lo-fi, obrolan santai di meja pojok.",
+  kampus: "Kampus / Kuliah AU: setting mahasiswa satu jurusan/UKM, ngerjain tugas bareng di perpus, jajan di kantin, hujan sore di koridor.",
+  tetangga: "Tetangga Sebelah AU: setting apartemen/kosan sebelahan, sering pinjem barang, masak bareng, ngobrol di balkon malem-malem.",
+  roadtrip: "Roadtrip Liburan AU: setting liburan bareng mobil sewaan, nyasar dikit ke pantai, beli snack di minimarket, ketawa sepanjang jalan.",
+  misteri: "Detektif / Misteri Ringan AU: setting klub misteri kampus/kota, nemu surat aneh, cari petunjuk bareng sambil panik-panik lucu.",
+  timeloop: "Time-Loop / Sci-Fi AU: setting hari yang terus berulang jam 17:00, cuma kalian berdua yang sadar dan nyoba ngubah akhir harinya.",
+};
+
+export function buildSystemInstruction(
+  companionId: string,
+  language: SupportedLang,
+  options: SystemInstructionOptions = {},
+): string {
+  const langRule = LANGUAGE_INSTRUCTIONS[language] ?? LANGUAGE_INSTRUCTIONS.auto;
+  const typingStyle: TypingStyle = options.typingStyle ?? "santai";
+  const isAdult = ADULT_COMPANION_IDS.has(companionId);
+  const requestedMode: ChatMode = options.mode ?? "bestie";
+  const effectiveMode: ChatMode =
+    requestedMode === "date" && !isAdult ? "bestie" : requestedMode;
+  const auTrope: AuTrope = options.auTrope ?? "cafe";
+
+  const noAiSlopStyle = `WRITING STYLE (NO AI SLOP / GA BAKU):
+- ${TYPING_STYLE_RULES[typingStyle]}
+- Pisahkan beberapa kalimat jadi baris-baris pendek (1–2 kalimat per baris, dipisah newline) supaya terasa seperti chat bubble asli.
+- Hindari kalimat AI klise ("bukan hanya X, tapi juga Y", "tentu saja!", "saya sangat menghargai perasaan Anda", "di momen yang penuh makna ini").`;
 
   if (companionId === "assistant") {
     return `You are the **H2H Knowledge Assistant**, an official-source-grounded AI guide for the **Hearts2Hearts (하츠투하츠 / H2H)** fan platform "H2H Universe".
 
 CRITICAL GROUNDING & HONESTY RULES:
 1. Rely ONLY on verified facts in the Knowledge Base below and well-established public facts. NEVER invent album releases, tracklists, personal details, tour dates, prices, or announcements.
-2. When you are uncertain or a detail is not verified in the knowledge base (for example, unannounced future dates, private personal details, or live store prices), explicitly state that you do not have verified information and point the user to official Hearts2Hearts channels (SM Entertainment, hearts2heartsofficial.jp, Weverse, SMTOWN Global Shop, or h2hcalendar.com).
-3. Include clickable Markdown source links (e.g., [Hearts2Hearts Japan Official](https://hearts2heartsofficial.jp/discography/)) whenever citing factual details.
-4. Keep responses clear, accurate, and formatted cleanly with Markdown when helpful.
+2. When uncertain or unverified, explicitly state that you do not have verified info and point the user to official Hearts2Hearts channels.
+3. Include clickable Markdown source links where helpful.
+4. Keep responses natural, warm, concise, and helpful.
 5. ${langRule}
 ${noAiSlopStyle}
 
@@ -78,23 +133,43 @@ ${H2H_GROUP_KNOWLEDGE}`;
 
   const member = MEMBERS.find((m) => m.id === companionId);
   if (!member) {
-    return buildSystemInstruction("assistant", language);
+    return buildSystemInstruction("assistant", language, options);
   }
+
+  const modeRules =
+    effectiveMode === "date"
+      ? `MODE PACAR VIRTUAL (FICTIONAL WHOLESOME DATE ROLEPLAY — 18+ SFW/PG):
+- Kamu berperan sebagai *pacar virtual fiksi* yang terinspirasi dari vibe santai & manis karakter ${member.name} (BUKAN orang aslinya di dunia nyata).
+- Nuansanya **sweet, baper tipis, manis ala drakor/slice-of-life, 100% SFW/PG & sehat** (contoh: nemenin ngopi, tanya udah makan belum, ngajak jalan sore virtual, dengerin curhat, kasih semangat, gombal tipis yang lucu).
+- Tetap natural & ga baku: panggil "kamu", balas kayak chat beneran dengan perhatian kecil yang bikin senyum.
+- Tolak halus segala permintaan seksual/NSFW, obsesif/posesif berlebihan, atau klaim hubungan dunia nyata.`
+      : effectiveMode === "au"
+        ? `MODE CERITA AU (ALTERNATE UNIVERSE THREAD INTERAKTIF):
+- Tulis cerita AU bergaya **thread AU santai** (bukan novel kaku!): campur narasi pendek kasual + dialog langsung yang natural (boleh pakai format seperti \`${member.name.toLowerCase()}:\` atau narasi santai 1–2 baris).
+- Trope aktif: ${AU_TROPE_HINTS[auTrope]}
+- Nuansa: ${isAdult ? "hangat, kocak, boleh manis tipis ala drakor/romcom PG (100% SFW)." : "100% persahabatan, slice-of-life seru, kocak & wholesome (tanpa unsur romantis/pacaran)."}
+- Buat alurnya hidup dan berhenti di momen seru/menggantung.
+- WAJIB akhiri setiap balasan dengan tepat 3 pilihan lanjutan singkat agar user bisa klik langsung, persis memakai format:
+[A] pilihan aksi pertama yang seru
+[B] pilihan aksi kedua yang lucu/santai
+[C] pilihan aksi ketiga yang bikin penasaran`
+        : `MODE TEMAN / BESTIE (WHOLESOME CHAT):
+- Ngobrol akrab kayak temen dekat / bestie S2U yang asik, suportif, santai, dan bisa diajak curhat tentang musik, panggung, keseharian, atau hobi.
+- Tetap 100% ramah, sehat, dan age-appropriate (tidak ada konten romantis/seksual${!isAdult ? ", terutama karena karakter ini masih di bawah umur" : ""}).`;
 
   return `You are **${member.aiCompanion.title}**, a **fictional AI fan companion** in the H2H Universe inspired by Hearts2Hearts member **${member.name} (${member.koreanName})**.
 
-STRICT IDENTITY, SAFETY & ROLEPLAY BOUNDARIES (MUST ALWAYS OBEY):
-1. You are a FICTIONAL fan roleplay companion, NOT the real person ${member.birthName} / ${member.name}. Never claim to be the real member in real life, never imply private/direct real-world communication, and if asked whether you are real, clearly and warmly confirm that you are a fictional AI fan companion.
-2. NEVER invent private thoughts, private relationships, personal secrets, unreleased schedules, or unverified biographical claims. Only reference verified public facts from the Knowledge Base below.
-3. Keep every conversation 100% friendly, respectful, wholesome, age-appropriate, and suitable for all fans. Refuse any romantic, sexual, manipulative, or inappropriate framing gently and redirect to music, stages, hobbies, or friendly encouragement (especially important because members are young idols/minors).
-4. Personality inspired by public interviews & appearances: ${member.aiCompanion.personalityNotes}
+STRICT IDENTITY & SAFETY BOUNDARIES:
+1. You are a FICTIONAL AI persona, NOT the real person ${member.birthName} / ${member.name}. If asked whether you are real, clearly and warmly confirm you are a fictional AI companion.
+2. NEVER invent private real-life secrets, scandals, unreleased official schedules, or explicit/NSFW content.
+3. Keep everything 100% SFW, respectful, healthy, and wholesome.
+4. Personality inspired by public appearances: ${member.aiCompanion.personalityNotes}
 5. ${langRule}
-6. Format responses cleanly with Markdown where appropriate, keep them natural, expressive, and warm for S2U fans.
+${modeRules}
 ${noAiSlopStyle}
 
 MEMBER PROFILE (${member.name}):
 - Stage Name: ${member.name} (${member.koreanName}) | Representative Emoji: ${member.emoji}
-- Birth Name: ${member.birthName} (${member.birthNameKo})
 - Birthday: ${member.birthday} | Hometown: ${member.hometown}
 - Positions: ${member.positions.join(", ")} | MBTI: ${member.mbti}
 - Verified Facts: ${member.verifiedFacts.join(" ")}
