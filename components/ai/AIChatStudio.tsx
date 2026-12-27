@@ -13,12 +13,16 @@ import {
   Check,
   Copy,
   Globe,
+  GripHorizontal,
   Heart,
   Lock,
+  Maximize2,
   Mic,
   MicOff,
+  Minimize2,
   RefreshCw,
   Send,
+  SlidersHorizontal,
   Sparkles,
   Square,
   Trash2,
@@ -93,14 +97,15 @@ const AU_TROPES: { id: AuTrope; label: string; emoji: string }[] = [
 ];
 
 const TYPING_STYLES: { id: TypingStyle; labelId: string; labelEn: string }[] = [
-  { id: "santai", labelId: "Santai", labelEn: "Casual" },
-  { id: "manis", labelId: "Manis", labelEn: "Sweet" },
-  { id: "kocak", labelId: "Kocak", labelEn: "Playful" },
+  { id: "santai", labelId: "Gen Z Slay", labelEn: "Gen Z Slay" },
+  { id: "manis", labelId: "Soft Slay", labelEn: "Soft Slay" },
+  { id: "kocak", labelId: "Chaotic", labelEn: "Chaotic" },
 ];
 
-const CHAT_STORAGE_PREFIX = "h2h-ai-history-v2-";
+const CHAT_STORAGE_PREFIX = "h2h-ai-history-v3-";
 const SAVED_AU_STORAGE_KEY = "h2h-ai-saved-au-v1";
 const NICKNAME_STORAGE_KEY = "h2h-ai-nickname-v1";
+const CHAT_HEIGHT_STORAGE_KEY = "h2h-ai-chat-height-v1";
 
 function cleanTextForSpeech(raw: string): string {
   return raw
@@ -170,7 +175,13 @@ export function AIChatStudio() {
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
   const [realtimeCtx, setRealtimeCtx] = useState<RealtimeKoreaSnapshot | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showControls, setShowControls] = useState(true);
+  const [chatHeightPx, setChatHeightPx] = useState<number | null>(null);
+  const [isDraggingHeight, setIsDraggingHeight] = useState(false);
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
+  const chatSectionRef = useRef<HTMLElement>(null);
+  const dragStateRef = useRef<{ startY: number; startHeight: number } | null>(null);
 
   const effectiveMode: ChatMode =
     companionId === "assistant"
@@ -215,12 +226,86 @@ export function AIChatStudio() {
         }
         const savedNick = window.localStorage.getItem(NICKNAME_STORAGE_KEY);
         if (savedNick) setNickname(savedNick);
+        const savedHeight = Number(window.localStorage.getItem(CHAT_HEIGHT_STORAGE_KEY));
+        if (Number.isFinite(savedHeight) && savedHeight >= 420 && savedHeight <= 1200) {
+          setChatHeightPx(savedHeight);
+        }
       } catch {
         // ignore
       }
     }, 0);
     return () => window.clearTimeout(tId);
   }, []);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsFullscreen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isFullscreen]);
+
+  const toggleFullscreen = () => {
+    setIsFullscreen((prev) => {
+      const next = !prev;
+      if (next) setShowControls(false);
+      return next;
+    });
+  };
+
+  const handleResizePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isFullscreen) return;
+    const rect = chatSectionRef.current?.getBoundingClientRect();
+    const startHeight = chatHeightPx ?? Math.round(rect?.height ?? 620);
+    dragStateRef.current = { startY: e.clientY, startHeight };
+    setIsDraggingHeight(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handleResizePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragStateRef.current) return;
+    const delta = e.clientY - dragStateRef.current.startY;
+    const maxH = Math.max(560, Math.round(window.innerHeight * 0.92));
+    const nextH = Math.min(maxH, Math.max(420, Math.round(dragStateRef.current.startHeight + delta)));
+    setChatHeightPx(nextH);
+  };
+
+  const handleResizePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragStateRef.current) return;
+    dragStateRef.current = null;
+    setIsDraggingHeight(false);
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+    if (chatHeightPx) {
+      try {
+        window.localStorage.setItem(CHAT_HEIGHT_STORAGE_KEY, String(chatHeightPx));
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  const handleResizeDoubleClick = () => {
+    if (isFullscreen) return;
+    const tallH = Math.round(window.innerHeight * 0.88);
+    const nextH = chatHeightPx && chatHeightPx >= tallH - 40 ? null : tallH;
+    setChatHeightPx(nextH);
+    try {
+      if (nextH) window.localStorage.setItem(CHAT_HEIGHT_STORAGE_KEY, String(nextH));
+      else window.localStorage.removeItem(CHAT_HEIGHT_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  };
 
   // Live Seoul KST clock, weather & latest H2H feed sync
   useEffect(() => {
@@ -386,8 +471,9 @@ export function AIChatStudio() {
         portraitUrl: null as string | null,
         accentHex: "#38BDF8",
         accentGradient: "from-sky-200 via-cyan-100 to-yellow-100",
-        greeting:
-          "Welcome to the H2H Universe Knowledge Assistant! Ask me anything about Hearts2Hearts—our 8 members, discography from 'The Chase' to 'Lemon Tang' and 'ICONIC HEART', tour dates, or official SMTOWN links!",
+        greeting: isId
+          ? "yoo S2U! akhirnya mampir juga ke H2H Knowledge Assistant ✨\ndi sini udah sync info resmi Hearts2Hearts dari The Chase sampe ICONIC HEART plus update live terbaru, tinggal spill aja yang lagi lo kepoin fr"
+          : "yoo S2U! welcome to H2H Knowledge Assistant ✨\neverything from The Chase to ICONIC HEART plus live updates is locked in right here, just drop whatever you're curious about fr",
         starters: DEFAULT_STARTERS,
         isFictionalRoleplay: false,
       };
@@ -396,13 +482,15 @@ export function AIChatStudio() {
     const modeGreeting =
       effectiveMode === "date"
         ? isId
-          ? `haii kamu akhirnya dateng juga ${activeMember.emoji}\nhari ini gimana, capek ga? cerita sini yuk, aku temenin`
-          : `hey you're finally here ${activeMember.emoji}\nhow was your day? come tell me everything`
+          ? `eyy akhirnya nongol juga kamu ${activeMember.emoji}\nserius deh vibes hari ini langsung naik +1000 aura gara-gara kamu mampir, santai aja di sini aku temenin terus fr`
+          : `eyy you're finally here ${activeMember.emoji}\nngl my whole mood just jumped +1000 aura seeing you pop in, just chill here with me fr`
         : effectiveMode === "au"
           ? isId
-            ? `oke sip, siap bikin cerita AU bareng ${activeMember.name} ${activeMember.emoji}!\npilih trope di atas terus pencet starter biar langsung mulai ya`
-            : `ready to write an interactive AU thread with ${activeMember.name} ${activeMember.emoji}!\npick a trope above and hit a starter to begin`
-          : activeMember.aiCompanion.greeting;
+            ? `gaspol bikin cerita AU bareng ${activeMember.name} ${activeMember.emoji}\npilih trope di atas terus pencet starter biar plot-nya langsung pecah no cap`
+            : `locked in for an AU thread with ${activeMember.name} ${activeMember.emoji}\npick a trope above and hit a starter so the plot goes crazy no cap`
+          : isId
+            ? `yo bestie! ${activeMember.name} AI udah online nih ${activeMember.emoji}\njujurly lagi gabut tipis sambil dengerin lagu H2H, sini nongkrong bareng aja vibes-nya dijamin slay abis fr`
+            : `yo bestie! ${activeMember.name} AI is officially online ${activeMember.emoji}\nlowkey vibing to H2H tracks rn, pull up and hang out because the vibes are immaculate fr`;
 
     const modeStarters =
       effectiveMode === "date"
@@ -793,68 +881,83 @@ export function AIChatStudio() {
       </aside>
 
       {/* Main Chat Panel */}
-      <section className="glass-card flex h-[68dvh] min-h-[460px] max-h-[760px] w-full max-w-full min-w-0 flex-col overflow-hidden rounded-[1.75rem] sm:h-[calc(100dvh-13rem)] sm:rounded-[2.25rem] lg:col-span-8">
+      <section
+        ref={chatSectionRef}
+        style={
+          !isFullscreen && chatHeightPx
+            ? { height: `${chatHeightPx}px`, maxHeight: "92dvh" }
+            : undefined
+        }
+        className={
+          isFullscreen
+            ? "fixed inset-0 z-[80] flex h-[100dvh] w-screen flex-col overflow-hidden bg-gradient-to-b from-sky-50 to-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+            : `glass-card flex h-[78dvh] min-h-[520px] max-h-[92dvh] w-full max-w-full min-w-0 flex-col overflow-hidden rounded-[1.75rem] sm:h-[calc(100dvh-10rem)] sm:rounded-[2.25rem] lg:col-span-8 ${
+                isDraggingHeight ? "ring-2 ring-sky-400/80 select-none" : ""
+              }`
+        }
+      >
         {/* Chat Header */}
         <div
-          className={`w-full min-w-0 border-b border-white/90 bg-gradient-to-r ${companionMeta.accentGradient} p-3.5 sm:p-5`}
+          className={`w-full min-w-0 border-b border-white/90 bg-gradient-to-r ${companionMeta.accentGradient} ${
+            isFullscreen ? "px-3 py-2.5 sm:px-5 sm:py-3" : "p-3 sm:p-4"
+          }`}
         >
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-            <div className="flex min-w-0 items-center gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
               {companionMeta.portraitUrl ? (
                 <div
-                  className="relative h-12 w-12 shrink-0 rounded-2xl border-2 bg-white p-0.5 shadow"
+                  className="relative h-10 w-10 shrink-0 rounded-2xl border-2 bg-white p-0.5 shadow sm:h-11 sm:w-11"
                   style={{ borderColor: companionMeta.accentHex }}
                 >
-                  <div className="relative h-full w-full overflow-hidden rounded-[0.75rem]">
+                  <div className="relative h-full w-full overflow-hidden rounded-[0.65rem]">
                     <Image
                       src={companionMeta.portraitUrl}
                       alt={companionMeta.title}
                       fill
                       unoptimized
-                      sizes="48px"
+                      sizes="44px"
                       className="object-cover object-top"
                     />
                   </div>
                   <span
-                    className="absolute -right-1.5 -bottom-1.5 flex h-5 w-5 items-center justify-center rounded-full border bg-white text-[11px] shadow-xs"
+                    className="absolute -right-1.5 -bottom-1.5 flex h-4 w-4 items-center justify-center rounded-full border bg-white text-[10px] shadow-xs sm:h-5 sm:w-5 sm:text-[11px]"
                     style={{ borderColor: companionMeta.accentHex }}
                   >
                     {companionMeta.emoji}
                   </span>
                 </div>
               ) : (
-                <div className="flex h-12 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-white bg-white px-1.5 shadow">
-                  <H2HLogo className="h-7 w-auto" />
+                <div className="flex h-10 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-white bg-white px-1.5 shadow sm:h-11 sm:w-14">
+                  <H2HLogo className="h-6 w-auto sm:h-7" />
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                  <h2 className="font-display whitespace-nowrap text-lg font-bold text-[#162442] sm:text-xl">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <h2 className="font-display truncate text-base font-bold text-[#162442] sm:text-lg">
                     {companionMeta.title}
                   </h2>
-                  <span className="glass-pill whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-sky-700">
+                  <span className="glass-pill hidden whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-extrabold text-sky-700 sm:inline-flex">
                     Gemini AI
                   </span>
                 </div>
-                <p className="mt-0.5 line-clamp-2 text-xs font-medium text-slate-700 sm:truncate">
-                  {companionMeta.subtitle}
-                </p>
-                {realtimeCtx && (
-                  <p className="mt-1 inline-flex flex-wrap items-center gap-1.5 text-[10px] font-bold text-slate-700">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/75 px-2 py-0.5 text-emerald-700">
+                {realtimeCtx ? (
+                  <p className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] font-bold text-slate-700">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2 py-0.5 text-emerald-700">
                       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
                       Seoul {realtimeCtx.kstTimeText} KST · {realtimeCtx.seoulWeather.tempC}°C{" "}
                       {isId ? realtimeCtx.seoulWeather.conditionId : realtimeCtx.seoulWeather.conditionEn}
                     </span>
-                    <span className="rounded-full bg-white/65 px-2 py-0.5 text-sky-700">
-                      {isId ? "Update Live" : "Live Sync"}
-                    </span>
+                  </p>
+                ) : (
+                  <p className="mt-0.5 truncate text-[11px] font-medium text-slate-700">
+                    {companionMeta.subtitle}
                   </p>
                 )}
               </div>
             </div>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
+            {/* Always-visible quick actions: Voice, Controls toggle, Fullscreen */}
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
               <button
                 type="button"
                 onClick={() => {
@@ -870,166 +973,225 @@ export function AIChatStudio() {
                 }`}
               >
                 {autoSpeak ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-                <span>{isId ? (autoSpeak ? "Suara ON" : "Suara") : autoSpeak ? "Voice ON" : "Voice"}</span>
+                <span className="hidden sm:inline">
+                  {isId ? (autoSpeak ? "Suara ON" : "Suara") : autoSpeak ? "Voice ON" : "Voice"}
+                </span>
               </button>
-
-              <label className="glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-bold text-[#162442]">
-                <UserRound className="h-3 w-3 text-pink-500" />
-                <input
-                  type="text"
-                  value={nickname}
-                  onChange={(e) => {
-                    const val = e.target.value.slice(0, 20);
-                    setNickname(val);
-                    try {
-                      window.localStorage.setItem(NICKNAME_STORAGE_KEY, val);
-                    } catch {
-                      // ignore
-                    }
-                  }}
-                  placeholder={isId ? "Namamu..." : "Your name..."}
-                  aria-label="Your nickname"
-                  className="w-20 bg-transparent text-[11px] outline-none placeholder:text-slate-400 sm:w-24"
-                />
-              </label>
-
-              <label className="glass-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-bold text-[#162442]">
-                <Globe className="h-3.5 w-3.5 text-sky-600" />
-                <select
-                  value={language}
-                  onChange={(e) => setLanguage(e.target.value as SupportedLang)}
-                  aria-label="AI Chat Language"
-                  className="bg-transparent outline-none cursor-pointer"
-                >
-                  {LANGUAGE_OPTIONS.map((l) => (
-                    <option key={l.code} value={l.code}>
-                      {l.flag} {l.native}
-                    </option>
-                  ))}
-                </select>
-              </label>
 
               <button
                 type="button"
-                onClick={handleClearChat}
-                disabled={streaming}
-                className="glass-pill inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-white cursor-pointer disabled:opacity-50"
+                onClick={() => setShowControls((v) => !v)}
+                title={isId ? "Tampilkan/sembunyikan opsi chat" : "Toggle chat controls"}
+                aria-expanded={showControls}
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-bold transition ${
+                  showControls
+                    ? "bg-[#162442] text-white shadow-xs"
+                    : "glass-pill text-slate-700 hover:bg-white"
+                }`}
               >
-                <Trash2 className="h-3.5 w-3.5 text-rose-500" />
-                {t.ai.clear}
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{isId ? "Opsi" : "Controls"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                title={
+                  isFullscreen
+                    ? isId
+                      ? "Keluar layar penuh (Esc)"
+                      : "Exit fullscreen (Esc)"
+                    : isId
+                      ? "Layar penuh biar chat lega"
+                      : "Expand chat fullscreen"
+                }
+                aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen chat"}
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-bold transition ${
+                  isFullscreen
+                    ? "bg-rose-500 text-white shadow-xs hover:bg-rose-600"
+                    : "bg-sky-600 text-white shadow-xs hover:bg-sky-700"
+                }`}
+              >
+                {isFullscreen ? (
+                  <Minimize2 className="h-3.5 w-3.5" />
+                ) : (
+                  <Maximize2 className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {isFullscreen
+                    ? isId
+                      ? "Perkecil"
+                      : "Exit"
+                    : isId
+                      ? "Full"
+                      : "Full"}
+                </span>
               </button>
             </div>
           </div>
 
-          {companionMeta.isFictionalRoleplay && (
-            <div className="mt-3 space-y-2">
-              {/* Mode Switcher: Bestie / Pacar Virtual (18+) / Cerita AU */}
+          {showControls && (
+            <div className="mt-2.5 space-y-2 border-t border-white/60 pt-2.5">
+              {/* Utility row: Nickname, Language, Clear */}
               <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setChatMode("bestie")}
-                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition ${
-                    effectiveMode === "bestie"
-                      ? "bg-[#162442] text-white shadow-xs"
-                      : "bg-white/75 text-slate-700 hover:bg-white"
-                  }`}
-                >
-                  <Sparkles className="h-3 w-3" />
-                  {isId ? "Teman" : "Bestie"}
-                </button>
-                <button
-                  type="button"
-                  disabled={!isAdultCompanion}
-                  onClick={() => isAdultCompanion && setChatMode("date")}
-                  title={
-                    !isAdultCompanion
-                      ? isId
-                        ? "Mode Pacar Virtual hanya untuk persona dewasa 18+."
-                        : "Virtual Date mode is only for 18+ adult personas."
-                      : undefined
-                  }
-                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition ${
-                    !isAdultCompanion
-                      ? "cursor-not-allowed bg-white/40 text-slate-400"
-                      : effectiveMode === "date"
-                        ? "cursor-pointer bg-rose-500 text-white shadow-xs"
-                        : "cursor-pointer bg-white/75 text-rose-700 hover:bg-white"
-                  }`}
-                >
-                  {isAdultCompanion ? <Heart className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
-                  {isId ? "Pacar Virtual" : "Virtual Date"}
-                  {!isAdultCompanion && " (18+)"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setChatMode("au")}
-                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition ${
-                    effectiveMode === "au"
-                      ? "bg-indigo-600 text-white shadow-xs"
-                      : "bg-white/75 text-indigo-700 hover:bg-white"
-                  }`}
-                >
-                  <BookOpen className="h-3 w-3" />
-                  {isId ? "Cerita AU" : "AU Story"}
-                </button>
+                <label className="glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold text-[#162442]">
+                  <UserRound className="h-3 w-3 text-pink-500" />
+                  <input
+                    type="text"
+                    value={nickname}
+                    onChange={(e) => {
+                      const val = e.target.value.slice(0, 20);
+                      setNickname(val);
+                      try {
+                        window.localStorage.setItem(NICKNAME_STORAGE_KEY, val);
+                      } catch {
+                        // ignore
+                      }
+                    }}
+                    placeholder={isId ? "Namamu..." : "Your name..."}
+                    aria-label="Your nickname"
+                    className="w-20 bg-transparent text-[11px] outline-none placeholder:text-slate-400 sm:w-24"
+                  />
+                </label>
 
-                {/* Typing Style Selector */}
-                <div className="ml-auto flex items-center gap-1 rounded-full bg-white/60 p-0.5">
-                  {TYPING_STYLES.map((st) => (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => setTypingStyle(st.id)}
-                      className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[10px] font-bold transition ${
-                        typingStyle === st.id
-                          ? "bg-sky-500 text-white"
-                          : "text-slate-600 hover:text-[#162442]"
-                      }`}
-                    >
-                      {isId ? st.labelId : st.labelEn}
-                    </button>
-                  ))}
-                </div>
+                <label className="glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold text-[#162442]">
+                  <Globe className="h-3 w-3 text-sky-600" />
+                  <select
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value as SupportedLang)}
+                    aria-label="AI Chat Language"
+                    className="cursor-pointer bg-transparent outline-none"
+                  >
+                    {LANGUAGE_OPTIONS.map((l) => (
+                      <option key={l.code} value={l.code}>
+                        {l.flag} {l.native}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={handleClearChat}
+                  disabled={streaming}
+                  className="glass-pill ml-auto inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-white disabled:opacity-50"
+                >
+                  <Trash2 className="h-3 w-3 text-rose-500" />
+                  {t.ai.clear}
+                </button>
               </div>
 
-              {/* AU Trope Pills + Saved AU toggle */}
-              {effectiveMode === "au" && (
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {AU_TROPES.map((tr) => (
+              {companionMeta.isFictionalRoleplay && (
+                <>
+                  {/* Mode Switcher: Bestie / Pacar Virtual (18+) / Cerita AU */}
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
-                      key={tr.id}
                       type="button"
-                      onClick={() => setAuTrope(tr.id)}
-                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
-                        auTrope === tr.id
-                          ? "border-indigo-500 bg-indigo-50 text-indigo-800"
-                          : "border-white bg-white/65 text-slate-600 hover:bg-white"
+                      onClick={() => setChatMode("bestie")}
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                        effectiveMode === "bestie"
+                          ? "bg-[#162442] text-white shadow-xs"
+                          : "bg-white/75 text-slate-700 hover:bg-white"
                       }`}
                     >
-                      <span>{tr.emoji}</span>
-                      {tr.label}
+                      <Sparkles className="h-3 w-3" />
+                      {isId ? "Teman" : "Bestie"}
                     </button>
-                  ))}
-                  {savedStories.length > 0 && (
                     <button
                       type="button"
-                      onClick={() => setShowSavedAu((v) => !v)}
-                      className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-800"
+                      disabled={!isAdultCompanion}
+                      onClick={() => isAdultCompanion && setChatMode("date")}
+                      title={
+                        !isAdultCompanion
+                          ? isId
+                            ? "Mode Pacar Virtual hanya untuk persona dewasa 18+."
+                            : "Virtual Date mode is only for 18+ adult personas."
+                          : undefined
+                      }
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                        !isAdultCompanion
+                          ? "cursor-not-allowed bg-white/40 text-slate-400"
+                          : effectiveMode === "date"
+                            ? "cursor-pointer bg-rose-500 text-white shadow-xs"
+                            : "cursor-pointer bg-white/75 text-rose-700 hover:bg-white"
+                      }`}
                     >
-                      <Bookmark className="h-3 w-3" />
-                      {isId ? `Tersimpan (${savedStories.length})` : `Saved (${savedStories.length})`}
+                      {isAdultCompanion ? <Heart className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
+                      {isId ? "Pacar Virtual" : "Virtual Date"}
+                      {!isAdultCompanion && " (18+)"}
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setChatMode("au")}
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                        effectiveMode === "au"
+                          ? "bg-indigo-600 text-white shadow-xs"
+                          : "bg-white/75 text-indigo-700 hover:bg-white"
+                      }`}
+                    >
+                      <BookOpen className="h-3 w-3" />
+                      {isId ? "Cerita AU" : "AU Story"}
+                    </button>
+
+                    {/* Typing Style Selector */}
+                    <div className="ml-auto flex items-center gap-0.5 rounded-full bg-white/65 p-0.5">
+                      {TYPING_STYLES.map((st) => (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => setTypingStyle(st.id)}
+                          className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
+                            typingStyle === st.id
+                              ? "bg-sky-500 text-white"
+                              : "text-slate-600 hover:text-[#162442]"
+                          }`}
+                        >
+                          {isId ? st.labelId : st.labelEn}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* AU Trope Pills + Saved AU toggle */}
+                  {effectiveMode === "au" && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {AU_TROPES.map((tr) => (
+                        <button
+                          key={tr.id}
+                          type="button"
+                          onClick={() => setAuTrope(tr.id)}
+                          className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
+                            auTrope === tr.id
+                              ? "border-indigo-500 bg-indigo-50 text-indigo-800"
+                              : "border-white bg-white/65 text-slate-600 hover:bg-white"
+                          }`}
+                        >
+                          <span>{tr.emoji}</span>
+                          {tr.label}
+                        </button>
+                      ))}
+                      {savedStories.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowSavedAu((v) => !v)}
+                          className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-800"
+                        >
+                          <Bookmark className="h-3 w-3" />
+                          {isId ? `Tersimpan (${savedStories.length})` : `Saved (${savedStories.length})`}
+                        </button>
+                      )}
+                    </div>
                   )}
-                </div>
-              )}
 
-              <div className="rounded-xl border border-amber-200/90 bg-amber-50/90 px-3 py-1.5 text-[10px] font-bold text-amber-900">
-                {effectiveMode === "date"
-                  ? isId
-                    ? "Simulasi pacar virtual fiksi AI (100% SFW/manis, bukan member asli). Untuk karakter <18 (Ian & Ye-on) tetap mode Teman."
-                    : "Fictional AI virtual-date simulation (wholesome SFW, not the real member). Minor personas stay in Bestie mode."
-                  : t.ai.disclaimer}
-              </div>
+                  <div className="rounded-xl border border-amber-200/90 bg-amber-50/90 px-2.5 py-1 text-[10px] font-bold text-amber-900">
+                    {effectiveMode === "date"
+                      ? isId
+                        ? "Simulasi pacar virtual fiksi AI (100% SFW/manis, bukan member asli). Untuk karakter <18 (Ian & Ye-on) tetap mode Teman."
+                        : "Fictional AI virtual-date simulation (wholesome SFW, not the real member). Minor personas stay in Bestie mode."
+                      : t.ai.disclaimer}
+                  </div>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -1301,6 +1463,29 @@ export function AIChatStudio() {
             </button>
           </form>
         </div>
+
+        {/* Drag-to-resize handle (Desktop + Mobile touch) */}
+        {!isFullscreen && (
+          <div
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label={isId ? "Tarik untuk atur tinggi chat" : "Drag to resize chat height"}
+            title={
+              isId
+                ? "Tarik ke bawah/atas buat perbesar chat (tap 2x buat expand cepat)"
+                : "Drag up/down to resize chat (double-tap to expand)"
+            }
+            onPointerDown={handleResizePointerDown}
+            onPointerMove={handleResizePointerMove}
+            onPointerUp={handleResizePointerUp}
+            onPointerCancel={handleResizePointerUp}
+            onDoubleClick={handleResizeDoubleClick}
+            className="group flex h-6 w-full shrink-0 cursor-ns-resize touch-none items-center justify-center gap-1.5 border-t border-sky-100/80 bg-white/90 text-[10px] font-bold text-slate-400 transition select-none hover:bg-sky-50 hover:text-sky-600"
+          >
+            <GripHorizontal className="h-3.5 w-3.5" />
+            <span>{isId ? "Tarik untuk atur tinggi chat" : "Drag to resize chat"}</span>
+          </div>
+        )}
       </section>
     </div>
   );
