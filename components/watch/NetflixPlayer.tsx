@@ -39,6 +39,7 @@ import {
   isMobileViewport,
 } from "@/lib/watch/mobile-fullscreen";
 import { HeartflixLogo } from "./HeartflixLogo";
+import { NetflixRateButton } from "./NetflixRateButton";
 import { PlayerQuickExtras } from "./PlayerQuickExtras";
 import { useWatch } from "./WatchContext";
 import {
@@ -190,6 +191,8 @@ export function NetflixPlayer({
 
   const [nextPreviewOpen, setNextPreviewOpen] = useState(false);
   const [episodeDrawerOpen, setEpisodeDrawerOpen] = useState(false);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
+  const [ratingMenuOpen, setRatingMenuOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [mobileCssLandscape, setMobileCssLandscape] = useState(false);
   const [isMobileUI, setIsMobileUI] = useState(false);
@@ -217,6 +220,29 @@ export function NetflixPlayer({
   const [dragTime, setDragTime] = useState<number | null>(null);
   const [hoverSeekTime, setHoverSeekTime] = useState<number | null>(null);
   const [screenLocked, setScreenLocked] = useState(false);
+
+  const anyMenuOpen =
+    captionMenuOpen ||
+    settingsMenuOpen ||
+    episodeDrawerOpen ||
+    toolsMenuOpen ||
+    ratingMenuOpen ||
+    isDraggingSeek;
+
+  const anyMenuOpenRef = useRef(anyMenuOpen);
+  const isPlayingRef = useRef(isPlaying);
+
+  useEffect(() => {
+    anyMenuOpenRef.current = anyMenuOpen;
+    if (anyMenuOpen && hideTimerRef.current !== null) {
+      window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+  }, [anyMenuOpen]);
+
+  useEffect(() => {
+    isPlayingRef.current = isPlaying;
+  }, [isPlaying]);
 
   const savedEntry = hydrated
     ? getProgressForVideo(episode.videoId)
@@ -345,25 +371,15 @@ export function NetflixPlayer({
     setControlsVisible(true);
     if (hideTimerRef.current !== null) {
       window.clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
     }
+    if (anyMenuOpenRef.current) return;
     hideTimerRef.current = window.setTimeout(() => {
-      if (
-        isPlaying &&
-        !isDraggingSeek &&
-        !captionMenuOpen &&
-        !settingsMenuOpen &&
-        !episodeDrawerOpen
-      ) {
+      if (isPlayingRef.current && !anyMenuOpenRef.current) {
         setControlsVisible(false);
       }
-    }, 3200);
-  }, [
-    isPlaying,
-    isDraggingSeek,
-    captionMenuOpen,
-    settingsMenuOpen,
-    episodeDrawerOpen,
-  ]);
+    }, 4500);
+  }, []);
 
   const syncCaptionAndQualityOptions = useCallback(
     (player: YTPlayerInstance) => {
@@ -1098,10 +1114,19 @@ export function NetflixPlayer({
   }, [apiCaptionTracks, captionTracks]);
 
   const handleViewportTap = () => {
-    if (captionMenuOpen || settingsMenuOpen || episodeDrawerOpen) {
+    if (
+      captionMenuOpen ||
+      settingsMenuOpen ||
+      episodeDrawerOpen ||
+      toolsMenuOpen ||
+      ratingMenuOpen
+    ) {
       setCaptionMenuOpen(false);
       setSettingsMenuOpen(false);
       setEpisodeDrawerOpen(false);
+      setToolsMenuOpen(false);
+      setRatingMenuOpen(false);
+      scheduleAutoHide();
       return;
     }
 
@@ -1118,11 +1143,14 @@ export function NetflixPlayer({
         const next = !prev;
         if (hideTimerRef.current !== null) {
           window.clearTimeout(hideTimerRef.current);
+          hideTimerRef.current = null;
         }
         if (next) {
           hideTimerRef.current = window.setTimeout(() => {
-            setControlsVisible(false);
-          }, 3400);
+            if (isPlayingRef.current && !anyMenuOpenRef.current) {
+              setControlsVisible(false);
+            }
+          }, 4500);
         }
         return next;
       });
@@ -1138,12 +1166,12 @@ export function NetflixPlayer({
       ? Math.min(100, Math.max(0, (displayedTime / duration) * 100))
       : 0;
   const inMyList = isInMyList("episode", episode.videoId);
-  const hudVisible = controlsVisible || !isPlaying;
+  const hudVisible = controlsVisible || !isPlaying || anyMenuOpen;
   const showCenterHud =
     !screenLocked &&
     playerErrorCode === null &&
     !isEnded &&
-    (!isPlaying || (isMobileUI && hudVisible));
+    (!isPlaying || (isMobileUI && hudVisible && !anyMenuOpen));
 
   return (
     <div
@@ -1154,13 +1182,7 @@ export function NetflixPlayer({
         }
       }}
       onMouseLeave={() => {
-        if (
-          !isMobileUI &&
-          isPlaying &&
-          !captionMenuOpen &&
-          !settingsMenuOpen &&
-          !episodeDrawerOpen
-        ) {
+        if (!isMobileUI && isPlayingRef.current && !anyMenuOpenRef.current) {
           setControlsVisible(false);
         }
       }}
@@ -1537,12 +1559,17 @@ export function NetflixPlayer({
         {!screenLocked && (
         <div
           data-hf-player-hud="true"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            scheduleAutoHide();
+          }}
+          onClick={(e) => e.stopPropagation()}
           style={{
             paddingTop: "max(0.875rem, env(safe-area-inset-top, 0px))",
             paddingLeft: "max(1rem, env(safe-area-inset-left, 0px))",
             paddingRight: "max(1rem, env(safe-area-inset-right, 0px))",
           }}
-          className={`pointer-events-none absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-black/90 via-black/45 to-transparent pb-10 transition-opacity duration-100 sm:px-7 ${
+          className={`pointer-events-none absolute inset-x-0 top-0 z-[35] bg-gradient-to-b from-black/90 via-black/45 to-transparent pb-10 transition-opacity duration-100 sm:px-7 ${
             hudVisible ? "opacity-100" : "opacity-0"
           }`}
         >
@@ -1579,10 +1606,34 @@ export function NetflixPlayer({
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <NetflixRateButton
+                targetKey={`video:${episode.videoId}`}
+                variant="circle"
+                direction="down"
+                align="right"
+                onOpenChange={(open) => {
+                  setRatingMenuOpen(open);
+                  if (open) {
+                    setCaptionMenuOpen(false);
+                    setSettingsMenuOpen(false);
+                    setToolsMenuOpen(false);
+                  }
+                }}
+              />
+
               <PlayerQuickExtras
                 videoId={episode.videoId}
                 title={episode.title}
                 getCurrentTime={() => playerRef.current?.getCurrentTime?.() ?? currentTime}
+                onMenuOpenChange={(open) => {
+                  setToolsMenuOpen(open);
+                  if (open) {
+                    setCaptionMenuOpen(false);
+                    setSettingsMenuOpen(false);
+                    setRatingMenuOpen(false);
+                  }
+                }}
+                onInteract={scheduleAutoHide}
               />
 
               <button
@@ -1644,6 +1695,11 @@ export function NetflixPlayer({
         {!screenLocked && (
         <div
           data-hf-player-hud="true"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            scheduleAutoHide();
+          }}
+          onClick={(e) => e.stopPropagation()}
           style={{
             paddingBottom: "max(0.875rem, env(safe-area-inset-bottom, 0px))",
             paddingLeft: "max(1rem, env(safe-area-inset-left, 0px))",
@@ -1848,9 +1904,12 @@ export function NetflixPlayer({
                 <div className="relative">
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={(e) => {
+                      e.stopPropagation();
                       setCaptionMenuOpen((v) => !v);
                       setSettingsMenuOpen(false);
+                      setToolsMenuOpen(false);
+                      setRatingMenuOpen(false);
                     }}
                     className={`inline-flex h-8 items-center gap-1 rounded px-2 text-[11px] font-semibold transition ${
                       activeCaptionCode !== "off"
@@ -1872,6 +1931,9 @@ export function NetflixPlayer({
                   {captionMenuOpen && (
                     <div
                       data-hf-hud-menu="true"
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => e.stopPropagation()}
+                      onWheel={(e) => e.stopPropagation()}
                       className="absolute right-0 bottom-10 z-30 w-64 max-w-[calc(100vw-2rem)] rounded border border-white/15 bg-[#181818] py-1.5 shadow-2xl"
                     >
                       <div className="flex items-center justify-between border-b border-white/10 px-3 pb-1.5">
@@ -1915,7 +1977,7 @@ export function NetflixPlayer({
                           )}
                         </div>
                       )}
-                      <div className="max-h-52 overflow-y-auto py-1">
+                      <div className="max-h-[min(52vh,220px)] overflow-y-auto overscroll-contain py-1">
                         <button
                           type="button"
                           onClick={() => handleCaptionSelect("auto")}
@@ -1979,9 +2041,12 @@ export function NetflixPlayer({
                 <div className="relative">
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={(e) => {
+                      e.stopPropagation();
                       setSettingsMenuOpen((v) => !v);
                       setCaptionMenuOpen(false);
+                      setToolsMenuOpen(false);
+                      setRatingMenuOpen(false);
                     }}
                     className="inline-flex h-8 items-center gap-1.5 rounded px-2 text-[11px] font-semibold text-neutral-200 transition hover:bg-white/15 hover:text-white"
                     aria-label="Resolution and playback speed"
@@ -2003,6 +2068,9 @@ export function NetflixPlayer({
                   {settingsMenuOpen && (
                     <div
                       data-hf-hud-menu="true"
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => e.stopPropagation()}
+                      onWheel={(e) => e.stopPropagation()}
                       className="absolute right-0 bottom-10 z-30 grid w-[288px] max-w-[calc(100vw-2rem)] grid-cols-2 divide-x divide-white/10 rounded border border-white/15 bg-[#181818] py-2 shadow-2xl sm:w-80"
                     >
                       {/* Resolution column */}
@@ -2015,7 +2083,7 @@ export function NetflixPlayer({
                             Max {maxQualityBadge}
                           </span>
                         </div>
-                        <div className="max-h-52 space-y-0.5 overflow-y-auto">
+                        <div className="max-h-[min(52vh,220px)] space-y-0.5 overflow-y-auto overscroll-contain">
                           {qualityLevels.map((q) => (
                             <button
                               key={q}

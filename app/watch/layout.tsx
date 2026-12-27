@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Bebas_Neue } from "next/font/google";
 import { WatchProvider } from "@/components/watch/WatchContext";
+import { RatingsProvider } from "@/components/watch/RatingsContext";
 import { PwaProvider } from "@/components/watch/PwaManager";
 import { WatchNavigation } from "@/components/watch/WatchNavigation";
 import { WatchSearchOverlay } from "@/components/watch/WatchSearchOverlay";
@@ -72,7 +73,8 @@ export default function WatchLayout({
   return (
     <PwaProvider>
       <WatchProvider>
-        <TvSpatialNavigation />
+        <RatingsProvider>
+          <TvSpatialNavigation />
         <div
           className={`${netflixSans.variable} ${netflixDisplay.variable} heartflix-shell min-h-screen bg-[#141414] text-neutral-100 antialiased selection:bg-[#e50914] selection:text-white`}
         >
@@ -91,6 +93,7 @@ export default function WatchLayout({
           <KeyboardShortcutsModal />
           <NetflixBottomBar />
         </div>
+        </RatingsProvider>
       </WatchProvider>
     </PwaProvider>
   );

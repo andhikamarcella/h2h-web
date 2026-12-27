@@ -20,6 +20,8 @@ import { pickRandomPreviewStart } from "@/lib/watch/hero-trailers";
 import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
 import { getWatchCastMember } from "@/lib/watch/cast";
 import { useWatch } from "./WatchContext";
+import { NetflixRateButton, RatingScoreBadge } from "./NetflixRateButton";
+import { useRatings } from "./RatingsContext";
 import { useNetflixCaptions } from "./useNetflixCaptions";
 import { NetflixSubtitleOverlay } from "./NetflixSubtitleOverlay";
 import {
@@ -42,6 +44,7 @@ export function HoverPreviewPortal() {
     settings,
     hydrated,
   } = useWatch();
+  const { getSummary } = useRatings();
 
   const [muted, setMuted] = useState(true);
   const [videoReady, setVideoReady] = useState(false);
@@ -420,6 +423,11 @@ export function HoverPreviewPortal() {
             >
               <Eye className="h-4 w-4" />
             </button>
+            <NetflixRateButton
+              targetKey={`video:${episode.videoId}`}
+              variant="circle"
+              align="center"
+            />
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -459,6 +467,7 @@ export function HoverPreviewPortal() {
         </Link>
 
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-300">
+          <RatingScoreBadge summary={getSummary(`video:${episode.videoId}`)} compact />
           <span className="rounded-xs border border-white/30 px-1 text-[9px] font-bold text-white">
             {parentSeries?.maturityRating ?? "ALL"}
           </span>

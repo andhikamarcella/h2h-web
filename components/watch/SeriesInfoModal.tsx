@@ -24,6 +24,8 @@ import {
 } from "@/lib/watch/yt-api";
 import { SERIES_VIBES, type SeriesFunMoment } from "@/lib/watch/series-vibes";
 import { HeartflixLogo } from "./HeartflixLogo";
+import { NetflixRateButton, RatingScoreBadge } from "./NetflixRateButton";
+import { useRatings } from "./RatingsContext";
 import { useWatch } from "./WatchContext";
 import { useNetflixCaptions } from "./useNetflixCaptions";
 import {
@@ -61,6 +63,7 @@ export function SeriesInfoModal() {
     updateSettings,
     hydrated,
   } = useWatch();
+  const { getAggregatedSummary } = useRatings();
 
   const [selectedCollection, setSelectedCollection] = useState<string>("all");
   const [activeMoment, setActiveMoment] = useState<SeriesFunMoment | null>(
@@ -584,6 +587,20 @@ export function SeriesInfoModal() {
                   </>
                 )}
               </button>
+
+              <NetflixRateButton
+                targetKey={`series:${series.slug}`}
+                variant="circle"
+                sizeClassName="h-9 w-9 sm:h-10 sm:w-10"
+                align="left"
+              />
+
+              <RatingScoreBadge
+                summary={getAggregatedSummary(
+                  `series:${series.slug}`,
+                  series.episodes.map((ep) => `video:${ep.videoId}`),
+                )}
+              />
 
               <Link
                 href={`/watch/series/${series.slug}`}

@@ -46,6 +46,7 @@ next-env.d.ts
 /desktop/app-bundle/
 /desktop/dist/
 /releases/
+/data/heartflix-ratings.json
 /android/.gradle/
 /android/.kotlin/
 /android/build/

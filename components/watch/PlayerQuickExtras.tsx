@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   BookmarkPlus,
@@ -21,10 +21,14 @@ export function PlayerQuickExtras({
   videoId,
   title,
   getCurrentTime,
+  onMenuOpenChange,
+  onInteract,
 }: {
   videoId: string;
   title: string;
   getCurrentTime: () => number;
+  onMenuOpenChange?: (open: boolean) => void;
+  onInteract?: () => void;
 }) {
   const router = useRouter();
   const { openMiniPlayer, reactionsByVideo, addReaction, addSavedMoment } = useWatch();
@@ -34,7 +38,29 @@ export function PlayerQuickExtras({
   const [sleepIdx, setSleepIdx] = useState(0);
   const [sleepEnded, setSleepEnded] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileMenuWrapRef = useRef<HTMLDivElement | null>(null);
   const reactions = reactionsByVideo[videoId] ?? { heart: 0, laugh: 0, fire: 0 };
+
+  const setMobileMenuSafe = (next: boolean) => {
+    setMobileMenuOpen(next);
+    onMenuOpenChange?.(next);
+    onInteract?.();
+  };
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onOutside = (e: PointerEvent) => {
+      if (
+        mobileMenuWrapRef.current &&
+        !mobileMenuWrapRef.current.contains(e.target as Node)
+      ) {
+        setMobileMenuOpen(false);
+        onMenuOpenChange?.(false);
+      }
+    };
+    document.addEventListener("pointerdown", onOutside);
+    return () => document.removeEventListener("pointerdown", onOutside);
+  }, [mobileMenuOpen, onMenuOpenChange]);
 
   const sleepMinutes = SLEEP_OPTIONS[sleepIdx];
 
@@ -49,7 +75,7 @@ export function PlayerQuickExtras({
   }, [sleepMinutes]);
 
   const handleMiniPlayer = () => {
-    setMobileMenuOpen(false);
+    setMobileMenuSafe(false);
     openMiniPlayer({
       videoId,
       title,
@@ -82,7 +108,17 @@ export function PlayerQuickExtras({
   return (
     <>
       {/* Desktop Inline Toolbar */}
-      <div className="hidden items-center gap-1 lg:flex">
+      <div
+        className="hidden items-center gap-1 lg:flex"
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          onInteract?.();
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          onInteract?.();
+        }}
+      >
         <button
           type="button"
           onClick={() => addReaction(videoId, "heart")}
@@ -196,24 +232,43 @@ export function PlayerQuickExtras({
       </div>
 
       {/* Mobile & Tablet Compact Tools Trigger (100% Feature Parity!) */}
-      <div className="relative lg:hidden">
+      <div
+        ref={mobileMenuWrapRef}
+        className="relative lg:hidden"
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          onInteract?.();
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          onInteract?.();
+        }}
+      >
         <button
           type="button"
-          onClick={() => setMobileMenuOpen((v) => !v)}
-          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded bg-black/50 text-white ring-1 ring-white/25 transition hover:bg-white/20"
+          onClick={() => setMobileMenuSafe(!mobileMenuOpen)}
+          className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded text-white ring-1 transition ${
+            mobileMenuOpen
+              ? "bg-white text-black ring-white"
+              : "bg-black/50 ring-white/25 hover:bg-white/20"
+          }`}
           aria-label="Open player tools"
+          aria-expanded={mobileMenuOpen}
           title="Player tools"
         >
           <MoreHorizontal className="h-4 w-4" />
         </button>
 
         {mobileMenuOpen && (
-          <div className="absolute top-10 right-0 z-50 w-56 rounded-lg border border-white/20 bg-[#181818]/98 p-2.5 shadow-2xl">
+          <div
+            data-hf-hud-menu="true"
+            className="absolute top-10 right-0 z-50 max-h-[70vh] w-56 overflow-y-auto overscroll-contain rounded-lg border border-white/20 bg-[#181818]/98 p-2.5 shadow-2xl"
+          >
             <div className="mb-2 flex items-center justify-between border-b border-white/10 pb-1.5">
               <span className="text-[11px] font-bold text-neutral-300">Tools</span>
               <button
                 type="button"
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={() => setMobileMenuSafe(false)}
                 className="text-neutral-400 hover:text-white"
                 aria-label="Close tools"
               >
@@ -277,7 +332,7 @@ export function PlayerQuickExtras({
               <button
                 type="button"
                 onClick={() => {
-                  setMobileMenuOpen(false);
+                  setMobileMenuSafe(false);
                   setSleepEnded(false);
                   setDimMode((v) => !v);
                 }}

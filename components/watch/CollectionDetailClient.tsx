@@ -9,6 +9,8 @@ import {
   type CarrdExtraSeries,
 } from "@/lib/watch/carrd-collections";
 import { useAppState } from "@/components/providers/AppStateProvider";
+import { NetflixRateButton, RatingScoreBadge } from "./NetflixRateButton";
+import { useRatings } from "./RatingsContext";
 import { useWatch } from "./WatchContext";
 
 export function CollectionDetailClient({
@@ -18,6 +20,7 @@ export function CollectionDetailClient({
 }) {
   const { resolvedLanguage } = useAppState();
   const { isWatched, toggleWatched, isInMyList, toggleMyList } = useWatch();
+  const { getAggregatedSummary } = useRatings();
   const isId = resolvedLanguage === "id";
 
   // Inline player state for Archive.org embeds, MP4s, or Spotify episodes
@@ -49,6 +52,10 @@ export function CollectionDetailClient({
   const groupLabel = CARRD_GROUP_LABELS[collection.group];
 
   const trackKey = (ep: CarrdEpisodeItem) => ep.youtubeId || `${collection.slug}-${ep.number}`;
+  const collectionRating = getAggregatedSummary(
+    `collection:${collection.slug}`,
+    collection.episodes.map((ep) => `video:${trackKey(ep)}`),
+  );
   const watchedTotal = collection.episodes.filter((e) => isWatched(trackKey(e))).length;
   const progressPct =
     collection.episodes.length > 0
@@ -115,9 +122,12 @@ export function CollectionDetailClient({
           ) : null}
 
           <div className="border-t border-white/10 bg-[#1a1a1a] p-4 sm:p-6">
-            <p className="text-[11px] font-bold tracking-wider text-[#e50914] uppercase">
-              {isId ? "Sedang Diputar" : "Now Playing"} · EP.{activeInlineEp.number}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] font-bold tracking-wider text-[#e50914] uppercase">
+                {isId ? "Sedang Diputar" : "Now Playing"} · EP.{activeInlineEp.number}
+              </p>
+              <RatingScoreBadge summary={collectionRating} />
+            </div>
             <h1 className="mt-1 text-xl font-bold text-white sm:text-2xl">
               {activeInlineEp.title}
             </h1>
@@ -125,6 +135,18 @@ export function CollectionDetailClient({
               {collection.title} · {collection.year} · {collection.rating} ·{" "}
               {collection.language}
             </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <NetflixRateButton
+                targetKey={`collection:${collection.slug}`}
+                variant="pill"
+                align="left"
+              />
+              <NetflixRateButton
+                targetKey={`video:${trackKey(activeInlineEp)}`}
+                variant="circle"
+                align="left"
+              />
+            </div>
           </div>
         </section>
       ) : (
@@ -142,6 +164,7 @@ export function CollectionDetailClient({
               <span className="rounded bg-[#e50914] px-2 py-0.5 text-[10px] font-bold text-white uppercase">
                 {isId ? groupLabel.id : groupLabel.en}
               </span>
+              <RatingScoreBadge summary={collectionRating} />
               <span>{collection.year}</span>
               <span>·</span>
               <span>{collection.rating}</span>
@@ -156,17 +179,22 @@ export function CollectionDetailClient({
             <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
               {collection.title}
             </h1>
-            {firstYtEp && (
-              <div className="mt-3.5">
+            <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
+              {firstYtEp && (
                 <Link
                   href={`/watch/player/${firstYtEp.youtubeId}`}
-                  className="inline-flex items-center gap-1.5 rounded bg-white px-5 py-2 text-xs font-bold text-black transition hover:bg-neutral-200 sm:text-sm"
+                  className="inline-flex items-center gap-1.5 rounded bg-white px-5 py-2.5 text-xs font-bold text-black transition hover:bg-neutral-200 sm:text-sm"
                 >
                   <Play className="h-4 w-4 fill-black" />
                   {isId ? "Putar Episode 1" : "Play Episode 1"}
                 </Link>
-              </div>
-            )}
+              )}
+              <NetflixRateButton
+                targetKey={`collection:${collection.slug}`}
+                variant="pill"
+                align="left"
+              />
+            </div>
           </div>
         </section>
       )}

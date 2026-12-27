@@ -16,6 +16,8 @@ import { sortEpisodesNumerically } from "@/lib/watch/catalog";
 import { getWatchCastMember } from "@/lib/watch/cast";
 import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
 import { HeartflixLogo } from "./HeartflixLogo";
+import { NetflixRateButton, RatingScoreBadge } from "./NetflixRateButton";
+import { useRatings } from "./RatingsContext";
 import { useWatch } from "./WatchContext";
 import {
   formatDurationVerbose,
@@ -36,6 +38,7 @@ export function SeriesDetailClient({ slug }: { slug: string }) {
     getProgressForVideo,
     openCastModal,
   } = useWatch();
+  const { getAggregatedSummary, getSummary } = useRatings();
 
   const [selectedCollection, setSelectedCollection] = useState<string>("all");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
@@ -67,6 +70,10 @@ export function SeriesDetailClient({ slug }: { slug: string }) {
 
   if (!series) return null;
 
+  const seriesRating = getAggregatedSummary(
+    `series:${series.slug}`,
+    series.episodes.map((ep) => `video:${ep.videoId}`),
+  );
   const savedSeries = isInMyList("series", series.slug);
   const totalSeriesRuntime = formatDurationVerbose(
     getSeriesTotalSeconds(series.episodes),
@@ -130,6 +137,7 @@ export function SeriesDetailClient({ slug }: { slug: string }) {
 
           {/* Netflix Metadata Row */}
           <div className="mt-3 flex flex-wrap items-center gap-2.5 text-xs font-medium text-neutral-300">
+            <RatingScoreBadge summary={seriesRating} />
             <span className="font-semibold text-white">
               {series.releaseYear}
             </span>
@@ -226,6 +234,12 @@ export function SeriesDetailClient({ slug }: { slug: string }) {
                 </>
               )}
             </button>
+
+            <NetflixRateButton
+              targetKey={`series:${series.slug}`}
+              variant="pill"
+              align="left"
+            />
 
             {series.playlistIds.map((pl) => (
               <a
@@ -448,6 +462,17 @@ export function SeriesDetailClient({ slug }: { slug: string }) {
                       <Eye className="h-3.5 w-3.5" />
                       {done ? "Watched" : "Mark Watched"}
                     </button>
+
+                    <NetflixRateButton
+                      targetKey={`video:${ep.videoId}`}
+                      variant="circle"
+                      sizeClassName="h-7 w-7"
+                      align="left"
+                    />
+                    <RatingScoreBadge
+                      summary={getSummary(`video:${ep.videoId}`)}
+                      compact
+                    />
                   </div>
                 </div>
               </article>
