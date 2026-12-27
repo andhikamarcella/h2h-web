@@ -42,6 +42,7 @@ export function HoverPreviewPortal() {
     openInfoModal,
     openCastModal,
     settings,
+    effectiveEcoMode,
     hydrated,
   } = useWatch();
   const { getSummary } = useRatings();
@@ -116,6 +117,7 @@ export function HoverPreviewPortal() {
   useEffect(() => {
     if (!videoReady || !hoverCaptionsEnabled) return;
     const poll = window.setInterval(() => {
+      if (document.hidden) return;
       const player = ytRef.current;
       if (!player) return;
       try {
@@ -123,13 +125,13 @@ export function HoverPreviewPortal() {
       } catch {
         // Ignore poll error.
       }
-    }, 180);
+    }, 420);
     return () => window.clearInterval(poll);
   }, [videoReady, hoverCaptionsEnabled, activeVideoId]);
 
-  // Mount muted YouTube preview and keep thumbnail visible until video frame actually starts (0 YouTube HUD flash).
+  // Mount muted YouTube preview and keep thumbnail visible until video frame actually starts (skipped in Eco Mode to save RAM).
   useEffect(() => {
-    if (!activeVideoId || !settings.hoverPreview) return;
+    if (!activeVideoId || !settings.hoverPreview || effectiveEcoMode) return;
     let cancelled = false;
     const host = previewHostRef.current;
     if (!host) return;

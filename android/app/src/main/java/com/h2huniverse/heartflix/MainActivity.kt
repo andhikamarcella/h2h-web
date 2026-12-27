@@ -136,6 +136,9 @@ class MainActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
             setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true)
+            }
             isFocusable = true
             isFocusableInTouchMode = true
             isHapticFeedbackEnabled = false
@@ -495,13 +498,25 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= TRIM_MEMORY_RUNNING_LOW) {
+            try {
+                webView.clearCache(false)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     override fun onPause() {
         webView.onPause()
+        webView.pauseTimers()
         super.onPause()
     }
 
     override fun onResume() {
         super.onResume()
+        webView.resumeTimers()
         webView.onResume()
     }
 

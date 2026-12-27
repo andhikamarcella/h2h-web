@@ -21,6 +21,8 @@ import {
   type WatchShort,
 } from "@/lib/watch/catalog";
 import { WATCH_CAST_MEMBERS } from "@/lib/watch/cast";
+import { CURATED_HEARTFLIX_SHELVES, getCuratedItemTitle } from "@/lib/watch/curated-shelves";
+import { CARRD_EXTRA_SERIES } from "@/lib/watch/carrd-collections";
 import type { CustomProfileOverride } from "@/lib/watch/profile-storage";
 
 const PROGRESS_STORAGE_KEY = "h2h-watch-progress-v1";
@@ -83,6 +85,19 @@ export interface WatchSettings {
   captionLang: string;
   captionDefaultV2?: boolean;
   preferredQuality: string;
+  /** "auto" enables Eco Mode automatically on old/low-RAM laptops (<=4 cores or <=4GB RAM) */
+  ecoMode: "auto" | "on" | "off";
+  subtitleSize: "small" | "medium" | "large";
+  subtitleStyle: "shadow" | "box" | "outline";
+  defaultSpeed: number;
+  skipSeconds: 10 | 15;
+  skipIntro: boolean;
+}
+
+export interface HardwareProfile {
+  cores: number;
+  memoryGb: number | null;
+  isLowSpec: boolean;
 }
 
 export interface InfoModalState {
@@ -137,6 +152,12 @@ interface WatchContextValue {
   toggleMyList: (type: "series" | "episode", id: string) => void;
   settings: WatchSettings;
   updateSettings: (partial: Partial<WatchSettings>) => void;
+  settingsOpen: boolean;
+  setSettingsOpen: (open: boolean) => void;
+  effectiveEcoMode: boolean;
+  hardwareProfile: HardwareProfile;
+  clearWatchHistory: () => void;
+  clearMyList: () => void;
   activePreviewId: string | null;
   setActivePreviewId: (id: string | null) => void;
   hoverPreview: HoverPreviewState | null;
@@ -190,6 +211,12 @@ const DEFAULT_SETTINGS: WatchSettings = {
   captionLang: "auto",
   captionDefaultV2: true,
   preferredQuality: "auto",
+  ecoMode: "auto",
+  subtitleSize: "medium",
+  subtitleStyle: "shadow",
+  defaultSpeed: 1,
+  skipSeconds: 10,
+  skipIntro: false,
 };
 
 const WatchContext = createContext<WatchContextValue | null>(null);
@@ -253,6 +280,12 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     null,
   );
   const [searchOpen, setSearchOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [hardwareProfile, setHardwareProfile] = useState<HardwareProfile>({
+    cores: 8,
+    memoryGb: null,
+    isLowSpec: false,
+  });
   const [showProfilePicker, setShowProfilePicker] = useState(false);
   const [activeProfileId, setActiveProfileId] = useState<string>("s2u");
   const [profileSelected, setProfileSelected] = useState<boolean>(false);
@@ -342,6 +375,17 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
         SETTINGS_STORAGE_KEY,
         {},
       );
+      const cores =
+        typeof navigator !== "undefined" && typeof navigator.hardwareConcurrency === "number"
+          ? navigator.hardwareConcurrency
+          : 8;
+      const mem =
+        typeof navigator !== "undefined" &&
+        typeof (navigator as Navigator & { deviceMemory?: number }).deviceMemory === "number"
+          ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? null
+          : null;
+      const isLowSpec = cores <= 4 || (mem !== null && mem <= 4);
+      setHardwareProfile({ cores, memoryGb: mem, isLowSpec });
       const savedProfile = window.localStorage.getItem(PROFILE_STORAGE_KEY);
       if (savedProfile && savedProfile !== "null") {
         setActiveProfileId(savedProfile);
@@ -442,6 +486,36 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
           typeof savedSettings.preferredQuality === "string"
             ? savedSettings.preferredQuality
             : DEFAULT_SETTINGS.preferredQuality,
+        ecoMode:
+          savedSettings.ecoMode === "on" ||
+          savedSettings.ecoMode === "off" ||
+          savedSettings.ecoMode === "auto"
+            ? savedSettings.ecoMode
+            : DEFAULT_SETTINGS.ecoMode,
+        subtitleSize:
+          savedSettings.subtitleSize === "small" ||
+          savedSettings.subtitleSize === "medium" ||
+          savedSettings.subtitleSize === "large"
+            ? savedSettings.subtitleSize
+            : DEFAULT_SETTINGS.subtitleSize,
+        subtitleStyle:
+          savedSettings.subtitleStyle === "shadow" ||
+          savedSettings.subtitleStyle === "box" ||
+          savedSettings.subtitleStyle === "outline"
+            ? savedSettings.subtitleStyle
+            : DEFAULT_SETTINGS.subtitleStyle,
+        defaultSpeed:
+          typeof savedSettings.defaultSpeed === "number" &&
+          savedSettings.defaultSpeed >= 0.5 &&
+          savedSettings.defaultSpeed <= 2
+            ? savedSettings.defaultSpeed
+            : DEFAULT_SETTINGS.defaultSpeed,
+        skipSeconds:
+          savedSettings.skipSeconds === 15 ? 15 : DEFAULT_SETTINGS.skipSeconds,
+        skipIntro:
+          typeof savedSettings.skipIntro === "boolean"
+            ? savedSettings.skipIntro
+            : DEFAULT_SETTINGS.skipIntro,
       };
       setSettings(hydratedSettings);
       if (savedSettings.captionDefaultV2 !== true) {
@@ -677,10 +751,68 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     return map;
   }, [series]);
 
+  const effectiveEcoMode =
+    settings.ecoMode === "on" ||
+    (settings.ecoMode === "auto" && hardwareProfile.isLowSpec);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.documentElement.dataset.hfEco = effectiveEcoMode ? "1" : "0";
+  }, [effectiveEcoMode]);
+
+  const clearWatchHistory = useCallback(() => {
+    setWatchHistory([]);
+    setContinueWatching([]);
+    safeWriteJson(WATCH_HISTORY_STORAGE_KEY, []);
+    safeWriteJson(PROGRESS_STORAGE_KEY, []);
+  }, []);
+
+  const clearMyList = useCallback(() => {
+    setMyList([]);
+    safeWriteJson(MY_LIST_STORAGE_KEY, []);
+  }, []);
+
   const episodeMap = useMemo(() => {
     const map = new Map<string, WatchEpisode>();
     for (const ep of episodes) {
       map.set(ep.videoId, ep);
+    }
+    for (const shelf of CURATED_HEARTFLIX_SHELVES) {
+      for (const item of shelf.items) {
+        if (!item.youtubeId || map.has(item.youtubeId)) continue;
+        map.set(item.youtubeId, {
+          videoId: item.youtubeId,
+          title: getCuratedItemTitle(item, true),
+          seriesSlug: "stages-specials",
+          seriesTitle: shelf.title.id,
+          duration: item.duration || "0:00",
+          durationSeconds:
+            parseDurationToSeconds(item.duration || "") ||
+            (item.durationMinutes ?? 0) * 60,
+          thumbnail: `https://i.ytimg.com/vi/${item.youtubeId}/hqdefault.jpg`,
+          thumbnailFallback: `https://i.ytimg.com/vi/${item.youtubeId}/hqdefault.jpg`,
+          youtubeUrl: `https://www.youtube.com/watch?v=${item.youtubeId}`,
+          description: item.channel || shelf.subtitle.id,
+          members: item.featuredMembers.filter((m) => m !== "all"),
+        });
+      }
+    }
+    for (const col of CARRD_EXTRA_SERIES) {
+      for (const ep of col.episodes) {
+        if (!ep.youtubeId || map.has(ep.youtubeId)) continue;
+        map.set(ep.youtubeId, {
+          videoId: ep.youtubeId,
+          title: ep.title,
+          seriesSlug: "stages-specials",
+          seriesTitle: col.title,
+          duration: ep.duration || "0:00",
+          durationSeconds: parseDurationToSeconds(ep.duration || ""),
+          thumbnail: ep.thumbnail || `https://i.ytimg.com/vi/${ep.youtubeId}/hqdefault.jpg`,
+          thumbnailFallback: ep.thumbnail || `https://i.ytimg.com/vi/${ep.youtubeId}/hqdefault.jpg`,
+          youtubeUrl: `https://www.youtube.com/watch?v=${ep.youtubeId}`,
+          description: col.description,
+        });
+      }
     }
     return map;
   }, [episodes]);
@@ -1072,6 +1204,12 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       toggleMyList,
       settings,
       updateSettings,
+      settingsOpen,
+      setSettingsOpen,
+      effectiveEcoMode,
+      hardwareProfile,
+      clearWatchHistory,
+      clearMyList,
       activePreviewId,
       setActivePreviewId,
       hoverPreview,
@@ -1135,6 +1273,11 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       toggleMyList,
       settings,
       updateSettings,
+      settingsOpen,
+      effectiveEcoMode,
+      hardwareProfile,
+      clearWatchHistory,
+      clearMyList,
       activePreviewId,
       hoverPreview,
       mobileSheetEpisode,

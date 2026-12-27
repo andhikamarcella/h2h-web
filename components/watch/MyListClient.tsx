@@ -1,17 +1,29 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { Camera, Check, Copy, Download, Play, Trash2, Info, RotateCcw, Upload, Users } from "lucide-react";
+import {
+  ArrowUpDown,
+  BarChart3,
+  Check,
+  Info,
+  Play,
+  RotateCcw,
+  SlidersHorizontal,
+  Trash2,
+  Users,
+} from "lucide-react";
 import type {
   WatchEpisode,
   WatchSeries,
   WatchShort,
 } from "@/lib/watch/catalog";
-import { compressProfilePhotoFile } from "@/lib/watch/profile-storage";
+import { CARRD_EXTRA_SERIES, type CarrdExtraSeries } from "@/lib/watch/carrd-collections";
 import { useAppState } from "@/components/providers/AppStateProvider";
 import { NetflixGridSkeleton } from "./NetflixSkeletons";
 import { HeartflixWrapped } from "./HeartflixWrapped";
+import { NetflixRateButton, RatingScoreBadge } from "./NetflixRateButton";
+import { useRatings } from "./RatingsContext";
 import { useWatch } from "./WatchContext";
 import {
   formatLastWatchedRelative,
@@ -19,7 +31,8 @@ import {
   formatSecondsClock,
 } from "./watch-helpers";
 
-type ListTab = "all" | "watchlist" | "continue" | "history";
+type ListTab = "mylist" | "continue" | "history" | "wrapped";
+type SortOrder = "recent" | "az";
 
 export function MyListClient() {
   const {
@@ -36,44 +49,62 @@ export function MyListClient() {
     getProgressForVideo,
     activeProfileId,
     setShowProfilePicker,
+    setSettingsOpen,
     getProfileDisplay,
-    updateCustomProfile,
-    exportBackupJson,
-    importBackupJson,
     hydrated,
   } = useWatch();
-
+  const { getSummary, getAggregatedSummary } = useRatings();
   const { resolvedLanguage } = useAppState();
   const isId = resolvedLanguage === "id";
-  const [activeTab, setActiveTab] = useState<ListTab>("all");
-  const [backupOpen, setBackupOpen] = useState(false);
-  const [backupText, setBackupText] = useState("");
-  const [backupStatus, setBackupStatus] = useState<string | null>(null);
-  const [copiedBackup, setCopiedBackup] = useState(false);
-  const photoInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [activeTab, setActiveTab] = useState<ListTab>("mylist");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("recent");
+
   const activeProfile = getProfileDisplay(activeProfileId);
 
+  const carrdMap = useMemo(
+    () => new Map(CARRD_EXTRA_SERIES.map((c) => [c.slug, c])),
+    [],
+  );
+
   const savedSeries = useMemo(() => {
-    const list: WatchSeries[] = [];
+    const list: { series: WatchSeries; addedAt: number }[] = [];
     for (const entry of myList) {
       if (entry.type === "series") {
         const found = getSeries(entry.id);
-        if (found) list.push(found);
+        if (found) list.push({ series: found, addedAt: entry.addedAt });
       }
     }
-    return list;
-  }, [myList, getSeries]);
+    return sortOrder === "az"
+      ? list.sort((a, b) => a.series.title.localeCompare(b.series.title))
+      : list.sort((a, b) => b.addedAt - a.addedAt);
+  }, [myList, getSeries, sortOrder]);
+
+  const savedCollections = useMemo(() => {
+    const list: { col: CarrdExtraSeries; addedAt: number }[] = [];
+    for (const entry of myList) {
+      if (entry.type === "series" && !getSeries(entry.id)) {
+        const found = carrdMap.get(entry.id);
+        if (found) list.push({ col: found, addedAt: entry.addedAt });
+      }
+    }
+    return sortOrder === "az"
+      ? list.sort((a, b) => a.col.title.localeCompare(b.col.title))
+      : list.sort((a, b) => b.addedAt - a.addedAt);
+  }, [myList, getSeries, carrdMap, sortOrder]);
 
   const savedEpisodes = useMemo(() => {
-    const list: WatchEpisode[] = [];
+    const list: { episode: WatchEpisode; addedAt: number }[] = [];
     for (const entry of myList) {
       if (entry.type === "episode") {
         const found = getEpisode(entry.id);
-        if (found) list.push(found);
+        if (found) list.push({ episode: found, addedAt: entry.addedAt });
       }
     }
-    return list;
-  }, [myList, getEpisode]);
+    return sortOrder === "az"
+      ? list.sort((a, b) => a.episode.title.localeCompare(b.episode.title))
+      : list.sort((a, b) => b.addedAt - a.addedAt);
+  }, [myList, getEpisode, sortOrder]);
 
   const savedShorts = useMemo(() => {
     const map = new Map(shorts.map((s) => [s.videoId, s]));
@@ -113,273 +144,464 @@ export function MyListClient() {
       );
   }, [watchHistory, getEpisode]);
 
-  const nothingTracked =
-    savedSeries.length === 0 &&
-    savedEpisodes.length === 0 &&
-    savedShorts.length === 0 &&
-    continueItems.length === 0 &&
-    historyItems.length === 0;
+  const totalMyListCount =
+    savedSeries.length +
+    savedCollections.length +
+    savedEpisodes.length +
+    savedShorts.length;
 
   return (
-    <div className="mx-auto max-w-[1480px] px-4 pt-20 pb-20 sm:px-8 md:pt-24 lg:px-14">
-      <div className="border-b border-white/10 pb-6">
-        {/* Authentic Netflix App Profile Header Card */}
-        <div className="mb-5 flex flex-col gap-3 rounded-xl border border-white/10 bg-[#1a1a1a] p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-5">
-          <div className="flex min-w-0 items-center gap-3">
+    <div className="mx-auto max-w-[1600px] px-4 pt-20 pb-24 sm:px-8 md:pt-24 lg:px-14">
+      {/* Authentic Netflix "My List" Clean Header */}
+      <div className="flex flex-col gap-4 pb-6 md:flex-row md:items-end md:justify-between">
+        <div>
+          <h1 className="heartflix-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            {isId ? "Daftar Saya" : "My List"}
+          </h1>
+          <p className="mt-1 text-xs text-neutral-400 sm:text-sm">
+            {activeProfile.name} · {totalMyListCount} {isId ? "tersimpan" : "saved"} ·{" "}
+            {continueItems.length} {isId ? "sedang ditonton" : "in progress"}
+          </p>
+        </div>
+
+        {/* Right Netflix Controls: Sort, Profile Switch, Full Settings */}
+        <div className="flex flex-wrap items-center gap-2">
+          {activeTab === "mylist" && totalMyListCount > 1 && (
             <button
               type="button"
-              onClick={() => photoInputRef.current?.click()}
-              className="group relative h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-[6px] bg-gradient-to-br from-[#e50914] to-[#831010] ring-1 ring-white/20 sm:h-16 sm:w-16"
-              aria-label={isId ? "Ubah foto profil dari perangkat" : "Change profile photo from device"}
-              title={isId ? "Ketuk untuk unggah foto dari HP/perangkat" : "Tap to upload photo from your device"}
+              onClick={() => setSortOrder((s) => (s === "recent" ? "az" : "recent"))}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border border-white/25 bg-[#1a1a1a] px-3 py-2 text-xs font-semibold text-neutral-200 transition hover:border-white hover:text-white"
             >
+              <ArrowUpDown className="h-3.5 w-3.5" />
+              {sortOrder === "recent"
+                ? isId
+                  ? "Terbaru"
+                  : "Recently Added"
+                : "A–Z"}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setShowProfilePicker(true)}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-[4px] border border-white/25 bg-[#1a1a1a] px-3 py-1.5 text-xs font-semibold text-white transition hover:border-white"
+          >
+            <span className="h-5 w-5 overflow-hidden rounded-[3px] bg-gradient-to-br from-[#e50914] to-[#831010]">
               {activeProfile.avatarUrl ? (
                 <img
                   src={activeProfile.avatarUrl}
                   alt={activeProfile.name}
-                  referrerPolicy="no-referrer"
-                  draggable={false}
-                  className="pointer-events-none h-full w-full object-cover object-top select-none"
+                  className="h-full w-full object-cover object-top"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center text-sm font-black text-white">
+                <span className="flex h-full w-full items-center justify-center text-[8px] font-bold">
                   S2U
-                </div>
+                </span>
               )}
-              <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition group-hover:opacity-100">
-                <Camera className="h-4 w-4 text-white" />
-              </span>
-            </button>
-            <input
-              ref={photoInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (!file) return;
-                try {
-                  const dataUrl = await compressProfilePhotoFile(file, 320);
-                  updateCustomProfile(activeProfileId, { avatarDataUrl: dataUrl });
-                } catch {
-                  // Ignore unreadable file errors.
-                }
-              }}
-            />
-            <div className="min-w-0">
-              <p className="whitespace-nowrap text-[10px] font-bold tracking-[0.2em] text-[#e50914] uppercase">
-                {isId ? "Profil" : "Profile"}
-              </p>
-              <h1 className="truncate text-lg font-bold tracking-tight text-white sm:text-2xl">
-                {activeProfile.name}
-              </h1>
-              <p className="truncate text-[11px] text-neutral-400 sm:text-xs">
-                {savedSeries.length + savedEpisodes.length + savedShorts.length}{" "}
-                {isId ? "tersimpan" : "saved"} · {continueItems.length}{" "}
-                {isId ? "sedang ditonton" : "in progress"}
-              </p>
-            </div>
-          </div>
+            </span>
+            <Users className="h-3.5 w-3.5 text-neutral-300" />
+            <span>{isId ? "Profil" : "Profile"}</span>
+          </button>
 
-          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
-            <Link
-              href="/watch/download"
-              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/20 bg-[#e50914] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#f40612] sm:px-3.5"
-            >
-              <Download className="h-3.5 w-3.5 shrink-0" />
-              <span>{isId ? "Aplikasi" : "Get App"}</span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => photoInputRef.current?.click()}
-              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/20 sm:px-3.5"
-            >
-              <Camera className="h-3.5 w-3.5 shrink-0" />
-              <span>{isId ? "Foto" : "Photo"}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setBackupOpen((v) => !v);
-                setBackupStatus(null);
-              }}
-              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/20 sm:px-3.5"
-            >
-              <Upload className="h-3.5 w-3.5 shrink-0" />
-              <span>{isId ? "Cadangkan" : "Backup"}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowProfilePicker(true)}
-              className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/20 sm:px-3.5"
-            >
-              <Users className="h-3.5 w-3.5 shrink-0" />
-              <span>{isId ? "Ganti Profil" : "Switch"}</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] bg-white px-3.5 py-2 text-xs font-bold text-black transition hover:bg-neutral-200"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            {isId ? "Pengaturan" : "Settings"}
+          </button>
         </div>
+      </div>
 
-        {/* Local Backup / Sync Panel (Export / Import JSON between Web, APK & Windows PC) */}
-        {backupOpen && (
-          <div className="mb-5 rounded-xl border border-white/15 bg-[#1b1b1b] p-4">
-            <p className="text-sm font-bold text-white">
-              {isId ? "Cadangkan / Pulihkan Data Profil (JSON)" : "Sync / Backup Profile Data (JSON)"}
-            </p>
-            <p className="mt-1 text-xs text-neutral-400">
-              {isId
-                ? "Ekspor Daftar Saya, Lanjut Menonton, riwayat, dan pengaturan untuk dipindah antara Web, APK, dan PC."
-                : "Export your My List, Continue Watching, watched history, and settings to move between Web, APK, and Windows PC."}
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  const raw = exportBackupJson();
-                  setBackupText(raw);
-                  const blob = new Blob([raw], { type: "application/json" });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = `heartflix-backup-${new Date().toISOString().slice(0, 10)}.json`;
-                  a.click();
-                  URL.revokeObjectURL(url);
-                  setBackupStatus(isId ? "File cadangan JSON diunduh." : "Backup JSON downloaded.");
-                }}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-white px-3 py-1.5 text-xs font-semibold text-black hover:bg-neutral-200"
-              >
-                <Download className="h-3.5 w-3.5" /> {isId ? "Unduh JSON" : "Download JSON"}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const raw = exportBackupJson();
-                  setBackupText(raw);
-                  void navigator.clipboard?.writeText(raw);
-                  setCopiedBackup(true);
-                  setBackupStatus(isId ? "Kode cadangan disalin." : "Backup code copied to clipboard.");
-                  window.setTimeout(() => setCopiedBackup(false), 1800);
-                }}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
-              >
-                {copiedBackup ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                {copiedBackup ? (isId ? "Disalin" : "Copied") : isId ? "Salin Kode" : "Copy Code"}
-              </button>
-            </div>
-            <textarea
-              value={backupText}
-              onChange={(e) => setBackupText(e.target.value)}
-              placeholder={isId ? "Tempel JSON cadangan di sini..." : "Paste backup JSON here to restore..."}
-              rows={4}
-              className="mt-3 w-full rounded border border-white/15 bg-black/60 p-2.5 font-mono text-[11px] text-neutral-200 outline-none focus:border-white/50"
-            />
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  const res = importBackupJson(backupText);
-                  setBackupStatus(res.message);
-                }}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-[#e50914] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#f40612]"
-              >
-                <Upload className="h-3.5 w-3.5" /> {isId ? "Pulihkan" : "Restore Backup"}
-              </button>
-              {backupStatus && (
-                <span className="text-xs font-medium text-emerald-300">{backupStatus}</span>
+      {/* Netflix Underline Tabs */}
+      <div className="mb-7 flex gap-6 overflow-x-auto border-b border-white/10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {(
+          [
+            {
+              id: "mylist",
+              label: `${isId ? "Daftar Saya" : "My List"} (${totalMyListCount})`,
+            },
+            {
+              id: "continue",
+              label: `${isId ? "Lanjut Menonton" : "Continue Watching"} (${continueItems.length})`,
+            },
+            {
+              id: "history",
+              label: `${isId ? "Riwayat" : "Watch History"} (${historyItems.length})`,
+            },
+            {
+              id: "wrapped",
+              label: isId ? "Statistik S2U" : "S2U Stats",
+            },
+          ] as const
+        ).map((tab) => {
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`relative shrink-0 cursor-pointer pb-3 text-sm font-semibold whitespace-nowrap transition ${
+                active ? "text-white" : "text-neutral-400 hover:text-neutral-200"
+              }`}
+            >
+              {tab.id === "wrapped" && (
+                <BarChart3 className="mr-1.5 inline h-3.5 w-3.5 text-[#e50914]" />
               )}
-            </div>
-          </div>
-        )}
-
-        <div className="flex flex-col gap-3.5 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              {isId ? "Daftar Saya" : "My List"}
-            </h2>
-            <p className="mt-1 text-xs text-neutral-400 sm:text-sm">
-              {isId
-                ? "Serial tersimpan, episode yang sedang ditonton, dan riwayat."
-                : "Saved shows, episodes in progress, and watch history."}
-            </p>
-          </div>
-
-          <div className="flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] sm:flex-wrap [&::-webkit-scrollbar]:hidden">
-            {(
-              [
-                { id: "all", label: isId ? "Semua" : "All" },
-                {
-                  id: "watchlist",
-                  label: `${isId ? "Tersimpan" : "Saved"} (${savedSeries.length + savedEpisodes.length + savedShorts.length})`,
-                },
-                {
-                  id: "continue",
-                  label: `${isId ? "Lanjut" : "Continue"} (${continueItems.length})`,
-                },
-                {
-                  id: "history",
-                  label: `${isId ? "Riwayat" : "History"} (${historyItems.length})`,
-                },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
-                  activeTab === tab.id
-                    ? "bg-white text-black"
-                    : "border border-white/15 bg-[#222222] text-neutral-300 hover:border-white/35 hover:text-white"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
+              {tab.label}
+              {active && (
+                <span className="absolute inset-x-0 bottom-0 h-[3px] rounded-full bg-[#e50914]" />
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {!hydrated ? (
         <NetflixGridSkeleton embedded cards={8} />
       ) : (
-        <>
-          <div className="mt-6">
-            <HeartflixWrapped />
-          </div>
-          {nothingTracked ? (
-        <div className="py-16 text-center">
-          <p className="text-lg font-semibold text-white">
-            {isId ? "Belum ada yang disimpan." : "Nothing saved yet."}
-          </p>
-          <p className="mt-2 text-sm text-neutral-400">
-            {isId
-              ? "Ketuk + Daftar Saya di serial atau episode mana saja untuk menyimpannya di sini."
-              : "Tap + My List on any series or episode to find it here later."}
-          </p>
-          <div className="mt-6 flex justify-center gap-3">
-            <Link
-              href="/watch"
-              className="rounded bg-white px-5 py-2.5 text-sm font-semibold text-black hover:bg-neutral-200"
-            >
-              {isId ? "Jelajahi Beranda" : "Browse Home"}
-            </Link>
-            <Link
-              href="/watch/series"
-              className="rounded border border-white/25 px-5 py-2.5 text-sm font-medium text-white hover:bg-white/10"
-            >
-              {isId ? "Lihat Serial" : "Explore Series"}
-            </Link>
-          </div>
-        </div>
-      ) : (
-        <div className="mt-8 space-y-12">
-          {/* Continue Watching Tracker */}
-          {(activeTab === "all" || activeTab === "continue") &&
-            continueItems.length > 0 && (
-              <section>
-                <h2 className="text-lg font-semibold text-white">
-                  {isId ? "Lanjut Menonton" : "Continue Watching"} ({continueItems.length})
-                </h2>
-                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="hf-fade-up">
+          {/* TAB 1: PURE NETFLIX MY LIST GRID */}
+          {activeTab === "mylist" && (
+            <>
+              {totalMyListCount === 0 ? (
+                <div className="flex flex-col items-center justify-center py-24 text-center">
+                  <p className="text-xl font-bold text-white">
+                    {isId ? "Daftar Saya masih kosong" : "Your list is empty"}
+                  </p>
+                  <p className="mt-2 max-w-md text-sm text-neutral-400">
+                    {isId
+                      ? "Tambahkan serial, episode, koleksi, atau collab Indonesia favoritmu dengan menekan tombol + Daftar Saya."
+                      : "Add your favorite series, episodes, collections, or Indonesia collabs by tapping + My List."}
+                  </p>
+                  <div className="mt-6 flex flex-wrap justify-center gap-3">
+                    <Link
+                      href="/watch"
+                      className="rounded-[4px] bg-white px-6 py-2.5 text-sm font-bold text-black transition hover:bg-neutral-200"
+                    >
+                      {isId ? "Jelajahi Heartflix" : "Explore Heartflix"}
+                    </Link>
+                    <Link
+                      href="/watch/series"
+                      className="rounded-[4px] border border-white/30 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
+                    >
+                      {isId ? "Lihat Semua Serial" : "Browse All Series"}
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-10">
+                  {/* Saved Series + Saved Collections */}
+                  {(savedSeries.length > 0 || savedCollections.length > 0) && (
+                    <section>
+                      <h2 className="mb-3.5 text-base font-bold text-neutral-200 sm:text-lg">
+                        {isId ? "Serial & Koleksi" : "Series & Collections"}
+                      </h2>
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                        {savedSeries.map(({ series }) => {
+                          const score = getAggregatedSummary(
+                            `series:${series.slug}`,
+                            series.episodes.map((e) => `video:${e.videoId}`),
+                          );
+                          return (
+                            <article
+                              key={series.slug}
+                              className="hf-card-motion group flex flex-col overflow-hidden rounded-[4px] bg-[#181818]"
+                            >
+                              <Link
+                                href={`/watch/series/${series.slug}`}
+                                className="relative block aspect-video w-full overflow-hidden bg-black"
+                              >
+                                <img
+                                  src={`https://i.ytimg.com/vi/${series.heroVideoId}/hqdefault.jpg`}
+                                  alt={series.title}
+                                  loading="lazy"
+                                  decoding="async"
+                                  className="h-full w-full scale-[1.04] object-cover transition duration-300 group-hover:scale-[1.08]"
+                                />
+                                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                                <span className="absolute right-2 bottom-2 rounded-[2px] bg-black/80 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-200">
+                                  {series.episodes.length} EP
+                                </span>
+                              </Link>
+                              <div className="flex flex-1 flex-col justify-between p-3">
+                                <div>
+                                  <Link
+                                    href={`/watch/series/${series.slug}`}
+                                    className="line-clamp-1 text-sm font-bold text-white hover:underline"
+                                  >
+                                    {series.title}
+                                  </Link>
+                                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-400">
+                                    <span>{series.category}</span>
+                                    <RatingScoreBadge summary={score} compact />
+                                  </div>
+                                </div>
+                                <div className="mt-3 flex items-center gap-1.5">
+                                  <Link
+                                    href={`/watch/player/${series.episodes[0]?.videoId ?? series.heroVideoId}`}
+                                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-black transition hover:bg-neutral-200"
+                                    title={isId ? "Putar" : "Play"}
+                                    aria-label={`Play ${series.title}`}
+                                  >
+                                    <Play className="ml-0.5 h-3.5 w-3.5 fill-black" />
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleMyList("series", series.slug)}
+                                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-white/10 text-white transition hover:border-white hover:bg-white/20"
+                                    title={isId ? "Hapus dari Daftar Saya" : "Remove from My List"}
+                                    aria-label={`Remove ${series.title}`}
+                                  >
+                                    <Check className="h-3.5 w-3.5" />
+                                  </button>
+                                  <NetflixRateButton
+                                    targetKey={`series:${series.slug}`}
+                                    variant="circle"
+                                    align="left"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => openInfoModal(series.slug)}
+                                    className="ml-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/30 text-neutral-300 transition hover:border-white hover:text-white"
+                                    title={isId ? "Info Serial" : "Series Info"}
+                                    aria-label={`Info ${series.title}`}
+                                  >
+                                    <Info className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            </article>
+                          );
+                        })}
+
+                        {savedCollections.map(({ col }) => {
+                          const score = getAggregatedSummary(
+                            `collection:${col.slug}`,
+                            col.episodes.map(
+                              (e) => `video:${e.youtubeId || `${col.slug}-${e.number}`}`,
+                            ),
+                          );
+                          return (
+                            <article
+                              key={col.slug}
+                              className="hf-card-motion group flex flex-col overflow-hidden rounded-[4px] bg-[#181818]"
+                            >
+                              <Link
+                                href={`/watch/collection/${col.slug}`}
+                                className="relative block aspect-video w-full overflow-hidden bg-black"
+                              >
+                                <img
+                                  src={col.poster}
+                                  alt={col.title}
+                                  loading="lazy"
+                                  decoding="async"
+                                  className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.06]"
+                                />
+                                <span className="absolute right-2 bottom-2 rounded-[2px] bg-black/80 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-200">
+                                  {col.episodes.length} EP
+                                </span>
+                              </Link>
+                              <div className="flex flex-1 flex-col justify-between p-3">
+                                <div>
+                                  <Link
+                                    href={`/watch/collection/${col.slug}`}
+                                    className="line-clamp-1 text-sm font-bold text-white hover:underline"
+                                  >
+                                    {col.title}
+                                  </Link>
+                                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-400">
+                                    <span>{col.year}</span>
+                                    <RatingScoreBadge summary={score} compact />
+                                  </div>
+                                </div>
+                                <div className="mt-3 flex items-center gap-1.5">
+                                  <Link
+                                    href={`/watch/collection/${col.slug}`}
+                                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-black transition hover:bg-neutral-200"
+                                    title={isId ? "Buka Koleksi" : "Open Collection"}
+                                  >
+                                    <Play className="ml-0.5 h-3.5 w-3.5 fill-black" />
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleMyList("series", col.slug)}
+                                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-white/10 text-white transition hover:border-white"
+                                    title={isId ? "Hapus dari Daftar Saya" : "Remove from My List"}
+                                  >
+                                    <Check className="h-3.5 w-3.5" />
+                                  </button>
+                                  <NetflixRateButton
+                                    targetKey={`collection:${col.slug}`}
+                                    variant="circle"
+                                    align="left"
+                                  />
+                                </div>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  )}
+
+                  {/* Saved Episodes & Indonesia Collabs */}
+                  {savedEpisodes.length > 0 && (
+                    <section>
+                      <h2 className="mb-3.5 text-base font-bold text-neutral-200 sm:text-lg">
+                        {isId ? "Episode & Video Tersimpan" : "Saved Episodes & Videos"}
+                      </h2>
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                        {savedEpisodes.map(({ episode }) => {
+                          const prog = getProgressForVideo(episode.videoId);
+                          const pct =
+                            prog && prog.durationSeconds > 0
+                              ? Math.min(
+                                  100,
+                                  Math.round((prog.currentTime / prog.durationSeconds) * 100),
+                                )
+                              : 0;
+                          return (
+                            <article
+                              key={episode.videoId}
+                              className="hf-card-motion group flex flex-col overflow-hidden rounded-[4px] bg-[#181818]"
+                            >
+                              <Link
+                                href={`/watch/player/${episode.videoId}`}
+                                className="relative block aspect-video w-full overflow-hidden bg-black"
+                              >
+                                <img
+                                  src={episode.thumbnailFallback}
+                                  alt={episode.title}
+                                  loading="lazy"
+                                  decoding="async"
+                                  className="h-full w-full scale-[1.04] object-cover transition duration-300 group-hover:scale-[1.08]"
+                                />
+                                {episode.duration && episode.duration !== "0:00" && (
+                                  <span className="absolute right-2 bottom-2 rounded-[2px] bg-black/80 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-200 tabular-nums">
+                                    {episode.duration}
+                                  </span>
+                                )}
+                                {pct > 0 && (
+                                  <span className="absolute inset-x-0 bottom-0 h-[3px] bg-white/25">
+                                    <span
+                                      className="block h-full bg-[#e50914]"
+                                      style={{ width: `${pct}%` }}
+                                    />
+                                  </span>
+                                )}
+                              </Link>
+                              <div className="flex flex-1 flex-col justify-between p-3">
+                                <div>
+                                  <p className="truncate text-[10px] font-semibold text-neutral-400">
+                                    {episode.seriesTitle}
+                                  </p>
+                                  <Link
+                                    href={`/watch/player/${episode.videoId}`}
+                                    className="mt-0.5 line-clamp-2 text-xs font-bold text-white hover:underline sm:text-sm"
+                                  >
+                                    {episode.title}
+                                  </Link>
+                                  <div className="mt-1">
+                                    <RatingScoreBadge
+                                      summary={getSummary(`video:${episode.videoId}`)}
+                                      compact
+                                    />
+                                  </div>
+                                </div>
+                                <div className="mt-3 flex items-center gap-1.5">
+                                  <Link
+                                    href={`/watch/player/${episode.videoId}`}
+                                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-black transition hover:bg-neutral-200"
+                                    title={isId ? "Putar" : "Play"}
+                                  >
+                                    <Play className="ml-0.5 h-3.5 w-3.5 fill-black" />
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleMyList("episode", episode.videoId)}
+                                    className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-white/10 text-white transition hover:border-white"
+                                    title={isId ? "Hapus dari Daftar Saya" : "Remove"}
+                                  >
+                                    <Check className="h-3.5 w-3.5" />
+                                  </button>
+                                  <NetflixRateButton
+                                    targetKey={`video:${episode.videoId}`}
+                                    variant="circle"
+                                    align="left"
+                                  />
+                                </div>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  )}
+
+                  {/* Saved Shorts */}
+                  {savedShorts.length > 0 && (
+                    <section>
+                      <h2 className="mb-3.5 text-base font-bold text-neutral-200 sm:text-lg">
+                        Shorts ({savedShorts.length})
+                      </h2>
+                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+                        {savedShorts.map((sh) => (
+                          <article
+                            key={sh.videoId}
+                            className="hf-card-motion group relative overflow-hidden rounded-[4px] bg-[#181818]"
+                          >
+                            <Link
+                              href={`/watch/shorts?v=${sh.videoId}`}
+                              className="relative block aspect-[9/16] w-full overflow-hidden bg-black"
+                            >
+                              <img
+                                src={`https://i.ytimg.com/vi/${sh.videoId}/hqdefault.jpg`}
+                                alt={sh.title}
+                                loading="lazy"
+                                decoding="async"
+                                className="h-full w-full object-cover"
+                              />
+                              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-transparent" />
+                              <p className="absolute right-2 bottom-2 left-2 line-clamp-2 text-xs font-semibold text-white">
+                                {sh.title}
+                              </p>
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => toggleMyList("episode", sh.videoId)}
+                              aria-label="Remove short"
+                              className="absolute top-2 right-2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-black/75 text-white hover:bg-[#e50914]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </article>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+
+          {/* TAB 2: CONTINUE WATCHING */}
+          {activeTab === "continue" && (
+            <>
+              {continueItems.length === 0 ? (
+                <div className="py-20 text-center">
+                  <p className="text-lg font-bold text-white">
+                    {isId ? "Belum ada tontonan yang dijeda" : "Nothing in progress"}
+                  </p>
+                  <p className="mt-1 text-sm text-neutral-400">
+                    {isId
+                      ? "Video yang kamu tonton sebagian akan otomatis muncul di sini."
+                      : "Videos you pause midway automatically appear here."}
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                   {continueItems.map(({ entry, episode }) => {
                     const pct =
                       entry.durationSeconds > 0
@@ -387,17 +609,14 @@ export function MyListClient() {
                             100,
                             Math.max(
                               3,
-                              Math.round(
-                                (entry.currentTime / entry.durationSeconds) *
-                                  100,
-                              ),
+                              Math.round((entry.currentTime / entry.durationSeconds) * 100),
                             ),
                           )
                         : 0;
                     return (
                       <article
                         key={episode.videoId}
-                        className="flex flex-col overflow-hidden rounded border border-white/10 bg-[#1a1a1a]"
+                        className="hf-card-motion group flex flex-col overflow-hidden rounded-[4px] bg-[#181818]"
                       >
                         <Link
                           href={`/watch/player/${episode.videoId}`}
@@ -406,57 +625,54 @@ export function MyListClient() {
                           <img
                             src={episode.thumbnailFallback}
                             alt={episode.title}
-                            className="h-full w-full scale-[1.03] object-cover"
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full scale-[1.04] object-cover"
                           />
-                          <span className="absolute right-2 bottom-2 rounded bg-black/80 px-1.5 py-0.5 text-[11px] font-medium text-neutral-200 tabular-nums">
-                            {formatSecondsClock(entry.currentTime)} /{" "}
-                            {episode.duration}
+                          <span className="absolute right-2 bottom-2 rounded-[2px] bg-black/80 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-200 tabular-nums">
+                            {formatSecondsClock(entry.currentTime)} / {episode.duration}
                           </span>
-                          <span className="absolute inset-x-0 bottom-0 h-1 bg-white/25">
+                          <span className="absolute inset-x-0 bottom-0 h-[3px] bg-white/25">
                             <span
                               className="block h-full bg-[#e50914]"
                               style={{ width: `${pct}%` }}
                             />
                           </span>
                         </Link>
-                        <div className="flex flex-1 flex-col justify-between p-3.5">
+                        <div className="flex flex-1 flex-col justify-between p-3">
                           <div>
-                            <p className="text-[11px] text-neutral-400">
-                              {episode.seriesTitle}
-                              {episode.episodeNumber !== undefined
-                                ? ` · EP.${episode.episodeNumber}`
-                                : ""}
-                              {" · "}
-                              {formatLastWatchedRelative(entry.updatedAt)}
+                            <p className="truncate text-[10px] text-neutral-400">
+                              {episode.seriesTitle} · {formatLastWatchedRelative(entry.updatedAt)}
                             </p>
                             <Link
                               href={`/watch/player/${episode.videoId}`}
-                              className="mt-1 line-clamp-2 text-sm font-medium text-white hover:underline"
+                              className="mt-0.5 line-clamp-2 text-xs font-bold text-white hover:underline sm:text-sm"
                             >
                               {episode.title}
                             </Link>
-                            <p className="mt-1 text-xs font-medium text-neutral-300">
-                              {formatRemainingTime(
-                                entry.currentTime,
-                                entry.durationSeconds,
-                              )}
+                            <p className="mt-1 text-[11px] text-neutral-300">
+                              {formatRemainingTime(entry.currentTime, entry.durationSeconds)}
                             </p>
                           </div>
-                          <div className="mt-3 flex items-center gap-2">
+                          <div className="mt-3 flex items-center gap-1.5">
                             <Link
                               href={`/watch/player/${episode.videoId}`}
-                              className="inline-flex items-center gap-1 rounded bg-white px-3 py-1.5 text-xs font-semibold text-black hover:bg-neutral-200"
+                              className="inline-flex items-center gap-1 rounded-[4px] bg-white px-3 py-1.5 text-xs font-bold text-black hover:bg-neutral-200"
                             >
                               <Play className="h-3 w-3 fill-black" />
                               {isId ? "Lanjut" : "Resume"}
                             </Link>
+                            <NetflixRateButton
+                              targetKey={`video:${episode.videoId}`}
+                              variant="circle"
+                              sizeClassName="h-7 w-7"
+                              align="left"
+                            />
                             <button
                               type="button"
-                              onClick={() =>
-                                removeFromContinueWatching(episode.videoId)
-                              }
-                              className="ml-auto inline-flex items-center gap-1 rounded border border-white/15 px-2.5 py-1.5 text-xs text-neutral-400 hover:border-red-400/50 hover:text-red-300"
-                              aria-label={`Remove ${episode.title} from Continue Watching`}
+                              onClick={() => removeFromContinueWatching(episode.videoId)}
+                              className="ml-auto flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/20 text-neutral-400 hover:border-white hover:text-white"
+                              title={isId ? "Hapus dari Lanjut Menonton" : "Remove"}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -466,274 +682,72 @@ export function MyListClient() {
                     );
                   })}
                 </div>
-              </section>
-            )}
+              )}
+            </>
+          )}
 
-          {/* Saved Series */}
-          {(activeTab === "all" || activeTab === "watchlist") &&
-            savedSeries.length > 0 && (
-              <section>
-                <h2 className="text-lg font-semibold text-white">
-                  {isId ? "Serial Tersimpan" : "Saved Series"} ({savedSeries.length})
-                </h2>
-                <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {savedSeries.map((s) => (
-                    <article
-                      key={s.slug}
-                      className="overflow-hidden rounded-md border border-white/10 bg-[#1a1a1a]"
-                    >
-                      <Link
-                        href={`/watch/series/${s.slug}`}
-                        className="relative block aspect-video w-full overflow-hidden bg-black"
-                      >
-                        <img
-                          src={`https://i.ytimg.com/vi/${s.heroVideoId}/hqdefault.jpg`}
-                          alt={s.title}
-                          className="h-full w-full scale-[1.04] object-cover"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                        <span className="absolute bottom-3 left-3 rounded bg-black/75 px-2 py-0.5 text-xs font-medium text-neutral-200">
-                          {s.episodes.length} {isId ? "Episode" : "Episodes"} · {s.releaseYear}
-                        </span>
-                      </Link>
-                      <div className="p-4">
-                        <Link
-                          href={`/watch/series/${s.slug}`}
-                          className="text-base font-bold text-white hover:underline"
-                        >
-                          {s.title}
-                        </Link>
-                        <p className="mt-1 line-clamp-2 text-xs text-neutral-400">
-                          {s.tagline}
-                        </p>
-                        <div className="mt-4 flex items-center gap-2">
-                          {s.episodes[0] && (
-                            <Link
-                              href={`/watch/player/${s.episodes[0].videoId}`}
-                              className="inline-flex items-center gap-1.5 rounded bg-white px-3.5 py-1.5 text-xs font-semibold text-black hover:bg-neutral-200"
-                            >
-                              <Play className="h-3.5 w-3.5 fill-black" />
-                              {isId ? "Putar" : "Play"}
-                            </Link>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => openInfoModal(s.slug)}
-                            className="inline-flex items-center gap-1 rounded border border-white/20 px-3 py-1.5 text-xs text-neutral-200 hover:border-white/50 hover:text-white"
-                          >
-                            <Info className="h-3.5 w-3.5" /> {isId ? "Detail" : "Details"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => toggleMyList("series", s.slug)}
-                            className="ml-auto inline-flex items-center gap-1 rounded border border-white/15 px-2.5 py-1.5 text-xs text-neutral-400 hover:border-red-400/50 hover:text-red-300"
-                            aria-label={`Remove ${s.title} from My List`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </article>
-                  ))}
+          {/* TAB 3: WATCH HISTORY */}
+          {activeTab === "history" && (
+            <>
+              {historyItems.length === 0 ? (
+                <div className="py-20 text-center">
+                  <p className="text-lg font-bold text-white">
+                    {isId ? "Belum ada riwayat tontonan" : "No watch history yet"}
+                  </p>
                 </div>
-              </section>
-            )}
-
-          {/* Saved Shorts */}
-          {(activeTab === "all" || activeTab === "watchlist") &&
-            savedShorts.length > 0 && (
-              <section>
-                <h2 className="text-lg font-semibold text-white">
-                  {isId ? "Shorts Tersimpan" : "Saved Shorts"} ({savedShorts.length})
-                </h2>
-                <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-                  {savedShorts.map((sh) => (
-                    <article
-                      key={sh.videoId}
-                      className="flex flex-col overflow-hidden rounded border border-white/10 bg-[#1a1a1a]"
-                    >
-                      <Link
-                        href={`/watch/shorts?v=${sh.videoId}`}
-                        className="relative aspect-[9/16] w-full bg-black"
-                      >
-                        <img
-                          src={sh.thumbnailPortrait}
-                          onError={(e) => {
-                            if (e.currentTarget.src !== sh.thumbnailFallback) {
-                              e.currentTarget.src = sh.thumbnailFallback;
-                            }
-                          }}
-                          alt={sh.title}
-                          className="h-full w-full object-cover"
-                        />
-                        <span className="absolute top-2 left-2 rounded-xs bg-[#e50914] px-1.5 py-0.5 text-[9px] font-black text-white uppercase">
-                          SHORT
-                        </span>
-                      </Link>
-                      <div className="flex flex-1 flex-col justify-between p-2.5">
-                        <Link
-                          href={`/watch/shorts?v=${sh.videoId}`}
-                          className="line-clamp-2 text-xs font-medium text-white hover:underline"
-                        >
-                          {sh.title.replace(/#\S+/g, "").trim() || sh.title}
-                        </Link>
-                        <div className="mt-2.5 flex items-center gap-1.5">
-                          <Link
-                            href={`/watch/shorts?v=${sh.videoId}`}
-                            className="inline-flex flex-1 items-center justify-center gap-1 rounded bg-white px-2.5 py-1 text-[11px] font-semibold text-black hover:bg-neutral-200"
-                          >
-                            <Play className="h-3 w-3 fill-black" />
-                            Watch
-                          </Link>
-                          <button
-                            type="button"
-                            onClick={() => toggleMyList("episode", sh.videoId)}
-                            className="inline-flex items-center justify-center rounded border border-white/15 p-1 text-neutral-400 hover:border-red-400/50 hover:text-red-300"
-                            aria-label={`Remove ${sh.title} from My List`}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </section>
-            )}
-
-          {/* Saved Episodes */}
-          {(activeTab === "all" || activeTab === "watchlist") &&
-            savedEpisodes.length > 0 && (
-              <section>
-                <h2 className="text-lg font-semibold text-white">
-                  {isId ? "Episode Tersimpan" : "Saved Episodes"} ({savedEpisodes.length})
-                </h2>
-                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {savedEpisodes.map((ep) => {
-                    const epProgress = getProgressForVideo(ep.videoId);
-                    return (
-                      <article
-                        key={ep.videoId}
-                        className="flex flex-col overflow-hidden rounded border border-white/10 bg-[#1a1a1a]"
-                      >
-                        <Link
-                          href={`/watch/player/${ep.videoId}`}
-                          className="relative aspect-video w-full bg-black"
-                        >
-                          <img
-                            src={ep.thumbnailFallback}
-                            alt={ep.title}
-                            className="h-full w-full object-cover"
-                          />
-                          <span className="absolute right-2 bottom-2 rounded bg-black/80 px-1.5 py-0.5 text-[11px] font-medium text-neutral-200 tabular-nums">
-                            {ep.duration}
-                          </span>
-                        </Link>
-                        <div className="flex flex-1 flex-col justify-between p-3.5">
-                          <div>
-                            <p className="text-[11px] text-neutral-400">
-                              {ep.seriesTitle}
-                              {ep.episodeNumber !== undefined
-                                ? ` · EP.${ep.episodeNumber}`
-                                : ""}
-                              {epProgress
-                                ? ` · ${formatRemainingTime(epProgress.currentTime, epProgress.durationSeconds)}`
-                                : ""}
-                            </p>
-                            <Link
-                              href={`/watch/player/${ep.videoId}`}
-                              className="mt-1 line-clamp-2 text-sm font-medium text-white hover:underline"
-                            >
-                              {ep.title}
-                            </Link>
-                          </div>
-                          <div className="mt-3 flex items-center gap-2">
-                            <Link
-                              href={`/watch/player/${ep.videoId}`}
-                              className="inline-flex items-center gap-1 rounded bg-white px-3 py-1.5 text-xs font-semibold text-black hover:bg-neutral-200"
-                            >
-                              <Play className="h-3 w-3 fill-black" />
-                              {epProgress ? "Resume" : "Play"}
-                            </Link>
-                            <button
-                              type="button"
-                              onClick={() => toggleMyList("episode", ep.videoId)}
-                              className="ml-auto inline-flex items-center gap-1 rounded border border-white/15 px-2.5 py-1.5 text-xs text-neutral-400 hover:border-red-400/50 hover:text-red-300"
-                              aria-label={`Remove ${ep.title} from My List`}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
-
-          {/* Watch It Again History */}
-          {(activeTab === "all" || activeTab === "history") &&
-            historyItems.length > 0 && (
-              <section>
-                <h2 className="text-lg font-semibold text-white">
-                  {isId ? "Tonton Lagi" : "Watch It Again"} ({historyItems.length})
-                </h2>
-                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              ) : (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                   {historyItems.map(({ entry, episode }) => (
                     <article
                       key={episode.videoId}
-                      className="flex flex-col overflow-hidden rounded border border-white/10 bg-[#1a1a1a]"
+                      className="hf-card-motion group flex flex-col overflow-hidden rounded-[4px] bg-[#181818]"
                     >
                       <Link
-                        href={`/watch/player/${episode.videoId}?t=0`}
-                        className="relative aspect-video w-full bg-black"
+                        href={`/watch/player/${episode.videoId}`}
+                        className="relative block aspect-video w-full overflow-hidden bg-black"
                       >
                         <img
                           src={episode.thumbnailFallback}
                           alt={episode.title}
-                          className="h-full w-full object-cover"
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full scale-[1.04] object-cover"
                         />
-                        <span className="absolute top-2 left-2 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
-                          Watched{" "}
-                          {entry.watchCount > 1 ? `${entry.watchCount}x` : ""}
-                        </span>
-                        <span className="absolute right-2 bottom-2 rounded bg-black/80 px-1.5 py-0.5 text-[11px] font-medium text-neutral-200 tabular-nums">
-                          {episode.duration}
+                        <span className="absolute right-2 bottom-2 rounded-[2px] bg-emerald-500/90 px-1.5 py-0.5 text-[10px] font-bold text-black">
+                          ✓ {isId ? "Selesai" : "Watched"}
                         </span>
                       </Link>
-                      <div className="flex flex-1 flex-col justify-between p-3.5">
+                      <div className="flex flex-1 flex-col justify-between p-3">
                         <div>
-                          <p className="text-[11px] text-neutral-400">
-                            {episode.seriesTitle}
-                            {episode.episodeNumber !== undefined
-                              ? ` · EP.${episode.episodeNumber}`
-                              : ""}
-                            {" · "}
-                            {formatLastWatchedRelative(entry.completedAt)}
+                          <p className="truncate text-[10px] text-neutral-400">
+                            {episode.seriesTitle} · {formatLastWatchedRelative(entry.completedAt)}
                           </p>
                           <Link
-                            href={`/watch/player/${episode.videoId}?t=0`}
-                            className="mt-1 line-clamp-2 text-sm font-medium text-white hover:underline"
+                            href={`/watch/player/${episode.videoId}`}
+                            className="mt-0.5 line-clamp-2 text-xs font-bold text-white hover:underline sm:text-sm"
                           >
                             {episode.title}
                           </Link>
                         </div>
-                        <div className="mt-3 flex items-center gap-2">
+                        <div className="mt-3 flex items-center gap-1.5">
                           <Link
-                            href={`/watch/player/${episode.videoId}?t=0`}
-                            className="inline-flex items-center gap-1 rounded bg-white px-3 py-1.5 text-xs font-semibold text-black hover:bg-neutral-200"
+                            href={`/watch/player/${episode.videoId}`}
+                            className="inline-flex items-center gap-1 rounded-[4px] bg-white/15 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white hover:text-black"
                           >
                             <RotateCcw className="h-3 w-3" />
-                            {isId ? "Tonton Lagi" : "Watch Again"}
+                            {isId ? "Tonton Lagi" : "Rewatch"}
                           </Link>
+                          <NetflixRateButton
+                            targetKey={`video:${episode.videoId}`}
+                            variant="circle"
+                            sizeClassName="h-7 w-7"
+                            align="left"
+                          />
                           <button
                             type="button"
-                            onClick={() =>
-                              removeFromWatchHistory(episode.videoId)
-                            }
-                            className="ml-auto inline-flex items-center gap-1 rounded border border-white/15 px-2.5 py-1.5 text-xs text-neutral-400 hover:border-red-400/50 hover:text-red-300"
-                            aria-label={`Remove ${episode.title} from Watch History`}
+                            onClick={() => removeFromWatchHistory(episode.videoId)}
+                            className="ml-auto flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/20 text-neutral-400 hover:border-white hover:text-white"
+                            title={isId ? "Hapus riwayat" : "Remove"}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -742,11 +756,13 @@ export function MyListClient() {
                     </article>
                   ))}
                 </div>
-              </section>
-            )}
-        </div>
+              )}
+            </>
           )}
-        </>
+
+          {/* TAB 4: S2U WRAPPED STATS */}
+          {activeTab === "wrapped" && <HeartflixWrapped />}
+        </div>
       )}
     </div>
   );

@@ -21,6 +21,8 @@ import { pickRandomPreviewStart } from "@/lib/watch/hero-trailers";
 import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
 import { getWatchCastMember } from "@/lib/watch/cast";
 import { useWatch } from "./WatchContext";
+import { NetflixRateButton, RatingScoreBadge } from "./NetflixRateButton";
+import { useRatings } from "./RatingsContext";
 import { useNetflixCaptions } from "./useNetflixCaptions";
 import { NetflixSubtitleOverlay } from "./NetflixSubtitleOverlay";
 import {
@@ -42,8 +44,10 @@ export function MobilePreviewSheet() {
     openInfoModal,
     openCastModal,
     settings,
+    effectiveEcoMode,
     hydrated,
   } = useWatch();
+  const { getSummary } = useRatings();
 
   const [muted, setMuted] = useState(true);
   const [videoReady, setVideoReady] = useState(false);
@@ -105,6 +109,7 @@ export function MobilePreviewSheet() {
   useEffect(() => {
     if (!videoReady || !sheetCaptionsEnabled) return;
     const poll = window.setInterval(() => {
+      if (document.hidden) return;
       const player = ytRef.current;
       if (!player) return;
       try {
@@ -112,13 +117,13 @@ export function MobilePreviewSheet() {
       } catch {
         // Ignore poll error.
       }
-    }, 180);
+    }, 400);
     return () => window.clearInterval(poll);
   }, [videoReady, sheetCaptionsEnabled, sheetVideoId]);
 
-  // Mount muted YouTube preview inside sheet while masking initial YT title/HUD flash.
+  // Mount muted YouTube preview inside sheet (skipped in Low-RAM Eco Mode).
   useEffect(() => {
-    if (!sheetVideoId) return;
+    if (!sheetVideoId || effectiveEcoMode) return;
     let cancelled = false;
     const host = sheetVideoRef.current;
     if (!host) return;
@@ -306,6 +311,7 @@ export function MobilePreviewSheet() {
               {ep.title}
             </h2>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-300">
+              <RatingScoreBadge summary={getSummary(`video:${ep.videoId}`)} compact />
               <span>{parentSeries?.releaseYear ?? "2025"}</span>
               <span className="rounded-xs border border-white/30 px-1 text-[9px] font-bold text-white">
                 {parentSeries?.maturityRating ?? "ALL"}
@@ -364,7 +370,7 @@ export function MobilePreviewSheet() {
             {progress ? "Resume Fullscreen" : "Play Fullscreen"}
           </Link>
 
-          <div className="grid grid-cols-3 gap-2 pt-1 text-center text-[11px]">
+          <div className="grid grid-cols-4 gap-2 pt-1 text-center text-[11px]">
             <button
               type="button"
               onClick={() => toggleMyList("episode", ep.videoId)}
@@ -378,6 +384,16 @@ export function MobilePreviewSheet() {
               <span>{saved ? "In My List" : "My List"}</span>
             </button>
 
+            <div className="flex flex-col items-center justify-center gap-1 rounded bg-white/5 py-2 text-neutral-200">
+              <NetflixRateButton
+                targetKey={`video:${ep.videoId}`}
+                variant="circle"
+                sizeClassName="h-7 w-7"
+                align="center"
+              />
+              <span>Rate</span>
+            </div>
+
             <button
               type="button"
               onClick={() => toggleWatched(ep.videoId)}
@@ -386,7 +402,7 @@ export function MobilePreviewSheet() {
               <Eye
                 className={`h-4 w-4 ${watched ? "text-emerald-300" : "text-white"}`}
               />
-              <span>{watched ? "Watched" : "Mark Watched"}</span>
+              <span>{watched ? "Watched" : "Watched"}</span>
             </button>
 
             <button
@@ -398,7 +414,7 @@ export function MobilePreviewSheet() {
               className="flex flex-col items-center gap-1 rounded bg-white/5 py-2.5 text-neutral-200 touch-manipulation hover:bg-white/10 active:scale-95"
             >
               <Info className="h-4 w-4 text-white" />
-              <span>All Episodes</span>
+              <span>Episodes</span>
             </button>
           </div>
 

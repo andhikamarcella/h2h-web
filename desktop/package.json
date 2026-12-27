@@ -1,6 +1,6 @@
 {
   "name": "heartflix-desktop",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Heartflix Desktop App for Windows, macOS, and Linux",
   "main": "main.js",
   "private": true,

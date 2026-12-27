@@ -1,5 +1,5 @@
 export const GITHUB_REPO_URL = "https://github.com/andhikamarcella/h2h-web";
-export const HEARTFLIX_APP_VERSION = "1.1.0";
+export const HEARTFLIX_APP_VERSION = "1.2.0";
 
 export const HEARTFLIX_DOWNLOADS = {
   version: HEARTFLIX_APP_VERSION,

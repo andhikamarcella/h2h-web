@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { Bebas_Neue } from "next/font/google";
 import { WatchProvider } from "@/components/watch/WatchContext";
 import { RatingsProvider } from "@/components/watch/RatingsContext";
 import { PwaProvider } from "@/components/watch/PwaManager";
@@ -16,6 +15,7 @@ import { HeartflixProfilePickerWrapper } from "@/components/watch/HeartflixProfi
 import { TvSpatialNavigation } from "@/components/watch/TvSpatialNavigation";
 import { FloatingMiniPlayer } from "@/components/watch/FloatingMiniPlayer";
 import { KeyboardShortcutsModal } from "@/components/watch/KeyboardShortcutsModal";
+import { NetflixSettingsModal } from "@/components/watch/NetflixSettingsModal";
 import { BackToTopButton } from "@/components/watch/BackToTopButton";
 import { HeartflixFooter } from "@/components/watch/HeartflixFooter";
 import "./heartflix.css";
@@ -28,13 +28,6 @@ const netflixSans = localFont({
     { path: "./fonts/NetflixSans-Bold.otf", weight: "700", style: "normal" },
   ],
   variable: "--font-netflix-sans",
-  display: "swap",
-});
-
-const netflixDisplay = Bebas_Neue({
-  subsets: ["latin"],
-  weight: ["400"],
-  variable: "--font-netflix-display",
   display: "swap",
 });
 
@@ -76,7 +69,7 @@ export default function WatchLayout({
         <RatingsProvider>
           <TvSpatialNavigation />
         <div
-          className={`${netflixSans.variable} ${netflixDisplay.variable} heartflix-shell min-h-screen bg-[#141414] text-neutral-100 antialiased selection:bg-[#e50914] selection:text-white`}
+          className={`${netflixSans.variable} heartflix-shell min-h-screen bg-[#141414] text-neutral-100 antialiased selection:bg-[#e50914] selection:text-white`}
         >
           <HeartflixIntro />
           <HeartflixProfilePickerWrapper />
@@ -86,6 +79,7 @@ export default function WatchLayout({
           <MobilePreviewSheet />
           <SeriesInfoModal />
           <CastProfileModal />
+          <NetflixSettingsModal />
           <div className="min-h-screen pb-8 md:pb-4">{children}</div>
           <HeartflixFooter />
           <FloatingMiniPlayer />

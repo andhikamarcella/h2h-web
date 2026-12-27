@@ -2,14 +2,24 @@ const { app, BrowserWindow, ipcMain, nativeTheme, shell, globalShortcut } = requ
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
 const http = require("node:http");
+const https = require("node:https");
 const net = require("node:net");
 const path = require("node:path");
 
-// Enable hardware video decoding, smooth scrolling, and dark native chrome across Windows/macOS/Linux
+// Ultra-lightweight Chromium flags tuned for older/low-RAM Windows laptops
 app.commandLine.appendSwitch("enable-gpu-rasterization");
 app.commandLine.appendSwitch("enable-zero-copy");
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
+app.commandLine.appendSwitch("js-flags", "--max-old-space-size=256");
+app.commandLine.appendSwitch("renderer-process-limit", "2");
+app.commandLine.appendSwitch("disk-cache-size", String(40 * 1024 * 1024));
+app.commandLine.appendSwitch(
+  "disable-features",
+  "CalculateNativeWinOcclusion,Translate,BackForwardCache,MediaRouter,OptimizationHints",
+);
 nativeTheme.themeSource = "dark";
+
+const DEFAULT_CLOUD_URL = "https://h2hweb.vercel.app";
 
 let mainWindow = null;
 let serverProcess = null;
@@ -21,6 +31,40 @@ function parseCustomUrlArg() {
     }
   }
   return process.env.HEARTFLIX_REMOTE_URL || "";
+}
+
+function wantsForceLocal() {
+  return process.argv.includes("--local") || process.env.HEARTFLIX_LOCAL_SERVER === "1";
+}
+
+function checkUrlReachable(targetUrl, timeoutMs = 3500) {
+  return new Promise((resolve) => {
+    try {
+      const parsed = new URL(targetUrl);
+      const client = parsed.protocol === "https:" ? https : http;
+      const req = client.request(
+        {
+          method: "HEAD",
+          hostname: parsed.hostname,
+          port: parsed.port || (parsed.protocol === "https:" ? 443 : 80),
+          path: parsed.pathname,
+          timeout: timeoutMs,
+        },
+        (res) => {
+          res.resume();
+          resolve(Boolean(res.statusCode && res.statusCode < 500));
+        },
+      );
+      req.on("error", () => resolve(false));
+      req.on("timeout", () => {
+        req.destroy();
+        resolve(false);
+      });
+      req.end();
+    } catch {
+      resolve(false);
+    }
+  });
 }
 
 function getFreePort() {
@@ -37,17 +81,14 @@ function getFreePort() {
 }
 
 function resolveStandaloneRoot() {
-  // Packaged location inside Electron extraResources
   const packagedRoot = path.join(process.resourcesPath || "", "app-bundle");
   if (fs.existsSync(path.join(packagedRoot, "server.js"))) {
     return packagedRoot;
   }
-  // Dev/repo staged bundle
   const localBundle = path.join(__dirname, "app-bundle");
   if (fs.existsSync(path.join(localBundle, "server.js"))) {
     return localBundle;
   }
-  // Direct Next.js standalone build output
   const directStandalone = path.resolve(__dirname, "..", ".next", "standalone");
   if (fs.existsSync(path.join(directStandalone, "server.js"))) {
     return directStandalone;
@@ -90,19 +131,20 @@ async function startEmbeddedServer() {
   const root = resolveStandaloneRoot();
   if (!root) {
     throw new Error(
-      "Missing Heartflix standalone build. Run `npm run build` in repo root and `npm run prepare-bundle` inside desktop/.",
+      "Offline fallback server bundle not found. Connect to the internet to stream Heartflix.",
     );
   }
 
   const port = await getFreePort();
   const serverEntry = path.join(root, "server.js");
 
-  // Electron binary acts as self-contained Node runtime via ELECTRON_RUN_AS_NODE=1
+  // Cap embedded Node.js server heap to 192MB for older laptops
   serverProcess = spawn(process.execPath, [serverEntry], {
     cwd: root,
     env: {
       ...process.env,
       ELECTRON_RUN_AS_NODE: "1",
+      NODE_OPTIONS: "--max-old-space-size=192",
       NODE_ENV: "production",
       PORT: String(port),
       HOSTNAME: "127.0.0.1",
@@ -139,10 +181,10 @@ function createWindow() {
   const iconPath = path.join(__dirname, "icon.png");
 
   mainWindow = new BrowserWindow({
-    width: 1400,
-    height: 860,
+    width: 1360,
+    height: 840,
     minWidth: 380,
-    minHeight: 620,
+    minHeight: 600,
     title: "Heartflix",
     backgroundColor: "#141414",
     darkTheme: true,
@@ -155,20 +197,24 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: true,
       webSecurity: true,
+      spellcheck: false,
+      enableWebSQL: false,
       autoplayPolicy: "no-user-gesture-required",
-      backgroundThrottling: false,
+      backgroundThrottling: true,
     },
   });
 
   mainWindow.removeMenu();
   mainWindow.loadURL(createSplashHtml());
 
-  // Open purely external target=_blank non-app links in OS default browser; keep Heartflix & YouTube embeds inside
+  // Open purely external target=_blank non-app links in OS browser; keep Heartflix & YouTube embeds inside
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     try {
       const parsed = new URL(url);
       const isAppOrigin =
-        parsed.hostname === "127.0.0.1" || parsed.hostname === "localhost";
+        parsed.hostname === "127.0.0.1" ||
+        parsed.hostname === "localhost" ||
+        parsed.hostname === "h2hweb.vercel.app";
       if (!isAppOrigin) {
         shell.openExternal(url);
         return { action: "deny" };
@@ -183,6 +229,15 @@ function createWindow() {
   mainWindow.webContents.on("context-menu", (e, params) => {
     if (params.mediaType === "image") {
       e.preventDefault();
+    }
+  });
+
+  // Reclaim stale HTTP cache cleanly when minimized on older laptops
+  mainWindow.on("minimize", () => {
+    try {
+      mainWindow?.webContents.session.clearCache().catch(() => {});
+    } catch {
+      // ignore
     }
   });
 
@@ -216,12 +271,25 @@ if (!singleLock) {
     createWindow();
     try {
       const customUrl = parseCustomUrlArg();
-      const targetUrl = customUrl
-        ? `${customUrl.replace(/\/$/, "")}/watch`
-        : await startEmbeddedServer();
+      let targetUrl = "";
+
+      if (customUrl) {
+        targetUrl = `${customUrl.replace(/\/$/, "")}/watch`;
+      } else if (!wantsForceLocal()) {
+        // Cloud-first skips spawning the 250MB+ embedded Node.js server process when online!
+        const cloudWatchUrl = `${DEFAULT_CLOUD_URL}/watch`;
+        const online = await checkUrlReachable(cloudWatchUrl, 3500);
+        if (online) {
+          targetUrl = cloudWatchUrl;
+        }
+      }
+
+      if (!targetUrl) {
+        targetUrl = await startEmbeddedServer();
+      }
+
       mainWindow?.loadURL(targetUrl);
 
-      // Register hardware media play/pause & track keys for Desktop keyboards
       try {
         globalShortcut.register("MediaPlayPause", () => {
           mainWindow?.webContents.sendInputEvent({

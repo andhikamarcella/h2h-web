@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { HeartflixLogo, HeartflixRibbon } from "./HeartflixLogo";
+import { useWatch } from "./WatchContext";
 
 const INTRO_SESSION_KEY = "heartflix_intro_played";
 
@@ -12,12 +13,14 @@ type IntroPhase = "idle" | "ribbon" | "wordmark" | "exiting" | "done";
  * Skips immediately on click/tap, on direct player links, or when reduced motion is enabled.
  */
 export function HeartflixIntro() {
+  const { settings } = useWatch();
   const [phase, setPhase] = useState<IntroPhase>("idle");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
 
     if (
+      settings.skipIntro ||
       window.location.pathname.startsWith("/watch/player/") ||
       window.location.pathname === "/watch/download"
     ) {

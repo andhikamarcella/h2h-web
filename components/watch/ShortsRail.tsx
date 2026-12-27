@@ -22,14 +22,14 @@ function cleanShortTitle(raw: string): string {
 }
 
 export function ShortsRail() {
-  const { shorts, setActivePreviewId } = useWatch();
+  const { shorts, setActivePreviewId, effectiveEcoMode } = useWatch();
   const { resolvedLanguage } = useAppState();
   const isId = resolvedLanguage === "id";
   const router = useRouter();
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
-  const [visibleCount, setVisibleCount] = useState(36);
+  const [visibleCount, setVisibleCount] = useState(16);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [hoverPlayingId, setHoverPlayingId] = useState<string | null>(null);
   const previewHostRef = useRef<HTMLDivElement | null>(null);
@@ -60,7 +60,7 @@ export function ShortsRail() {
   }, [updateScrollState, shorts.length, visibleCount]);
 
   useEffect(() => {
-    if (!hoveredId) {
+    if (!hoveredId || effectiveEcoMode) {
       if (hoverPlayerRef.current) {
         try {
           hoverPlayerRef.current.destroy();

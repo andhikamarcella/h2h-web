@@ -261,17 +261,35 @@ export function NetflixPlayer({
     return () => window.removeEventListener("resize", syncMobile);
   }, []);
 
-  // Hydrate caption & quality preferences after mount, clamped cleanly to this video's real resolutions.
+  // Hydrate caption, quality, subtitle appearance, speed & skip preferences after mount.
   useEffect(() => {
     if (!hydrated) return;
     const t = window.setTimeout(() => {
       setActiveCaptionCode(settings.captionLang || "auto");
+      setCaptionSize(settings.subtitleSize || "medium");
+      setSeekStepSeconds(settings.skipSeconds === 15 ? 15 : 10);
+      if (settings.defaultSpeed && settings.defaultSpeed !== 1) {
+        setPlaybackRate(settings.defaultSpeed);
+        try {
+          playerRef.current?.setPlaybackRate?.(settings.defaultSpeed);
+        } catch {
+          // ignore
+        }
+      }
       setActiveQuality(
         resolveQualityForVideo(settings.preferredQuality, qualityLevels),
       );
     }, 0);
     return () => window.clearTimeout(t);
-  }, [hydrated, settings.captionLang, settings.preferredQuality, qualityLevels]);
+  }, [
+    hydrated,
+    settings.captionLang,
+    settings.subtitleSize,
+    settings.skipSeconds,
+    settings.defaultSpeed,
+    settings.preferredQuality,
+    qualityLevels,
+  ]);
 
   // Fetch exact YouTube resolutions if not supplied via SSR
   useEffect(() => {
@@ -630,10 +648,12 @@ export function NetflixPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [episode.videoId, hydrated]);
 
-  // Poll time + persist progress every 2s + flush on hide/unload.
+  // Poll time with low-CPU throttling (350ms with captions, 500ms without, paused when hidden/paused) + persist every 2.5s.
   useEffect(() => {
     if (!playerReady) return;
+    const intervalMs = activeCaptionCode !== "off" ? 350 : 500;
     const pollId = window.setInterval(() => {
+      if (document.hidden || !isPlayingRef.current) return;
       const player = playerRef.current;
       if (!player) return;
       try {
@@ -643,14 +663,14 @@ export function NetflixPlayer({
         if (d > 0) setDuration(d);
 
         const now = Date.now();
-        if (isPlaying && t >= 1 && now - lastSavedRef.current >= 2000) {
+        if (t >= 1 && now - lastSavedRef.current >= 2500) {
           lastSavedRef.current = now;
           updateProgress(episode.videoId, t, d);
         }
       } catch {
         // Ignore transient poll errors.
       }
-    }, 120);
+    }, intervalMs);
 
     const flushProgress = () => {
       const player = playerRef.current;
@@ -679,6 +699,7 @@ export function NetflixPlayer({
     playerReady,
     isPlaying,
     isDraggingSeek,
+    activeCaptionCode,
     episode.videoId,
     episode.durationSeconds,
     updateProgress,
@@ -1290,6 +1311,10 @@ export function NetflixPlayer({
                 <p
                   key={`${idx}-${lineText.slice(0, 24)}`}
                   className={`max-w-[90%] whitespace-pre-line font-semibold leading-snug tracking-[0.005em] text-white ${
+                    settings.subtitleStyle === "box"
+                      ? "rounded bg-black/78 px-3 py-0.5"
+                      : ""
+                  } ${
                     captionSize === "small"
                       ? "text-sm sm:text-base lg:text-lg"
                       : captionSize === "large"
@@ -1298,7 +1323,9 @@ export function NetflixPlayer({
                   }`}
                   style={{
                     textShadow:
-                      "0 2px 5px rgba(0,0,0,0.98), 0 0 14px rgba(0,0,0,0.95), -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000",
+                      settings.subtitleStyle === "outline"
+                        ? "-1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000"
+                        : "0 2px 5px rgba(0,0,0,0.98), 0 0 14px rgba(0,0,0,0.95), -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000",
                   }}
                 >
                   {lineText}

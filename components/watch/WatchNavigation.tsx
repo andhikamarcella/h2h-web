@@ -41,12 +41,14 @@ export function WatchNavigation() {
   const pathname = usePathname();
   const {
     setSearchOpen,
+    setSettingsOpen,
     setShowProfilePicker,
     activeProfileId,
     selectProfile,
     getProfileDisplay,
     settings,
     updateSettings,
+    effectiveEcoMode,
     myList,
   } = useWatch();
   const { isStandalone } = usePwa();
@@ -327,13 +329,33 @@ export function WatchNavigation() {
                   })}
                 </div>
 
-                {/* Playback Settings */}
+                {/* Quick Playback Settings + Full Netflix Settings Modal Trigger */}
                 <div className="border-t border-white/10 pt-2.5">
-                  <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-neutral-400 uppercase">
-                    <SlidersHorizontal className="h-3 w-3" />
-                    {isId ? "Pengaturan" : "Settings"}
-                  </p>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-neutral-400 uppercase">
+                      <SlidersHorizontal className="h-3 w-3" />
+                      {isId ? "Pengaturan Cepat" : "Quick Settings"}
+                    </p>
+                    {effectiveEcoMode && (
+                      <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-bold text-emerald-300">
+                        ECO
+                      </span>
+                    )}
+                  </div>
                   <div className="space-y-2 text-xs">
+                    <label className="flex cursor-pointer items-center justify-between gap-3">
+                      <span className="text-neutral-200">
+                        {isId ? "Mode Hemat RAM & CPU" : "Low-RAM Eco Mode"}
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={effectiveEcoMode}
+                        onChange={(e) =>
+                          updateSettings({ ecoMode: e.target.checked ? "on" : "off" })
+                        }
+                        className="h-3.5 w-3.5 accent-[#e50914]"
+                      />
+                    </label>
                     <label className="flex cursor-pointer items-center justify-between gap-3">
                       <span className="text-neutral-200">
                         {isId ? "Putar berikutnya otomatis" : "Auto-play next"}
@@ -343,32 +365,6 @@ export function WatchNavigation() {
                         checked={settings.autoplayNext}
                         onChange={(e) =>
                           updateSettings({ autoplayNext: e.target.checked })
-                        }
-                        className="h-3.5 w-3.5 accent-[#e50914]"
-                      />
-                    </label>
-                    <label className="flex cursor-pointer items-center justify-between gap-3">
-                      <span className="text-neutral-200">
-                        {isId ? "Pratinjau hero otomatis" : "Auto-play previews"}
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={settings.heroPreview}
-                        onChange={(e) =>
-                          updateSettings({ heroPreview: e.target.checked })
-                        }
-                        className="h-3.5 w-3.5 accent-[#e50914]"
-                      />
-                    </label>
-                    <label className="flex cursor-pointer items-center justify-between gap-3">
-                      <span className="text-neutral-200">
-                        {isId ? "Pratinjau saat sorot" : "Hover previews"}
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={settings.hoverPreview}
-                        onChange={(e) =>
-                          updateSettings({ hoverPreview: e.target.checked })
                         }
                         className="h-3.5 w-3.5 accent-[#e50914]"
                       />
@@ -407,6 +403,18 @@ export function WatchNavigation() {
                       </select>
                     </label>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileMenuOpen(false);
+                      setSettingsOpen(true);
+                    }}
+                    className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-[4px] border border-white/25 bg-white/10 px-3 py-2 text-xs font-bold text-white transition hover:bg-white hover:text-black"
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                    {isId ? "Semua Pengaturan Netflix" : "All Netflix Settings"}
+                  </button>
                 </div>
 
                 {!isStandalone && (

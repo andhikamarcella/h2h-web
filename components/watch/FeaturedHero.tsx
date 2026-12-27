@@ -95,6 +95,7 @@ export function FeaturedHero() {
     getProgressForVideo,
     settings,
     updateSettings,
+    effectiveEcoMode,
     activePreviewId,
     profileSelected,
     showProfilePicker,
@@ -216,7 +217,7 @@ export function FeaturedHero() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setPageSettled(true);
-    }, 850);
+    }, 1200);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -247,6 +248,7 @@ export function FeaturedHero() {
 
   const shouldBootPlayer =
     settings.heroPreview &&
+    !effectiveEcoMode &&
     pageSettled &&
     hydrated &&
     profileSelected &&
@@ -444,6 +446,7 @@ export function FeaturedHero() {
   useEffect(() => {
     if (!previewPlaying || !shouldRunPreview) return;
     const poll = window.setInterval(() => {
+      if (document.hidden) return;
       const player = ytPlayerRef.current;
       if (!player) return;
       try {
@@ -452,7 +455,7 @@ export function FeaturedHero() {
       } catch {
         // Ignore timing poll errors.
       }
-    }, 180);
+    }, 450);
     return () => window.clearInterval(poll);
   }, [previewPlaying, shouldRunPreview, activeCutEpisode.videoId]);
 

@@ -2,14 +2,42 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Play, Tv } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Eye, Play, Plus, Tv } from "lucide-react";
 import {
   CURATED_HEARTFLIX_SHELVES,
   getCuratedItemTitle,
   type CuratedShelf,
   type CuratedShelfItem,
 } from "@/lib/watch/curated-shelves";
+import { parseDurationToSeconds, type WatchEpisode } from "@/lib/watch/catalog";
+import { triggerMobilePlayFullscreen } from "@/lib/watch/mobile-fullscreen";
 import { useAppState } from "@/components/providers/AppStateProvider";
+import { NetflixRateButton } from "./NetflixRateButton";
+import { useWatch } from "./WatchContext";
+
+function curatedItemToEpisode(
+  item: CuratedShelfItem,
+  shelfTitle: string,
+  isId: boolean,
+): WatchEpisode {
+  const title = getCuratedItemTitle(item, isId);
+  return {
+    videoId: item.youtubeId || item.id,
+    title,
+    seriesSlug: "stages-specials",
+    seriesTitle: shelfTitle,
+    duration: item.duration || "0:00",
+    durationSeconds:
+      parseDurationToSeconds(item.duration || "") ||
+      (item.durationMinutes ?? 0) * 60,
+    thumbnail: `https://i.ytimg.com/vi/${item.youtubeId}/hqdefault.jpg`,
+    thumbnailFallback: `https://i.ytimg.com/vi/${item.youtubeId}/hqdefault.jpg`,
+    youtubeUrl: `https://www.youtube.com/watch?v=${item.youtubeId}`,
+    description:
+      item.channel || (item.location ? `${item.location} · ${item.era}` : shelfTitle),
+    members: item.featuredMembers.filter((m) => m !== "all"),
+  };
+}
 
 function CuratedShelfRow({
   shelf,
@@ -22,7 +50,18 @@ function CuratedShelfRow({
   isId: boolean;
   activeMemberId: string;
 }) {
+  const {
+    isInMyList,
+    toggleMyList,
+    openMobileSheet,
+    setHoverPreview,
+    setActivePreviewId,
+    getProgressForVideo,
+    settings,
+    effectiveEcoMode,
+  } = useWatch();
   const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const hoverTimerRef = useRef<number | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
@@ -123,84 +162,164 @@ function CuratedShelfRow({
               : null;
             const isForBias =
               activeMemberId !== "s2u" && item.featuredMembers.includes(activeMemberId);
+            const vid = item.youtubeId || "";
+            const saved = vid ? isInMyList("episode", vid) : false;
+
+            const triggerPreview = (cardEl: HTMLElement | null, forceSheet: boolean) => {
+              if (!vid) return;
+              const ep = curatedItemToEpisode(item, titleText, isId);
+              const isSmall = typeof window !== "undefined" && window.innerWidth < 1024;
+              if (forceSheet || isSmall || !cardEl) {
+                openMobileSheet(ep);
+                return;
+              }
+              const r = cardEl.getBoundingClientRect();
+              setActivePreviewId(ep.videoId);
+              setHoverPreview({
+                episode: ep,
+                rect: { top: r.top, left: r.left, width: r.width, height: r.height },
+                progress: getProgressForVideo(ep.videoId),
+              });
+            };
 
             return (
-              <Link
+              <div
                 key={item.id}
-                href={`/watch/player/${item.youtubeId || ""}`}
-                className="shrink-0"
+                onMouseEnter={(e) => {
+                  if (!vid || effectiveEcoMode || !settings.hoverPreview) return;
+                  if (typeof window !== "undefined" && !window.matchMedia("(hover: hover)").matches) {
+                    return;
+                  }
+                  const el = e.currentTarget;
+                  if (hoverTimerRef.current !== null) window.clearTimeout(hoverTimerRef.current);
+                  hoverTimerRef.current = window.setTimeout(() => {
+                    triggerPreview(el, false);
+                  }, 420);
+                }}
+                onMouseLeave={() => {
+                  if (hoverTimerRef.current !== null) {
+                    window.clearTimeout(hoverTimerRef.current);
+                    hoverTimerRef.current = null;
+                  }
+                }}
+                className="hf-card-motion group relative flex w-[240px] shrink-0 flex-col overflow-hidden rounded-[4px] bg-[#181818] hover:ring-1 hover:ring-white/45 sm:w-[270px]"
               >
-                <div className="group relative flex h-full w-[240px] flex-col overflow-hidden rounded-[4px] bg-[#181818] transition duration-200 hover:scale-[1.03] hover:ring-1 hover:ring-white/45 sm:w-[270px]">
-                  <div className="relative aspect-video w-full overflow-hidden bg-gradient-to-br from-[#2a1518] via-[#1c1c1c] to-[#0f172a]">
-                    {thumbUrl ? (
-                      <img
-                        src={thumbUrl}
-                        alt={title}
-                        loading="lazy"
-                        decoding="async"
-                        draggable={false}
-                        className="h-full w-full scale-[1.04] object-cover transition duration-300 group-hover:scale-[1.09]"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center p-4 text-center">
-                        <Tv className="h-7 w-7 text-neutral-400" />
-                        <span className="mt-2 line-clamp-2 text-xs font-semibold text-neutral-200">
-                          {item.channel || item.platform || "Hearts2Hearts"}
-                        </span>
-                      </div>
-                    )}
-
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
-
-                    {/* Badges */}
-                    <div className="absolute top-2 left-2 flex flex-wrap gap-1">
-                      {item.isIndonesiaCollab && (
-                        <span className="inline-flex items-center gap-1 rounded-[3px] bg-white px-1.5 py-0.5 text-[9px] font-black text-red-700 shadow">
-                          <span className="inline-block h-2 w-2.5 overflow-hidden rounded-[1px] border border-black/10">
-                            <span className="block h-1/2 bg-[#dc2626]" />
-                            <span className="block h-1/2 bg-white" />
-                          </span>
-                          ID Collab
-                        </span>
-                      )}
-                      {item.isExternalPlatform && item.platform && (
-                        <span className="rounded-[3px] bg-[#e50914] px-1.5 py-0.5 text-[9px] font-bold text-white shadow">
-                          {item.platform}
-                        </span>
-                      )}
-                      {isForBias && (
-                        <span className="rounded-[3px] bg-amber-400 px-1.5 py-0.5 text-[9px] font-black text-black shadow">
-                          {isId ? "Pilihan Bias" : "Bias Pick"}
-                        </span>
-                      )}
+                <Link
+                  href={`/watch/player/${vid}`}
+                  onClick={() => triggerMobilePlayFullscreen()}
+                  className="relative block aspect-video w-full overflow-hidden bg-gradient-to-br from-[#2a1518] via-[#1c1c1c] to-[#0f172a]"
+                >
+                  {thumbUrl ? (
+                    <img
+                      src={thumbUrl}
+                      alt={title}
+                      loading="lazy"
+                      decoding="async"
+                      draggable={false}
+                      className="h-full w-full scale-[1.04] object-cover transition duration-300 group-hover:scale-[1.08]"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full flex-col items-center justify-center p-4 text-center">
+                      <Tv className="h-7 w-7 text-neutral-400" />
+                      <span className="mt-2 line-clamp-2 text-xs font-semibold text-neutral-200">
+                        {item.channel || item.platform || "Hearts2Hearts"}
+                      </span>
                     </div>
+                  )}
 
-                    {item.duration && (
-                      <span className="absolute right-2 bottom-2 rounded-[3px] bg-black/80 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
-                        {item.duration}
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
+
+                  {/* Badges */}
+                  <div className="absolute top-2 left-2 flex flex-wrap gap-1">
+                    {item.isIndonesiaCollab && (
+                      <span className="inline-flex items-center gap-1 rounded-[3px] bg-white px-1.5 py-0.5 text-[9px] font-bold text-red-700 shadow">
+                        <span className="inline-block h-2 w-2.5 overflow-hidden rounded-[1px] border border-black/10">
+                          <span className="block h-1/2 bg-[#dc2626]" />
+                          <span className="block h-1/2 bg-white" />
+                        </span>
+                        ID Collab
                       </span>
                     )}
-
-                    <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded-[3px] bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-200">
-                      <Play className="h-2.5 w-2.5 fill-white text-white" /> {isId ? "Tonton" : "Watch"}
-                    </span>
+                    {item.isExternalPlatform && item.platform && (
+                      <span className="rounded-[3px] bg-[#e50914] px-1.5 py-0.5 text-[9px] font-bold text-white shadow">
+                        {item.platform}
+                      </span>
+                    )}
+                    {isForBias && (
+                      <span className="rounded-[3px] bg-amber-400 px-1.5 py-0.5 text-[9px] font-bold text-black shadow">
+                        {isId ? "Pilihan Bias" : "Bias Pick"}
+                      </span>
+                    )}
                   </div>
 
-                  <div className="flex flex-1 flex-col justify-between p-2.5">
-                    <div>
-                      <h3 className="line-clamp-2 text-[13px] leading-snug font-bold text-white group-hover:text-[#f5c518]">
-                        {title}
-                      </h3>
-                      <p className="mt-1 truncate text-[11px] text-neutral-400">
-                        {item.channel || item.platform || item.era}
-                      </p>
+                  {item.duration && (
+                    <span className="absolute right-2 bottom-2 rounded-[3px] bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                      {item.duration}
+                    </span>
+                  )}
+
+                  <span className="absolute bottom-2 left-2 flex items-center gap-1 rounded-[3px] bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-200">
+                    <Play className="h-2.5 w-2.5 fill-white text-white" /> {isId ? "Tonton" : "Watch"}
+                  </span>
+                </Link>
+
+                <div className="flex flex-1 flex-col justify-between p-2.5">
+                  <div>
+                    <Link
+                      href={`/watch/player/${vid}`}
+                      onClick={() => triggerMobilePlayFullscreen()}
+                      className="line-clamp-2 text-[13px] leading-snug font-bold text-white hover:underline"
+                    >
+                      {title}
+                    </Link>
+                    <p className="mt-1 truncate text-[11px] text-neutral-400">
+                      {item.channel || item.platform || item.era}
+                    </p>
+                  </div>
+
+                  <div className="mt-2.5 flex items-center justify-between gap-1.5">
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          triggerPreview(e.currentTarget.closest("div.hf-card-motion"), true);
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-[3px] border border-white/25 bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white transition hover:bg-white hover:text-black active:scale-95"
+                        title={isId ? "Lihat pratinjau" : "Preview"}
+                      >
+                        <Eye className="h-2.5 w-2.5" />
+                        {isId ? "Pratinjau" : "Preview"}
+                      </button>
+                      {vid && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleMyList("episode", vid);
+                            }}
+                            aria-label={saved ? "Remove from My List" : "Add to My List"}
+                            className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border transition active:scale-90 ${
+                              saved
+                                ? "border-white bg-white/20 text-white"
+                                : "border-white/30 text-neutral-200 hover:border-white"
+                            }`}
+                          >
+                            {saved ? <Check className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
+                          </button>
+                          <NetflixRateButton
+                            targetKey={`video:${vid}`}
+                            variant="circle"
+                            sizeClassName="h-6 w-6"
+                            align="left"
+                          />
+                        </>
+                      )}
                     </div>
 
-                    <div className="mt-2 flex flex-wrap items-center gap-1">
-                      <span className="rounded-xs bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold text-neutral-200">
-                        {item.era}
-                      </span>
-                      {item.subtitles.map((sub) => (
+                    <div className="flex items-center gap-1">
+                      {item.subtitles.slice(0, 2).map((sub) => (
                         <span
                           key={sub}
                           className="rounded-xs border border-white/20 px-1 py-0.5 text-[9px] font-bold text-neutral-300"
@@ -211,7 +330,7 @@ function CuratedShelfRow({
                     </div>
                   </div>
                 </div>
-              </Link>
+              </div>
             );
           })}
         </div>
