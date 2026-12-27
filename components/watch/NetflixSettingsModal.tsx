@@ -10,8 +10,11 @@ import {
   Database,
   Download,
   Globe,
+  Keyboard,
+  LayoutGrid,
   PlayCircle,
   SlidersHorizontal,
+  Sparkles,
   Subtitles,
   Trash2,
   Upload,
@@ -22,10 +25,22 @@ import {
 } from "lucide-react";
 import { compressProfilePhotoFile } from "@/lib/watch/profile-storage";
 import { useAppState } from "@/components/providers/AppStateProvider";
+import {
+  H2H_SUBTITLE_LOGO_SRC,
+  H2HVideoCornerBadge,
+  NetflixSubtitleOverlay,
+} from "./NetflixSubtitleOverlay";
 import { SUBTITLE_LANG_OPTIONS } from "./useNetflixCaptions";
 import { useWatch } from "./WatchContext";
 
-type SettingsSection = "playback" | "subtitles" | "performance" | "profile" | "data";
+type SettingsSection =
+  | "playback"
+  | "subtitles"
+  | "appearance"
+  | "performance"
+  | "profile"
+  | "shortcuts"
+  | "data";
 
 const QUALITY_OPTIONS = [
   { code: "auto", labelId: "Otomatis (Sesuai Koneksi)", labelEn: "Auto (Adaptive)" },
@@ -131,9 +146,11 @@ export function NetflixSettingsModal() {
     icon: React.ReactNode;
   }[] = [
     { id: "playback", labelId: "Pemutaran", labelEn: "Playback", icon: <PlayCircle className="h-4 w-4" /> },
-    { id: "subtitles", labelId: "Subtitel", labelEn: "Subtitles", icon: <Subtitles className="h-4 w-4" /> },
+    { id: "subtitles", labelId: "Subtitel & Logo", labelEn: "Subtitles & Logo", icon: <Subtitles className="h-4 w-4" /> },
+    { id: "appearance", labelId: "Tampilan UI", labelEn: "Display & UI", icon: <LayoutGrid className="h-4 w-4" /> },
     { id: "performance", labelId: "Hemat RAM & CPU", labelEn: "Performance", icon: <Cpu className="h-4 w-4" /> },
     { id: "profile", labelId: "Profil & Bahasa", labelEn: "Profile & Language", icon: <UserRound className="h-4 w-4" /> },
+    { id: "shortcuts", labelId: "Pintasan", labelEn: "Shortcuts", icon: <Keyboard className="h-4 w-4" /> },
     { id: "data", labelId: "Data & Cadangan", labelEn: "Data & Backup", icon: <Database className="h-4 w-4" /> },
   ];
 
@@ -319,78 +336,129 @@ export function NetflixSettingsModal() {
               </div>
             )}
 
-            {/* 2. SUBTITLE APPEARANCE */}
+            {/* 2. SUBTITLE APPEARANCE + H2H SPECIAL BITBLAST SERIF & CORNER LOGO */}
             {section === "subtitles" && (
               <div className="space-y-4">
                 <div>
                   <h3 className="text-base font-bold text-white">
-                    {isId ? "Tampilan Subtitel (Netflix Sans)" : "Subtitle Appearance (Netflix Sans)"}
+                    {isId ? "Subtitel & Logo H2H Video" : "Subtitle Appearance & H2H Video Logo"}
                   </h3>
                   <p className="mt-0.5 text-xs text-neutral-400">
                     {isId
-                      ? "Subtitel dirender langsung dengan font Netflix Sans asli."
-                      : "Subtitles render natively in pure Netflix Sans."}
+                      ? "Pilih gaya klasik Netflix Sans atau edisi H2H Spesial (kotak putih, teks hitam, Bitblast Serif Regular + logo H2H)."
+                      : "Choose classic Netflix Sans styles or the H2H Special white card with Bitblast Serif Regular & tilted H2H logo."}
                   </p>
                 </div>
 
-                {/* Live Preview Box */}
-                <div className="relative flex h-32 items-end justify-center overflow-hidden rounded-[4px] border border-white/15 bg-gradient-to-br from-[#2a1014] via-[#1b1b1b] to-[#0f172a] p-4">
-                  <span className="absolute top-2.5 left-3 text-[10px] font-bold tracking-wider text-neutral-400 uppercase">
-                    {isId ? "Pratinjau Subtitel" : "Subtitle Preview"}
+                {/* Live Interactive Video + Subtitle Preview Box */}
+                <div className="relative flex h-40 items-end justify-center overflow-hidden rounded-[6px] border border-white/15 bg-gradient-to-br from-[#2d1218] via-[#1b1b1b] to-[#0f172a] p-5">
+                  <span className="absolute top-2.5 left-3 rounded bg-black/50 px-2 py-0.5 text-[10px] font-bold tracking-wider text-neutral-300 uppercase">
+                    {isId ? "Pratinjau Live Video" : "Live Video Preview"}
                   </span>
-                  <p
-                    className={`rounded px-2.5 py-1 text-center font-semibold text-white ${
-                      settings.subtitleSize === "small"
-                        ? "text-sm"
-                        : settings.subtitleSize === "large"
-                          ? "text-xl"
-                          : "text-base"
-                    } ${
-                      settings.subtitleStyle === "box"
-                        ? "bg-black/80"
-                        : ""
-                    }`}
-                    style={
-                      settings.subtitleStyle === "outline"
-                        ? {
-                            textShadow:
-                              "-1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000",
-                          }
-                        : {
-                            textShadow:
-                              "0 2px 6px rgba(0,0,0,0.98), 0 0 12px rgba(0,0,0,0.9)",
-                          }
-                    }
-                  >
-                    {isId
-                      ? "Halo S2U! Selamat datang di Heartflix."
-                      : "Hello S2U! Welcome to Heartflix."}
-                  </p>
+                  <H2HVideoCornerBadge compact className="top-2.5 right-3" />
+                  <NetflixSubtitleOverlay
+                    lines={[
+                      isId
+                        ? "Halo S2U! Selamat datang di Heartflix."
+                        : "Hello S2U! Welcome to Heartflix.",
+                    ]}
+                    size={settings.subtitleSize}
+                    styleMode={settings.subtitleStyle}
+                    className="w-full"
+                  />
                 </div>
 
+                {/* 4 Subtitle Styles including H2H Special Bitblast Serif */}
                 <div className="rounded-[4px] border border-white/10 bg-[#1c1c1c] p-4">
                   <p className="text-xs font-bold text-neutral-300">
-                    {isId ? "Bahasa Subtitel Default" : "Default Subtitle Language"}
+                    {isId ? "Gaya Subtitel" : "Subtitle Style"}
                   </p>
-                  <select
-                    value={settings.captionLang || "auto"}
-                    onChange={(e) => updateSettings({ captionLang: e.target.value })}
-                    className="mt-2 w-full rounded-[4px] border border-white/20 bg-[#141414] px-3 py-2 text-xs font-semibold text-white outline-none focus:border-white"
-                  >
-                    <option value="auto">{isId ? "Otomatis (Ikuti Bahasa Web)" : "Auto (Match UI Language)"}</option>
-                    <option value="off">{isId ? "Nonaktif" : "Off"}</option>
-                    {SUBTITLE_LANG_OPTIONS.map((opt) => (
-                      <option key={opt.code} value={opt.code}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="mt-2.5 grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        { id: "shadow", labelId: "Netflix Klasik", labelEn: "Netflix Classic", sub: "Netflix Sans" },
+                        { id: "box", labelId: "Kotak Hitam", labelEn: "Dark Box", sub: "Netflix Sans" },
+                        { id: "outline", labelId: "Garis Tepi", labelEn: "Crisp Outline", sub: "Netflix Sans" },
+                        { id: "h2h-special", labelId: "H2H Spesial", labelEn: "H2H Special", sub: "Bitblast Serif + Logo" },
+                      ] as const
+                    ).map((st) => {
+                      const active = settings.subtitleStyle === st.id;
+                      const isSpecial = st.id === "h2h-special";
+                      return (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => updateSettings({ subtitleStyle: st.id })}
+                          className={`relative flex cursor-pointer items-center justify-between gap-2 rounded-[6px] border px-3 py-2.5 text-left transition ${
+                            isSpecial
+                              ? active
+                                ? "border-[#a3daff] bg-white text-[#111111] shadow-md"
+                                : "border-white/25 bg-white/10 text-white hover:bg-white/20"
+                              : active
+                                ? "border-white bg-white text-black"
+                                : "border-white/10 bg-white/5 text-neutral-200 hover:border-white/30"
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className={`text-xs font-bold ${isSpecial ? "hf-sub-bitblast text-sm" : ""}`}>
+                              {isId ? st.labelId : st.labelEn}
+                            </p>
+                            <p
+                              className={`text-[10px] ${
+                                active ? (isSpecial ? "text-neutral-600" : "text-neutral-700") : "text-neutral-400"
+                              }`}
+                            >
+                              {st.sub}
+                            </p>
+                          </div>
+                          {isSpecial && (
+                            <img
+                              src={H2H_SUBTITLE_LOGO_SRC}
+                              alt=""
+                              className="h-5 w-auto shrink-0 rotate-[12deg]"
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
+                {/* Persistent Corner H2H PNG Logo Toggle */}
+                <NetflixToggle
+                  checked={settings.showVideoLogo}
+                  onChange={(v) => updateSettings({ showVideoLogo: v })}
+                  label={isId ? "Tampilkan Logo PNG H2H di Pojok Kanan Video" : "Show Tilted H2H PNG Logo in Video Corner"}
+                  description={
+                    isId
+                      ? "Logo H2H biru langit miring ke kanan tampil konsisten di setiap video & pratinjau."
+                      : "Displays the signature tilted sky-blue H2H badge on every video and preview."
+                  }
+                />
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="rounded-[4px] border border-white/10 bg-[#1c1c1c] p-4">
                     <p className="text-xs font-bold text-neutral-300">
-                      {isId ? "Ukuran Teks" : "Text Size"}
+                      {isId ? "Bahasa Subtitel Default" : "Default Subtitle Language"}
+                    </p>
+                    <select
+                      value={settings.captionLang || "auto"}
+                      onChange={(e) => updateSettings({ captionLang: e.target.value })}
+                      className="mt-2 w-full rounded-[4px] border border-white/20 bg-[#141414] px-3 py-2 text-xs font-semibold text-white outline-none focus:border-white"
+                    >
+                      <option value="auto">{isId ? "Otomatis (Ikuti Bahasa Web)" : "Auto (Match UI Language)"}</option>
+                      <option value="off">{isId ? "Nonaktif" : "Off"}</option>
+                      {SUBTITLE_LANG_OPTIONS.map((opt) => (
+                        <option key={opt.code} value={opt.code}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="rounded-[4px] border border-white/10 bg-[#1c1c1c] p-4">
+                    <p className="text-xs font-bold text-neutral-300">
+                      {isId ? "Ukuran Teks Subtitel" : "Subtitle Text Size"}
                     </p>
                     <div className="mt-2.5 grid grid-cols-3 gap-2">
                       {(
@@ -415,34 +483,116 @@ export function NetflixSettingsModal() {
                       ))}
                     </div>
                   </div>
+                </div>
+              </div>
+            )}
 
-                  <div className="rounded-[4px] border border-white/10 bg-[#1c1c1c] p-4">
-                    <p className="text-xs font-bold text-neutral-300">
-                      {isId ? "Gaya Bayangan" : "Shadow & Window"}
-                    </p>
-                    <div className="mt-2.5 grid grid-cols-3 gap-2">
-                      {(
-                        [
-                          { id: "shadow", labelId: "Bayangan", labelEn: "Drop Shadow" },
-                          { id: "box", labelId: "Kotak Hitam", labelEn: "Dark Box" },
-                          { id: "outline", labelId: "Garis Tepi", labelEn: "Outline" },
-                        ] as const
-                      ).map((st) => (
-                        <button
-                          key={st.id}
-                          type="button"
-                          onClick={() => updateSettings({ subtitleStyle: st.id })}
-                          className={`cursor-pointer rounded-[4px] py-2 text-xs font-bold transition ${
-                            settings.subtitleStyle === st.id
-                              ? "bg-white text-black"
-                              : "bg-white/10 text-neutral-300 hover:bg-white/20"
-                          }`}
-                        >
-                          {isId ? st.labelId : st.labelEn}
-                        </button>
-                      ))}
-                    </div>
+            {/* 2.5 DISPLAY & UI PREFERENCES */}
+            {section === "appearance" && (
+              <div className="space-y-4">
+                <div>
+                  <h3 className="text-base font-bold text-white">
+                    {isId ? "Tampilan & Pengalaman UI Netflix" : "Netflix Display & UI Preferences"}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-neutral-400">
+                    {isId
+                      ? "Atur kepadatan grid Daftar Saya, badge skor global, dan kontrol layar sentuh."
+                      : "Customize My List grid density, global rating badges, and touch gestures."}
+                  </p>
+                </div>
+
+                <div className="space-y-2.5">
+                  <NetflixToggle
+                    checked={settings.showMatchScores}
+                    onChange={(v) => updateSettings({ showMatchScores: v })}
+                    label={isId ? "Tampilkan Skor Cocok & Rating Global" : "Show Match % & Global Ratings"}
+                    description={
+                      isId
+                        ? "Menampilkan persentase cocok dan skor bintang dari voting S2U di serial & episode."
+                        : "Displays Netflix-style match percentage and star rating across series and episodes."
+                    }
+                  />
+                  <NetflixToggle
+                    checked={settings.doubleTapSeek}
+                    onChange={(v) => updateSettings({ doubleTapSeek: v })}
+                    label={isId ? "Ketuk 2x untuk Loncat Detik di HP" : "Double-Tap Seek on Mobile"}
+                    description={
+                      isId
+                        ? "Ketuk dua kali kiri/kanan layar saat menonton untuk mundur atau maju cepat."
+                        : "Double-tap left or right edge in player to skip backward or forward."
+                    }
+                  />
+                </div>
+
+                <div className="rounded-[4px] border border-white/10 bg-[#1c1c1c] p-4">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-neutral-300">
+                    <Sparkles className="h-3.5 w-3.5 text-[#e50914]" />
+                    {isId ? "Kepadatan Grid Daftar Saya" : "My List Grid Density"}
+                  </p>
+                  <div className="mt-2.5 grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => updateSettings({ gridDensity: "comfortable" })}
+                      className={`cursor-pointer rounded-[4px] py-2.5 text-xs font-bold transition ${
+                        settings.gridDensity === "comfortable"
+                          ? "bg-white text-black"
+                          : "bg-white/10 text-neutral-300 hover:bg-white/20"
+                      }`}
+                    >
+                      {isId ? "Nyaman (Standar Netflix)" : "Comfortable (Netflix Default)"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateSettings({ gridDensity: "compact" })}
+                      className={`cursor-pointer rounded-[4px] py-2.5 text-xs font-bold transition ${
+                        settings.gridDensity === "compact"
+                          ? "bg-white text-black"
+                          : "bg-white/10 text-neutral-300 hover:bg-white/20"
+                      }`}
+                    >
+                      {isId ? "Padat (Lebih Banyak Kartu)" : "Compact (More Cards)"}
+                    </button>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {/* 5.5 KEYBOARD & TV SHORTCUTS */}
+            {section === "shortcuts" && (
+              <div className="space-y-4">
+                <div>
+                  <h3 className="text-base font-bold text-white">
+                    {isId ? "Pintasan Keyboard & Remote TV" : "Keyboard & TV Remote Shortcuts"}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-neutral-400">
+                    {isId
+                      ? "Navigasi cepat di laptop, PC desktop, dan Google TV."
+                      : "Quick controls for desktop browsers, Windows app, and Google TV."}
+                  </p>
+                </div>
+
+                <div className="divide-y divide-white/10 overflow-hidden rounded-[6px] border border-white/10 bg-[#1c1c1c]">
+                  {[
+                    { keys: "Space / K", descId: "Putar / Jeda video", descEn: "Play / Pause playback" },
+                    { keys: "← / J", descId: `Mundur ${settings.skipSeconds} detik`, descEn: `Rewind ${settings.skipSeconds} seconds` },
+                    { keys: "→ / L", descId: `Maju ${settings.skipSeconds} detik`, descEn: `Forward ${settings.skipSeconds} seconds` },
+                    { keys: "M", descId: "Bisukan / Bunyikan suara", descEn: "Mute / Unmute audio" },
+                    { keys: "F", descId: "Layar penuh (Fullscreen)", descEn: "Toggle Fullscreen" },
+                    { keys: "/", descId: "Buka Pencarian Heartflix", descEn: "Open Heartflix Search" },
+                    { keys: "Esc", descId: "Tutup menu / Keluar player", descEn: "Close menu / Exit player" },
+                  ].map((row) => (
+                    <div
+                      key={row.keys}
+                      className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs"
+                    >
+                      <span className="text-neutral-200">
+                        {isId ? row.descId : row.descEn}
+                      </span>
+                      <kbd className="rounded-[4px] border border-white/25 bg-[#141414] px-2.5 py-1 text-[11px] font-bold text-white">
+                        {row.keys}
+                      </kbd>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}

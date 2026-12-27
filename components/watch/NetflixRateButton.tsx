@@ -5,6 +5,7 @@ import { ThumbsDown, ThumbsUp } from "lucide-react";
 import type { RatingSummary, RatingValue } from "@/lib/watch/ratings-types";
 import { useAppState } from "@/components/providers/AppStateProvider";
 import { useRatings } from "./RatingsContext";
+import { useWatch } from "./WatchContext";
 
 /** Authentic Netflix Double-Thumbs-Up icon ("Love this!" / "Sangat Suka!") */
 export function DoubleThumbsUpIcon({
@@ -285,7 +286,10 @@ export function RatingScoreBadge({
   compact?: boolean;
 }) {
   const { resolvedLanguage } = useAppState();
+  const { settings } = useWatch();
   const isId = resolvedLanguage === "id";
+
+  if (!settings.showMatchScores) return null;
 
   if (summary.total === 0 || summary.matchPercent === null) {
     if (compact) return null;

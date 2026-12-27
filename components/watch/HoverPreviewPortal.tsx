@@ -23,7 +23,10 @@ import { useWatch } from "./WatchContext";
 import { NetflixRateButton, RatingScoreBadge } from "./NetflixRateButton";
 import { useRatings } from "./RatingsContext";
 import { useNetflixCaptions } from "./useNetflixCaptions";
-import { NetflixSubtitleOverlay } from "./NetflixSubtitleOverlay";
+import {
+  H2HVideoCornerBadge,
+  NetflixSubtitleOverlay,
+} from "./NetflixSubtitleOverlay";
 import {
   formatLastWatchedRelative,
   formatRemainingTime,
@@ -344,6 +347,7 @@ export function HoverPreviewPortal() {
           />
 
           <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#181818] via-transparent to-black/25" />
+          <H2HVideoCornerBadge compact className="top-2 right-2" />
 
           {videoReady && hoverCaptionsEnabled && (
             <NetflixSubtitleOverlay

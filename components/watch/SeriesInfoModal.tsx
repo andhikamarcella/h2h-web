@@ -29,6 +29,7 @@ import { useRatings } from "./RatingsContext";
 import { useWatch } from "./WatchContext";
 import { useNetflixCaptions } from "./useNetflixCaptions";
 import {
+  H2HVideoCornerBadge,
   NetflixQuickCaptionMenu,
   NetflixSubtitleOverlay,
 } from "./NetflixSubtitleOverlay";
@@ -447,6 +448,7 @@ export function SeriesInfoModal() {
           </div>
 
           {/* Close Button (Large Touch Target) */}
+          <H2HVideoCornerBadge compact className="top-3 right-16 sm:top-4 sm:right-20" />
           <button
             type="button"
             onClick={(e) => {

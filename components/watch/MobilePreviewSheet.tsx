@@ -24,7 +24,10 @@ import { useWatch } from "./WatchContext";
 import { NetflixRateButton, RatingScoreBadge } from "./NetflixRateButton";
 import { useRatings } from "./RatingsContext";
 import { useNetflixCaptions } from "./useNetflixCaptions";
-import { NetflixSubtitleOverlay } from "./NetflixSubtitleOverlay";
+import {
+  H2HVideoCornerBadge,
+  NetflixSubtitleOverlay,
+} from "./NetflixSubtitleOverlay";
 import {
   formatLastWatchedRelative,
   formatRemainingTime,
@@ -298,6 +301,7 @@ export function MobilePreviewSheet() {
               <Volume2 className="h-4 w-4" />
             )}
           </button>
+          <H2HVideoCornerBadge compact className="top-3 left-3" />
         </div>
 
         {/* Metadata, Cast & Actions */}

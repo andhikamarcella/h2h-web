@@ -78,6 +78,8 @@ export interface MyListEntry {
   addedAt: number;
 }
 
+export type SubtitleStyleMode = "shadow" | "box" | "outline" | "h2h-special";
+
 export interface WatchSettings {
   autoplayNext: boolean;
   hoverPreview: boolean;
@@ -88,7 +90,11 @@ export interface WatchSettings {
   /** "auto" enables Eco Mode automatically on old/low-RAM laptops (<=4 cores or <=4GB RAM) */
   ecoMode: "auto" | "on" | "off";
   subtitleSize: "small" | "medium" | "large";
-  subtitleStyle: "shadow" | "box" | "outline";
+  subtitleStyle: SubtitleStyleMode;
+  showVideoLogo: boolean;
+  showMatchScores: boolean;
+  doubleTapSeek: boolean;
+  gridDensity: "comfortable" | "compact";
   defaultSpeed: number;
   skipSeconds: 10 | 15;
   skipIntro: boolean;
@@ -214,6 +220,10 @@ const DEFAULT_SETTINGS: WatchSettings = {
   ecoMode: "auto",
   subtitleSize: "medium",
   subtitleStyle: "shadow",
+  showVideoLogo: true,
+  showMatchScores: true,
+  doubleTapSeek: true,
+  gridDensity: "comfortable",
   defaultSpeed: 1,
   skipSeconds: 10,
   skipIntro: false,
@@ -501,9 +511,26 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
         subtitleStyle:
           savedSettings.subtitleStyle === "shadow" ||
           savedSettings.subtitleStyle === "box" ||
-          savedSettings.subtitleStyle === "outline"
+          savedSettings.subtitleStyle === "outline" ||
+          savedSettings.subtitleStyle === "h2h-special"
             ? savedSettings.subtitleStyle
             : DEFAULT_SETTINGS.subtitleStyle,
+        showVideoLogo:
+          typeof savedSettings.showVideoLogo === "boolean"
+            ? savedSettings.showVideoLogo
+            : DEFAULT_SETTINGS.showVideoLogo,
+        showMatchScores:
+          typeof savedSettings.showMatchScores === "boolean"
+            ? savedSettings.showMatchScores
+            : DEFAULT_SETTINGS.showMatchScores,
+        doubleTapSeek:
+          typeof savedSettings.doubleTapSeek === "boolean"
+            ? savedSettings.doubleTapSeek
+            : DEFAULT_SETTINGS.doubleTapSeek,
+        gridDensity:
+          savedSettings.gridDensity === "compact"
+            ? "compact"
+            : DEFAULT_SETTINGS.gridDensity,
         defaultSpeed:
           typeof savedSettings.defaultSpeed === "number" &&
           savedSettings.defaultSpeed >= 0.5 &&

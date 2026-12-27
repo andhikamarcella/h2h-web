@@ -34,7 +34,10 @@ import { useAppState } from "@/components/providers/AppStateProvider";
 import { HeartflixRibbon } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
 import { useNetflixCaptions } from "./useNetflixCaptions";
-import { NetflixQuickCaptionMenu } from "./NetflixSubtitleOverlay";
+import {
+  H2HVideoCornerBadge,
+  NetflixQuickCaptionMenu,
+} from "./NetflixSubtitleOverlay";
 import {
   formatDurationVerbose,
   formatLastWatchedRelative,
@@ -733,6 +736,7 @@ export function FeaturedHero() {
         </div>
 
         {/* Netflix Desktop Left + Bottom Vignette & Mobile Bottom Scrim */}
+        <H2HVideoCornerBadge className="top-16 right-4 sm:top-20 sm:right-8 md:top-24 lg:right-14" />
         <div className="pointer-events-none absolute inset-0 z-10 hidden bg-gradient-to-r from-[#141414] via-[#141414]/45 to-transparent md:block" />
         <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#141414] via-[#141414]/45 to-black/20 md:via-[#141414]/20 md:to-black/30" />
 

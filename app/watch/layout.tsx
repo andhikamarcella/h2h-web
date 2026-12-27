@@ -31,6 +31,14 @@ const netflixSans = localFont({
   display: "swap",
 });
 
+const bitblastSerif = localFont({
+  src: [
+    { path: "./fonts/BitblastSerif-Regular.otf", weight: "400", style: "normal" },
+  ],
+  variable: "--font-bitblast-serif",
+  display: "swap",
+});
+
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -69,7 +77,7 @@ export default function WatchLayout({
         <RatingsProvider>
           <TvSpatialNavigation />
         <div
-          className={`${netflixSans.variable} heartflix-shell min-h-screen bg-[#141414] text-neutral-100 antialiased selection:bg-[#e50914] selection:text-white`}
+          className={`${netflixSans.variable} ${bitblastSerif.variable} heartflix-shell min-h-screen bg-[#141414] text-neutral-100 antialiased selection:bg-[#e50914] selection:text-white`}
         >
           <HeartflixIntro />
           <HeartflixProfilePickerWrapper />

@@ -5,8 +5,11 @@ import Link from "next/link";
 import {
   ArrowUpDown,
   BarChart3,
+  Bookmark,
   Check,
+  Copy,
   Info,
+  Pencil,
   Play,
   RotateCcw,
   SlidersHorizontal,
@@ -31,7 +34,7 @@ import {
   formatSecondsClock,
 } from "./watch-helpers";
 
-type ListTab = "mylist" | "continue" | "history" | "wrapped";
+type ListTab = "mylist" | "continue" | "moments" | "history" | "wrapped";
 type SortOrder = "recent" | "az";
 
 export function MyListClient() {
@@ -40,6 +43,9 @@ export function MyListClient() {
     shorts,
     continueWatching,
     watchHistory,
+    savedMoments,
+    updateSavedMomentNote,
+    removeSavedMoment,
     getSeries,
     getEpisode,
     toggleMyList,
@@ -51,6 +57,7 @@ export function MyListClient() {
     setShowProfilePicker,
     setSettingsOpen,
     getProfileDisplay,
+    settings,
     hydrated,
   } = useWatch();
   const { getSummary, getAggregatedSummary } = useRatings();
@@ -59,6 +66,14 @@ export function MyListClient() {
 
   const [activeTab, setActiveTab] = useState<ListTab>("mylist");
   const [sortOrder, setSortOrder] = useState<SortOrder>("recent");
+  const [editingMomentId, setEditingMomentId] = useState<string | null>(null);
+  const [draftNote, setDraftNote] = useState("");
+  const [copiedMomentId, setCopiedMomentId] = useState<string | null>(null);
+
+  const gridColsClass =
+    settings.gridDensity === "compact"
+      ? "grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6"
+      : "grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5";
 
   const activeProfile = getProfileDisplay(activeProfileId);
 
@@ -227,6 +242,10 @@ export function MyListClient() {
               label: `${isId ? "Lanjut Menonton" : "Continue Watching"} (${continueItems.length})`,
             },
             {
+              id: "moments",
+              label: `${isId ? "Momen Tersimpan" : "Saved Moments"} (${savedMoments.length})`,
+            },
+            {
               id: "history",
               label: `${isId ? "Riwayat" : "Watch History"} (${historyItems.length})`,
             },
@@ -246,6 +265,9 @@ export function MyListClient() {
                 active ? "text-white" : "text-neutral-400 hover:text-neutral-200"
               }`}
             >
+              {tab.id === "moments" && (
+                <Bookmark className="mr-1.5 inline h-3.5 w-3.5 text-[#e50914]" />
+              )}
               {tab.id === "wrapped" && (
                 <BarChart3 className="mr-1.5 inline h-3.5 w-3.5 text-[#e50914]" />
               )}
@@ -298,7 +320,7 @@ export function MyListClient() {
                       <h2 className="mb-3.5 text-base font-bold text-neutral-200 sm:text-lg">
                         {isId ? "Serial & Koleksi" : "Series & Collections"}
                       </h2>
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                      <div className={`grid ${gridColsClass}`}>
                         {savedSeries.map(({ series }) => {
                           const score = getAggregatedSummary(
                             `series:${series.slug}`,
@@ -452,7 +474,7 @@ export function MyListClient() {
                       <h2 className="mb-3.5 text-base font-bold text-neutral-200 sm:text-lg">
                         {isId ? "Episode & Video Tersimpan" : "Saved Episodes & Videos"}
                       </h2>
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                      <div className={`grid ${gridColsClass}`}>
                         {savedEpisodes.map(({ episode }) => {
                           const prog = getProgressForVideo(episode.videoId);
                           const pct =
@@ -686,7 +708,184 @@ export function MyListClient() {
             </>
           )}
 
-          {/* TAB 3: WATCH HISTORY */}
+          {/* TAB 3: SAVED MOMENTS (Clean Mobile-First Netflix Clip Bookmarks) */}
+          {activeTab === "moments" && (
+            <>
+              {savedMoments.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-20 text-center">
+                  <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-[#e50914]">
+                    <Bookmark className="h-5 w-5" />
+                  </div>
+                  <p className="text-lg font-bold text-white">
+                    {isId ? "Belum ada momen tersimpan" : "No saved moments yet"}
+                  </p>
+                  <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-neutral-400 sm:text-sm">
+                    {isId
+                      ? "Saat menonton episode, tekan ikon Bookmark di player untuk menyimpan detik adegan favoritmu di sini."
+                      : "While watching any episode, tap the Bookmark icon in the player to save your favorite timestamp here."}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-neutral-400">
+                      {isId
+                        ? "Ketuk momen untuk langsung lompat ke detik adegannya."
+                        : "Tap any moment to jump straight to that timestamp."}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {savedMoments.map((m) => {
+                      const isEditing = editingMomentId === m.id;
+                      const timeLabel = formatSecondsClock(m.seconds);
+                      return (
+                        <article
+                          key={m.id}
+                          className="hf-card-motion flex flex-col overflow-hidden rounded-[6px] border border-white/10 bg-[#181818]"
+                        >
+                          {/* Top row: crisp thumbnail + title & timestamp (clean on mobile!) */}
+                          <div className="flex gap-3 p-3">
+                            <Link
+                              href={`/watch/player/${m.videoId}?t=${m.seconds}`}
+                              className="relative aspect-video w-32 shrink-0 overflow-hidden rounded-[4px] bg-black sm:w-36"
+                            >
+                              <img
+                                src={`https://i.ytimg.com/vi/${m.videoId}/hqdefault.jpg`}
+                                alt={m.title}
+                                loading="lazy"
+                                decoding="async"
+                                className="h-full w-full scale-[1.04] object-cover"
+                              />
+                              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                              <span className="absolute bottom-1.5 left-1.5 rounded-[3px] bg-[#e50914] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums shadow">
+                                {timeLabel}
+                              </span>
+                            </Link>
+
+                            <div className="flex min-w-0 flex-1 flex-col justify-between">
+                              <div>
+                                <Link
+                                  href={`/watch/player/${m.videoId}?t=${m.seconds}`}
+                                  className="line-clamp-2 text-[13px] leading-snug font-bold text-white hover:underline sm:text-sm"
+                                >
+                                  {m.title}
+                                </Link>
+                                {m.note && !isEditing && (
+                                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-neutral-300">
+                                    “{m.note}”
+                                  </p>
+                                )}
+                              </div>
+                              <p className="mt-1.5 text-[10px] font-medium text-neutral-500">
+                                {isId ? `Detik ${timeLabel}` : `Timestamp ${timeLabel}`}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Optional clean inline note editor (opens only when user taps Edit) */}
+                          {isEditing && (
+                            <div className="border-t border-white/10 bg-[#141414] px-3 py-2.5">
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="text"
+                                  value={draftNote}
+                                  onChange={(e) => setDraftNote(e.target.value)}
+                                  maxLength={80}
+                                  autoFocus
+                                  placeholder={
+                                    isId
+                                      ? "Tulis catatan momen (mis. Carmen ketawa ngakak)..."
+                                      : "Write a moment note..."
+                                  }
+                                  className="min-w-0 flex-1 rounded-[4px] border border-white/25 bg-[#1c1c1c] px-2.5 py-1.5 text-xs text-white placeholder:text-neutral-500 outline-none focus:border-white"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    updateSavedMomentNote(m.id, draftNote.trim());
+                                    setEditingMomentId(null);
+                                  }}
+                                  className="shrink-0 cursor-pointer rounded-[4px] bg-white px-3 py-1.5 text-xs font-bold text-black hover:bg-neutral-200"
+                                >
+                                  {isId ? "Simpan" : "Save"}
+                                </button>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Clean Touch-Friendly Bottom Action Strip */}
+                          <div className="flex items-center justify-between gap-2 border-t border-white/10 bg-[#161616] px-3 py-2">
+                            <Link
+                              href={`/watch/player/${m.videoId}?t=${m.seconds}`}
+                              className="inline-flex items-center gap-1.5 rounded-[4px] bg-white px-3 py-1.5 text-xs font-bold text-black transition hover:bg-neutral-200 active:scale-95"
+                            >
+                              <Play className="h-3 w-3 fill-black" />
+                              {isId ? `Putar ${timeLabel}` : `Play ${timeLabel}`}
+                            </Link>
+
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (isEditing) {
+                                    setEditingMomentId(null);
+                                  } else {
+                                    setDraftNote(m.note ?? "");
+                                    setEditingMomentId(m.id);
+                                  }
+                                }}
+                                className={`inline-flex h-8 cursor-pointer items-center gap-1 rounded-[4px] border px-2.5 text-[11px] font-semibold transition ${
+                                  isEditing
+                                    ? "border-white bg-white/15 text-white"
+                                    : "border-white/15 text-neutral-300 hover:border-white/40 hover:text-white"
+                                }`}
+                                aria-label={isId ? "Edit catatan" : "Edit note"}
+                              >
+                                <Pencil className="h-3 w-3" />
+                                <span>{isId ? "Catatan" : "Note"}</span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const url = `${window.location.origin}/watch/player/${m.videoId}?t=${m.seconds}`;
+                                  void navigator.clipboard?.writeText(url);
+                                  setCopiedMomentId(m.id);
+                                  window.setTimeout(() => setCopiedMomentId(null), 1500);
+                                }}
+                                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[4px] border border-white/15 text-neutral-300 transition hover:border-white/40 hover:text-white"
+                                title={isId ? "Salin link detik ini" : "Copy timestamp link"}
+                                aria-label="Copy timestamp link"
+                              >
+                                {copiedMomentId === m.id ? (
+                                  <Check className="h-3.5 w-3.5 text-emerald-400" />
+                                ) : (
+                                  <Copy className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => removeSavedMoment(m.id)}
+                                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-[4px] border border-white/15 text-neutral-400 transition hover:border-red-500/60 hover:bg-red-500/15 hover:text-red-300"
+                                title={isId ? "Hapus momen" : "Remove moment"}
+                                aria-label="Delete saved moment"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* TAB 4: WATCH HISTORY */}
           {activeTab === "history" && (
             <>
               {historyItems.length === 0 ? (

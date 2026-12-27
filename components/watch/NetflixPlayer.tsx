@@ -40,6 +40,11 @@ import {
 } from "@/lib/watch/mobile-fullscreen";
 import { HeartflixLogo } from "./HeartflixLogo";
 import { NetflixRateButton } from "./NetflixRateButton";
+import {
+  H2H_SUBTITLE_LOGO_SRC,
+  H2HVideoCornerBadge,
+  NetflixSubtitleOverlay,
+} from "./NetflixSubtitleOverlay";
 import { PlayerQuickExtras } from "./PlayerQuickExtras";
 import { useWatch } from "./WatchContext";
 import {
@@ -1290,48 +1295,31 @@ export function NetflixPlayer({
           />
         )}
 
-        {/* YouTube Subtitle Overlay rendered natively in pure Netflix Sans */}
+        {/* Persistent Playful H2H PNG Corner Badge (tilted slightly right, shifts cleanly below HUD) */}
+        {playerErrorCode === null && !isEnded && (
+          <H2HVideoCornerBadge
+            className={
+              hudVisible && !screenLocked
+                ? "top-16 right-4 sm:top-20 sm:right-7"
+                : "top-4 right-4 sm:top-6 sm:right-7"
+            }
+          />
+        )}
+
+        {/* Unified Netflix / H2H Special Subtitle Overlay */}
         {activeCaptionCode !== "off" &&
           !isEnded &&
           playerErrorCode === null &&
           activeSubtitleLines.length > 0 && (
-            <div
-              className={`pointer-events-none absolute inset-x-4 z-20 flex flex-col items-center text-center transition-all duration-100 sm:inset-x-10 ${
+            <NetflixSubtitleOverlay
+              lines={activeSubtitleLines}
+              size={captionSize}
+              className={`absolute inset-x-4 z-20 transition-all duration-150 sm:inset-x-10 ${
                 hudVisible && !screenLocked
                   ? "bottom-24 sm:bottom-28"
                   : "bottom-6 sm:bottom-10"
               }`}
-              style={{
-                fontFamily:
-                  'var(--font-netflix-sans), "Netflix Sans", "Helvetica Neue", Helvetica, Arial, sans-serif',
-              }}
-              aria-live="polite"
-            >
-              {activeSubtitleLines.map((lineText, idx) => (
-                <p
-                  key={`${idx}-${lineText.slice(0, 24)}`}
-                  className={`max-w-[90%] whitespace-pre-line font-semibold leading-snug tracking-[0.005em] text-white ${
-                    settings.subtitleStyle === "box"
-                      ? "rounded bg-black/78 px-3 py-0.5"
-                      : ""
-                  } ${
-                    captionSize === "small"
-                      ? "text-sm sm:text-base lg:text-lg"
-                      : captionSize === "large"
-                        ? "text-xl sm:text-2xl lg:text-3xl"
-                        : "text-base sm:text-xl lg:text-2xl"
-                  }`}
-                  style={{
-                    textShadow:
-                      settings.subtitleStyle === "outline"
-                        ? "-1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000"
-                        : "0 2px 5px rgba(0,0,0,0.98), 0 0 14px rgba(0,0,0,0.95), -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000",
-                  }}
-                >
-                  {lineText}
-                </p>
-              ))}
-            </div>
+            />
           )}
 
         {/* Screen Lock Floating Unlock Button */}
@@ -1972,7 +1960,10 @@ export function NetflixPlayer({
                             <button
                               key={sz.id}
                               type="button"
-                              onClick={() => setCaptionSize(sz.id)}
+                              onClick={() => {
+                                setCaptionSize(sz.id);
+                                updateSettings({ subtitleSize: sz.id });
+                              }}
                               className={`rounded px-1.5 py-0.5 text-[10px] font-bold transition ${
                                 captionSize === sz.id
                                   ? "bg-white text-black"
@@ -1984,6 +1975,47 @@ export function NetflixPlayer({
                             </button>
                           ))}
                         </div>
+                      </div>
+                      {/* Quick 4-Style Subtitle Selector including H2H Special Bitblast Serif */}
+                      <div className="grid grid-cols-2 gap-1 border-b border-white/10 px-2.5 py-2">
+                        {(
+                          [
+                            { id: "shadow", label: "Classic" },
+                            { id: "box", label: "Dark Box" },
+                            { id: "outline", label: "Outline" },
+                            { id: "h2h-special", label: "H2H Special" },
+                          ] as const
+                        ).map((st) => {
+                          const active = settings.subtitleStyle === st.id;
+                          const isSpecial = st.id === "h2h-special";
+                          return (
+                            <button
+                              key={st.id}
+                              type="button"
+                              onClick={() => updateSettings({ subtitleStyle: st.id })}
+                              className={`flex cursor-pointer items-center justify-center gap-1 rounded-[4px] px-2 py-1 text-[10px] font-bold transition ${
+                                isSpecial
+                                  ? active
+                                    ? "bg-white text-[#111111] ring-1 ring-[#a3daff]"
+                                    : "bg-white/15 text-white hover:bg-white/25"
+                                  : active
+                                    ? "bg-[#e50914] text-white"
+                                    : "bg-white/8 text-neutral-300 hover:bg-white/15 hover:text-white"
+                              }`}
+                            >
+                              {isSpecial && (
+                                <img
+                                  src={H2H_SUBTITLE_LOGO_SRC}
+                                  alt=""
+                                  className="h-3.5 w-auto rotate-[11deg]"
+                                />
+                              )}
+                              <span className={isSpecial ? "hf-sub-bitblast" : ""}>
+                                {st.label}
+                              </span>
+                            </button>
+                          );
+                        })}
                       </div>
                       {captionsLoading && (
                         <p className="px-3 pt-1.5 text-[10px] text-neutral-400">

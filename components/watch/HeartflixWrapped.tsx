@@ -1,11 +1,9 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import Link from "next/link";
-import { Award, Bookmark, Check, Copy, Download, Flame, Play, Sparkles, Trash2 } from "lucide-react";
+import React, { useMemo } from "react";
+import { Award, Download, Flame, Sparkles } from "lucide-react";
 import { useAppState } from "@/components/providers/AppStateProvider";
 import { useWatch } from "./WatchContext";
-import { formatSecondsClock } from "./watch-helpers";
 
 function computeStreak(timestamps: number[]): {
   current: number;
@@ -65,13 +63,10 @@ export function HeartflixWrapped() {
     getProfileDisplay,
     likedShorts,
     savedMoments,
-    updateSavedMomentNote,
-    removeSavedMoment,
   } = useWatch();
 
   const { resolvedLanguage } = useAppState();
   const isId = resolvedLanguage === "id";
-  const [copiedId, setCopiedId] = useState<string | null>(null);
   const activeProfile = getProfileDisplay(activeProfileId);
 
   const stats = useMemo(() => {
@@ -365,93 +360,6 @@ export function HeartflixWrapped() {
           </div>
         </div>
       </section>
-
-      {/* Saved Timestamp Moments */}
-      {savedMoments.length > 0 && (
-        <section className="rounded-xl border border-white/10 bg-[#1a1a1a] p-4 sm:p-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="inline-flex items-center gap-1.5 text-sm font-bold text-white">
-              <Bookmark className="h-4 w-4 text-[#e50914]" />
-              {isId ? `Momen Tersimpan (${savedMoments.length})` : `Saved Moments (${savedMoments.length})`}
-            </p>
-            <span className="text-[11px] text-neutral-400">
-              {isId
-                ? "Ketuk untuk langsung lompat ke detiknya"
-                : "Tap to jump straight to that timestamp"}
-            </span>
-          </div>
-
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {savedMoments.map((m) => (
-              <div
-                key={m.id}
-                className="flex flex-col gap-2 rounded-lg border border-white/10 bg-[#141414] p-3"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <Link
-                      href={`/watch/player/${m.videoId}?t=${m.seconds}`}
-                      className="block truncate text-xs font-bold text-white hover:underline"
-                    >
-                      {m.title}
-                    </Link>
-                    <p className="mt-0.5 font-mono text-[11px] text-amber-300">
-                      @ {formatSecondsClock(m.seconds)}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <Link
-                      href={`/watch/player/${m.videoId}?t=${m.seconds}`}
-                      className="flex h-7 w-7 items-center justify-center rounded bg-white text-black hover:bg-neutral-200"
-                      aria-label={`Play ${m.title} at ${formatSecondsClock(m.seconds)}`}
-                    >
-                      <Play className="h-3 w-3 fill-black" />
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const url = `${window.location.origin}/watch/player/${m.videoId}?t=${m.seconds}`;
-                        void navigator.clipboard?.writeText(url);
-                        setCopiedId(m.id);
-                        window.setTimeout(() => setCopiedId(null), 1500);
-                      }}
-                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-white/15 text-neutral-300 hover:bg-white/15"
-                      aria-label="Copy timestamp link"
-                    >
-                      {copiedId === m.id ? (
-                        <Check className="h-3.5 w-3.5 text-emerald-400" />
-                      ) : (
-                        <Copy className="h-3.5 w-3.5" />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeSavedMoment(m.id)}
-                      className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-white/15 text-neutral-400 hover:border-red-400/50 hover:text-red-300"
-                      aria-label="Delete saved moment"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-                <input
-                  type="text"
-                  defaultValue={m.note ?? ""}
-                  onBlur={(e) => updateSavedMomentNote(m.id, e.target.value)}
-                  maxLength={80}
-                  placeholder={
-                    isId
-                      ? "Tambah catatan (mis. Carmen ketawa ngakak)..."
-                      : "Add note (e.g. Carmen cracking up)..."
-                  }
-                  aria-label={isId ? "Catatan momen" : "Moment note"}
-                  className="w-full rounded border border-white/10 bg-black/50 px-2.5 py-1 text-[11px] text-neutral-200 placeholder:text-neutral-500 outline-none focus:border-white/40"
-                />
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

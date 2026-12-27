@@ -6,6 +6,15 @@
   font-family: var(--font-netflix-sans), "Netflix Sans", sans-serif !important;
 }
 
+/* Dedicated Bitblast Serif Regular exception ONLY for H2H Special Subtitle mode */
+.heartflix-shell .hf-sub-bitblast,
+.heartflix-shell .hf-sub-bitblast * {
+  font-family: var(--font-bitblast-serif), "Bitblast Serif", var(--font-netflix-sans), serif !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.025em;
+  word-spacing: 0.14em;
+}
+
 .heartflix-shell {
   background-color: #141414;
   color: #ffffff;
