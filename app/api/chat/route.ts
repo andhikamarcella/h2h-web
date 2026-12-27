@@ -2,6 +2,10 @@ import { NextRequest } from "next/server";
 import { createGeminiClient } from "@/lib/gemini/client";
 import { checkRateLimit } from "@/lib/gemini/rate-limit";
 import {
+  getRealtimeKoreaSnapshot,
+  shouldUseLiveWebSearch,
+} from "@/lib/gemini/realtime-context";
+import {
   ADULT_COMPANION_IDS,
   buildSystemInstruction,
   type AuTrope,
@@ -22,7 +26,8 @@ interface IncomingMessage {
 const VALID_COMPANIONS = new Set(["assistant", ...MEMBERS.map((m) => m.id)]);
 const VALID_LANGS = new Set(LANGUAGE_OPTIONS.map((l) => l.code));
 
-const FIRST_TOKEN_TIMEOUT_MS = 4500;
+const FIRST_TOKEN_TIMEOUT_MS = 5500;
+const SEARCH_FIRST_TOKEN_TIMEOUT_MS = 10000;
 
 function isRetryableGeminiError(err: unknown): boolean {
   const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
@@ -81,6 +86,9 @@ export async function POST(req: NextRequest) {
     mode?: unknown;
     typingStyle?: unknown;
     auTrope?: unknown;
+    userLocalTime?: unknown;
+    userTimezone?: unknown;
+    userNickname?: unknown;
   };
 
   const companionId =
@@ -157,10 +165,22 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const userLocalTime =
+    typeof raw.userLocalTime === "string" ? raw.userLocalTime.trim().slice(0, 48) : undefined;
+  const userTimezone =
+    typeof raw.userTimezone === "string" ? raw.userTimezone.trim().slice(0, 64) : undefined;
+  const userNickname =
+    typeof raw.userNickname === "string" ? raw.userNickname.trim().slice(0, 32) : undefined;
+
+  const realtime = await getRealtimeKoreaSnapshot();
   const systemInstruction = buildSystemInstruction(companionId, language, {
     mode,
     typingStyle,
     auTrope,
+    realtime,
+    userLocalTime,
+    userTimezone,
+    userNickname,
   });
   const historyTranscript =
     sanitizedMessages.length > 1
@@ -170,6 +190,8 @@ export async function POST(req: NextRequest) {
           .join("\n\n")
       : "";
   const latestUserMessage = sanitizedMessages[sanitizedMessages.length - 1].content;
+  const useGoogleSearch =
+    companionId === "assistant" || shouldUseLiveWebSearch(latestUserMessage);
   const promptInput = historyTranscript
     ? `Previous conversation:\n${historyTranscript}\n\nLatest user message:\n${latestUserMessage}`
     : latestUserMessage;
@@ -199,6 +221,10 @@ export async function POST(req: NextRequest) {
       try {
         for (let i = 0; i < gemini.modelChain.length; i++) {
           const candidateModel = gemini.modelChain[i];
+          const attemptWithSearch = useGoogleSearch && i < 2;
+          const timeoutMs = attemptWithSearch
+            ? SEARCH_FIRST_TOKEN_TIMEOUT_MS
+            : FIRST_TOKEN_TIMEOUT_MS;
           try {
             const aiStream = await withTimeout(
               gemini.ai.interactions.create({
@@ -206,10 +232,11 @@ export async function POST(req: NextRequest) {
                 input: promptInput,
                 system_instruction: systemInstruction,
                 generation_config: { max_output_tokens: mode === "au" ? 1150 : 900 },
+                ...(attemptWithSearch ? { tools: [{ type: "google_search" }] } : {}),
                 store: false,
                 stream: true,
               }),
-              FIRST_TOKEN_TIMEOUT_MS,
+              timeoutMs,
               candidateModel
             );
 
@@ -219,7 +246,7 @@ export async function POST(req: NextRequest) {
               const nextPromise = iterator.next();
               const step = streamedAnyText
                 ? await nextPromise
-                : await withTimeout(nextPromise, FIRST_TOKEN_TIMEOUT_MS, `${candidateModel} first token`);
+                : await withTimeout(nextPromise, timeoutMs, `${candidateModel} first token`);
 
               if (step.done) break;
               const event = step.value;
@@ -237,7 +264,7 @@ export async function POST(req: NextRequest) {
             }
           } catch (err) {
             lastError = err;
-            if (!streamedAnyText && isRetryableGeminiError(err) && i < gemini.modelChain.length - 1) {
+            if (!streamedAnyText && (attemptWithSearch || isRetryableGeminiError(err)) && i < gemini.modelChain.length - 1) {
               continue;
             }
             break;

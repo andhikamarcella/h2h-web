@@ -15,13 +15,20 @@ import {
   Globe,
   Heart,
   Lock,
+  Mic,
+  MicOff,
   RefreshCw,
   Send,
   Sparkles,
+  Square,
   Trash2,
+  UserRound,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { MEMBERS } from "@/lib/data/members";
 import { LANGUAGE_OPTIONS, type SupportedLang } from "@/lib/data/i18n";
+import type { RealtimeKoreaSnapshot } from "@/lib/gemini/realtime-context";
 import {
   ADULT_COMPANION_IDS,
   type AuTrope,
@@ -93,6 +100,30 @@ const TYPING_STYLES: { id: TypingStyle; labelId: string; labelEn: string }[] = [
 
 const CHAT_STORAGE_PREFIX = "h2h-ai-history-v2-";
 const SAVED_AU_STORAGE_KEY = "h2h-ai-saved-au-v1";
+const NICKNAME_STORAGE_KEY = "h2h-ai-nickname-v1";
+
+function cleanTextForSpeech(raw: string): string {
+  return raw
+    .replace(/\[([ABC])\]\s+[^\n]+/g, "")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/[*_`~#>]/g, " ")
+    .replace(/\p{Extended_Pictographic}/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function guessSpeechLang(text: string, preferred: SupportedLang): string {
+  if (/[가-힣]/.test(text)) return "ko-KR";
+  if (/[ぁ-んァ-ン]/.test(text)) return "ja-JP";
+  if (preferred === "ko") return "ko-KR";
+  if (preferred === "en") return "en-US";
+  if (preferred === "ja") return "ja-JP";
+  if (preferred === "id") return "id-ID";
+  return /\b(aku|kamu|banget|nih|yuk|udah|lagi|dong|sih|wkwk|hehe)\b/i.test(text)
+    ? "id-ID"
+    : "en-US";
+}
 
 function extractAuChoices(text: string): { body: string; choices: { key: string; label: string }[] } {
   const lines = text.split("\n");
@@ -134,6 +165,12 @@ export function AIChatStudio() {
   const [auTrope, setAuTrope] = useState<AuTrope>("cafe");
   const [savedStories, setSavedStories] = useState<SavedAuStory[]>([]);
   const [showSavedAu, setShowSavedAu] = useState(false);
+  const [nickname, setNickname] = useState("");
+  const [autoSpeak, setAutoSpeak] = useState(false);
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
+  const [realtimeCtx, setRealtimeCtx] = useState<RealtimeKoreaSnapshot | null>(null);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
 
   const effectiveMode: ChatMode =
     companionId === "assistant"
@@ -176,12 +213,147 @@ export function AIChatStudio() {
           const parsed = JSON.parse(raw) as SavedAuStory[];
           if (Array.isArray(parsed)) setSavedStories(parsed);
         }
+        const savedNick = window.localStorage.getItem(NICKNAME_STORAGE_KEY);
+        if (savedNick) setNickname(savedNick);
       } catch {
         // ignore
       }
     }, 0);
     return () => window.clearTimeout(tId);
   }, []);
+
+  // Live Seoul KST clock, weather & latest H2H feed sync
+  useEffect(() => {
+    let cancelled = false;
+    const pull = () => {
+      void fetch("/api/ai/context")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data: RealtimeKoreaSnapshot | null) => {
+          if (!cancelled && data) setRealtimeCtx(data);
+        })
+        .catch(() => {});
+    };
+    pull();
+    const interval = window.setInterval(pull, 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      recognitionRef.current?.stop();
+    };
+  }, []);
+
+  const stopSpeaking = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeakingId(null);
+  };
+
+  const speakMessage = (msgId: string, rawText: string) => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    if (speakingId === msgId) {
+      stopSpeaking();
+      return;
+    }
+    const clean = cleanTextForSpeech(rawText);
+    if (!clean) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(clean);
+    const targetLang = guessSpeechLang(clean, language);
+    utter.lang = targetLang;
+    utter.rate = 1.03;
+    utter.pitch = 1.08;
+    const voices = window.speechSynthesis.getVoices();
+    const prefix = targetLang.slice(0, 2).toLowerCase();
+    const preferredVoice =
+      voices.find(
+        (v) =>
+          v.lang.toLowerCase().startsWith(prefix) &&
+          /google|natural|female|gadis|damayanti|yuna|sora|aria|jenny/i.test(v.name),
+      ) ?? voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
+    if (preferredVoice) utter.voice = preferredVoice;
+    utter.onend = () => setSpeakingId((cur) => (cur === msgId ? null : cur));
+    utter.onerror = () => setSpeakingId((cur) => (cur === msgId ? null : cur));
+    setSpeakingId(msgId);
+    window.speechSynthesis.speak(utter);
+  };
+
+  const toggleVoiceInput = () => {
+    if (typeof window === "undefined") return;
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+      return;
+    }
+    const SpeechRec =
+      (window as unknown as {
+        SpeechRecognition?: new () => {
+          lang: string;
+          interimResults: boolean;
+          continuous: boolean;
+          onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+          onerror: (() => void) | null;
+          onend: (() => void) | null;
+          start: () => void;
+          stop: () => void;
+        };
+        webkitSpeechRecognition?: new () => {
+          lang: string;
+          interimResults: boolean;
+          continuous: boolean;
+          onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+          onerror: (() => void) | null;
+          onend: (() => void) | null;
+          start: () => void;
+          stop: () => void;
+        };
+      }).SpeechRecognition ??
+      (window as unknown as {
+        webkitSpeechRecognition?: new () => {
+          lang: string;
+          interimResults: boolean;
+          continuous: boolean;
+          onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+          onerror: (() => void) | null;
+          onend: (() => void) | null;
+          start: () => void;
+          stop: () => void;
+        };
+      }).webkitSpeechRecognition;
+
+    if (!SpeechRec) {
+      setErrorMsg(
+        isId
+          ? "Browser ini belum mendukung input suara (mikrofon). Coba pakai Chrome/Edge."
+          : "Voice microphone input is not supported in this browser. Try Chrome/Edge.",
+      );
+      return;
+    }
+
+    const rec = new SpeechRec();
+    rec.lang = language === "ko" ? "ko-KR" : language === "en" ? "en-US" : "id-ID";
+    rec.interimResults = false;
+    rec.continuous = false;
+    rec.onresult = (ev) => {
+      const transcript = ev.results?.[0]?.[0]?.transcript?.trim();
+      if (transcript) {
+        setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      }
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => setListening(false);
+    recognitionRef.current = rec;
+    setListening(true);
+    rec.start();
+  };
 
   const saveAuScene = (content: string) => {
     seqRef.current += 1;
@@ -334,6 +506,14 @@ export function AIChatStudio() {
         .filter((m) => !m.id.startsWith("greeting-"))
         .map((m) => ({ role: m.role, content: m.content }));
 
+      const localTimeStr = new Intl.DateTimeFormat("id-ID", {
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).format(new Date());
+      const userTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -343,6 +523,9 @@ export function AIChatStudio() {
           mode: effectiveMode,
           typingStyle,
           auTrope,
+          userLocalTime: localTimeStr,
+          userTimezone: userTz,
+          userNickname: nickname.trim() || undefined,
           messages: apiMessages,
         }),
       });
@@ -360,6 +543,7 @@ export function AIChatStudio() {
       const decoder = new TextDecoder();
       let buffer = "";
       let receivedAny = false;
+      let fullReply = "";
 
       while (true) {
         const { value, done } = await reader.read();
@@ -382,6 +566,7 @@ export function AIChatStudio() {
             if (parsed.type === "delta" && parsed.text) {
               const deltaText = parsed.text;
               receivedAny = true;
+              fullReply += deltaText;
               setMessages((prev) =>
                 prev.map((m) =>
                   m.id === assistantMsgId ? { ...m, content: m.content + deltaText } : m
@@ -395,6 +580,10 @@ export function AIChatStudio() {
             throw innerErr;
           }
         }
+      }
+
+      if (receivedAny && autoSpeak && fullReply.trim()) {
+        speakMessage(assistantMsgId, fullReply);
       }
 
       if (!receivedAny) {
@@ -650,11 +839,61 @@ export function AIChatStudio() {
                 <p className="mt-0.5 line-clamp-2 text-xs font-medium text-slate-700 sm:truncate">
                   {companionMeta.subtitle}
                 </p>
+                {realtimeCtx && (
+                  <p className="mt-1 inline-flex flex-wrap items-center gap-1.5 text-[10px] font-bold text-slate-700">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/75 px-2 py-0.5 text-emerald-700">
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                      Seoul {realtimeCtx.kstTimeText} KST · {realtimeCtx.seoulWeather.tempC}°C{" "}
+                      {isId ? realtimeCtx.seoulWeather.conditionId : realtimeCtx.seoulWeather.conditionEn}
+                    </span>
+                    <span className="rounded-full bg-white/65 px-2 py-0.5 text-sky-700">
+                      {isId ? "Update Live" : "Live Sync"}
+                    </span>
+                  </p>
+                )}
               </div>
             </div>
 
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <label className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold text-[#162442]">
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !autoSpeak;
+                  setAutoSpeak(next);
+                  if (!next) stopSpeaking();
+                }}
+                title={isId ? "Otomatis bacakan balasan AI dengan suara" : "Auto-speak AI replies"}
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-bold transition ${
+                  autoSpeak
+                    ? "bg-sky-600 text-white shadow-xs"
+                    : "glass-pill text-slate-700 hover:bg-white"
+                }`}
+              >
+                {autoSpeak ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+                <span>{isId ? (autoSpeak ? "Suara ON" : "Suara") : autoSpeak ? "Voice ON" : "Voice"}</span>
+              </button>
+
+              <label className="glass-pill inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-bold text-[#162442]">
+                <UserRound className="h-3 w-3 text-pink-500" />
+                <input
+                  type="text"
+                  value={nickname}
+                  onChange={(e) => {
+                    const val = e.target.value.slice(0, 20);
+                    setNickname(val);
+                    try {
+                      window.localStorage.setItem(NICKNAME_STORAGE_KEY, val);
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                  placeholder={isId ? "Namamu..." : "Your name..."}
+                  aria-label="Your nickname"
+                  className="w-20 bg-transparent text-[11px] outline-none placeholder:text-slate-400 sm:w-24"
+                />
+              </label>
+
+              <label className="glass-pill inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-bold text-[#162442]">
                 <Globe className="h-3.5 w-3.5 text-sky-600" />
                 <select
                   value={language}
@@ -928,6 +1167,23 @@ export function AIChatStudio() {
 
                   {!isUser && msg.content && (
                     <div className="mt-2 flex items-center justify-end gap-2.5 border-t border-slate-100 pt-1.5 text-[11px] text-slate-400">
+                      <button
+                        type="button"
+                        onClick={() => speakMessage(msg.id, auParsed.body)}
+                        className={`inline-flex cursor-pointer items-center gap-1 ${
+                          speakingId === msg.id ? "font-bold text-sky-600" : "hover:text-sky-600"
+                        }`}
+                      >
+                        {speakingId === msg.id ? (
+                          <>
+                            <Square className="h-2.5 w-2.5 fill-sky-600" /> {isId ? "Stop" : "Stop"}
+                          </>
+                        ) : (
+                          <>
+                            <Volume2 className="h-3 w-3" /> {isId ? "Dengar" : "Speak"}
+                          </>
+                        )}
+                      </button>
                       {effectiveMode === "au" && !msg.id.startsWith("greeting-") && (
                         <button
                           type="button"
@@ -1017,6 +1273,20 @@ export function AIChatStudio() {
               disabled={streaming}
               className="min-w-0 flex-1 rounded-full border-2 border-white bg-sky-50/70 px-4 py-2.5 text-base text-[#162442] shadow-inner outline-none transition placeholder:text-slate-400 focus:border-sky-300 focus:bg-white sm:px-5 sm:py-3 sm:text-sm"
             />
+            <button
+              type="button"
+              onClick={toggleVoiceInput}
+              disabled={streaming}
+              aria-label={listening ? "Stop voice input" : "Speak with microphone"}
+              title={isId ? (listening ? "Berhenti dengar" : "Ngomong pakai mikrofon") : "Voice input"}
+              className={`inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border transition disabled:opacity-50 ${
+                listening
+                  ? "animate-pulse border-rose-400 bg-rose-500 text-white shadow"
+                  : "border-white bg-sky-50 text-sky-700 hover:bg-sky-100"
+              }`}
+            >
+              {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+            </button>
             <button
               type="submit"
               disabled={streaming || !input.trim()}

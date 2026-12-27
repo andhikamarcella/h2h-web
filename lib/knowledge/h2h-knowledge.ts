@@ -3,6 +3,7 @@ import { DISCOGRAPHY } from "@/lib/data/discography";
 import { SCHEDULE_EVENTS } from "@/lib/data/schedule";
 import { OFFICIAL_DESTINATIONS, OFFICIAL_RESOURCES } from "@/lib/data/socials";
 import type { SupportedLang } from "@/lib/data/i18n";
+import type { RealtimeKoreaSnapshot } from "@/lib/gemini/realtime-context";
 
 export const H2H_GROUP_KNOWLEDGE = `
 === HEARTS2HEARTS (하츠투하츠 / H2H) VERIFIED KNOWLEDGE BASE ===
@@ -79,6 +80,10 @@ export interface SystemInstructionOptions {
   mode?: ChatMode;
   typingStyle?: TypingStyle;
   auTrope?: AuTrope;
+  realtime?: RealtimeKoreaSnapshot | null;
+  userLocalTime?: string;
+  userTimezone?: string;
+  userNickname?: string;
 }
 
 const TYPING_STYLE_RULES: Record<TypingStyle, string> = {
@@ -112,6 +117,29 @@ export function buildSystemInstruction(
     requestedMode === "date" && !isAdult ? "bestie" : requestedMode;
   const auTrope: AuTrope = options.auTrope ?? "cafe";
 
+  const rt = options.realtime;
+  const realtimeBlock = rt
+    ? `\n=== LIVE REAL-TIME KOREA & H2H CONTEXT (SYNCED RIGHT NOW) ===
+- Waktu Korea saat ini (Seoul / KST): ${rt.kstDateText}, pukul ${rt.kstTimeText} KST (${rt.kstDayPartId} / ${rt.kstDayPartEn}).
+- Musim di Korea: ${rt.koreanSeasonId} (${rt.koreanSeasonEn}).
+- Cuaca Seoul LIVE: ${rt.seoulWeather.tempC}°C (terasa seperti ${rt.seoulWeather.feelsLikeC}°C), ${rt.seoulWeather.conditionId} (${rt.seoulWeather.conditionEn}), angin ${rt.seoulWeather.windKmh} km/jam.
+${options.userLocalTime ? `- Waktu lokal user saat ini: ${options.userLocalTime}${options.userTimezone ? ` (${options.userTimezone})` : ""}.` : ""}
+${options.userNickname ? `- Nama panggilan user: "${options.userNickname}" (panggil dengan nama ini secara natural sesekali).` : ""}
+${
+  rt.latestUploads.length > 0
+    ? `- Upload terbaru di YouTube resmi @hearts2hearts.official:\n${rt.latestUploads.map((u) => `  • [${u.publishedAt}] ${u.title}`).join("\n")}`
+    : ""
+}
+${
+  rt.latestNews.length > 0
+    ? `- Berita / update web terbaru Hearts2Hearts:\n${rt.latestNews.map((n) => `  • [${n.publishedAt}] ${n.title} (${n.source})`).join("\n")}`
+    : ""
+}
+ATURAN REALISME REALTIME:
+- Sesuaikan suasana obrolan secara natural dengan JAM KST SEKARANG (${rt.kstTimeText} KST, ${rt.kstDayPartId}) & CUACA SEOUL (${rt.seoulWeather.tempC}°C, ${rt.seoulWeather.conditionId}) — misalnya kalau sudah larut malam di Seoul bilang udah malam/ngantuk/dingin, kalau pagi sapa semangat pagi, kalau jam makan tanya sudah makan belum, kalau hujan/salju singgung cuaca dingin/hujan di luar dengan santai (jangan sebutkan seperti laporan cuaca robotik!).
+- Kalau user menanyakan berita terbaru H2H, Weverse, jadwal, atau rilis terbaru, gunakan data LIVE di atas dan hasil pencarian web Google Search (jika tersedia) agar akurat dan up-to-date. Kalau suatu postingan Weverse pribadi tidak bisa diakses publik, jujur bilang dengan santai tanpa mengarang.`
+    : "";
+
   const noAiSlopStyle = `WRITING STYLE (NO AI SLOP / GA BAKU):
 - ${TYPING_STYLE_RULES[typingStyle]}
 - Pisahkan beberapa kalimat jadi baris-baris pendek (1–2 kalimat per baris, dipisah newline) supaya terasa seperti chat bubble asli.
@@ -126,6 +154,7 @@ CRITICAL GROUNDING & HONESTY RULES:
 3. Include clickable Markdown source links where helpful.
 4. Keep responses natural, warm, concise, and helpful.
 5. ${langRule}
+${realtimeBlock}
 ${noAiSlopStyle}
 
 ${H2H_GROUP_KNOWLEDGE}`;
@@ -165,6 +194,7 @@ STRICT IDENTITY & SAFETY BOUNDARIES:
 3. Keep everything 100% SFW, respectful, healthy, and wholesome.
 4. Personality inspired by public appearances: ${member.aiCompanion.personalityNotes}
 5. ${langRule}
+${realtimeBlock}
 ${modeRules}
 ${noAiSlopStyle}
 
