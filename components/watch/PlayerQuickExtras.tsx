@@ -31,7 +31,7 @@ export function PlayerQuickExtras({
   onInteract?: () => void;
 }) {
   const router = useRouter();
-  const { openMiniPlayer, reactionsByVideo, addReaction, addSavedMoment } = useWatch();
+  const { openMiniPlayer, reactionsByVideo, hasReacted, addReaction, addSavedMoment } = useWatch();
   const [copied, setCopied] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
   const [dimMode, setDimMode] = useState(false);
@@ -122,9 +122,14 @@ export function PlayerQuickExtras({
         <button
           type="button"
           onClick={() => addReaction(videoId, "heart")}
-          className="inline-flex cursor-pointer items-center gap-1 rounded bg-black/45 px-2 py-1 text-[11px] font-medium text-neutral-200 ring-1 ring-white/15 transition hover:bg-white/15"
-          title="React Heart"
-          aria-label="React Heart"
+          className={`inline-flex cursor-pointer items-center gap-1 rounded px-2 py-1 text-[11px] font-semibold ring-1 transition active:scale-95 ${
+            hasReacted(videoId, "heart")
+              ? "bg-rose-500/25 text-white ring-rose-400"
+              : "bg-black/45 text-neutral-200 ring-white/15 hover:bg-white/15"
+          }`}
+          title="React Love (Global)"
+          aria-label="React Love"
+          aria-pressed={hasReacted(videoId, "heart")}
         >
           <span>❤️</span>
           {reactions.heart > 0 && <span className="tabular-nums">{reactions.heart}</span>}
@@ -132,9 +137,14 @@ export function PlayerQuickExtras({
         <button
           type="button"
           onClick={() => addReaction(videoId, "laugh")}
-          className="inline-flex cursor-pointer items-center gap-1 rounded bg-black/45 px-2 py-1 text-[11px] font-medium text-neutral-200 ring-1 ring-white/15 transition hover:bg-white/15"
-          title="React Funny"
-          aria-label="React Funny"
+          className={`inline-flex cursor-pointer items-center gap-1 rounded px-2 py-1 text-[11px] font-semibold ring-1 transition active:scale-95 ${
+            hasReacted(videoId, "laugh")
+              ? "bg-amber-500/25 text-white ring-amber-400"
+              : "bg-black/45 text-neutral-200 ring-white/15 hover:bg-white/15"
+          }`}
+          title="React Laugh (Global)"
+          aria-label="React Laugh"
+          aria-pressed={hasReacted(videoId, "laugh")}
         >
           <span>😂</span>
           {reactions.laugh > 0 && <span className="tabular-nums">{reactions.laugh}</span>}
@@ -142,9 +152,14 @@ export function PlayerQuickExtras({
         <button
           type="button"
           onClick={() => addReaction(videoId, "fire")}
-          className="inline-flex cursor-pointer items-center gap-1 rounded bg-black/45 px-2 py-1 text-[11px] font-medium text-neutral-200 ring-1 ring-white/15 transition hover:bg-white/15"
-          title="React Fire"
+          className={`inline-flex cursor-pointer items-center gap-1 rounded px-2 py-1 text-[11px] font-semibold ring-1 transition active:scale-95 ${
+            hasReacted(videoId, "fire")
+              ? "bg-orange-500/25 text-white ring-orange-400"
+              : "bg-black/45 text-neutral-200 ring-white/15 hover:bg-white/15"
+          }`}
+          title="React Fire (Global)"
           aria-label="React Fire"
+          aria-pressed={hasReacted(videoId, "fire")}
         >
           <span>🔥</span>
           {reactions.fire > 0 && <span className="tabular-nums">{reactions.fire}</span>}
@@ -276,28 +291,40 @@ export function PlayerQuickExtras({
               </button>
             </div>
 
-            {/* Reactions */}
+            {/* Global Reactions */}
             <div className="mb-2 grid grid-cols-3 gap-1.5">
               <button
                 type="button"
                 onClick={() => addReaction(videoId, "heart")}
-                className="flex items-center justify-center gap-1 rounded bg-white/10 py-1.5 text-xs text-white"
+                className={`flex items-center justify-center gap-1 rounded py-1.5 text-xs font-semibold text-white ring-1 transition active:scale-95 ${
+                  hasReacted(videoId, "heart")
+                    ? "bg-rose-500/30 ring-rose-400"
+                    : "bg-white/10 ring-transparent"
+                }`}
               >
-                ❤️ {reactions.heart > 0 && reactions.heart}
+                ❤️ {reactions.heart > 0 && <span className="tabular-nums">{reactions.heart}</span>}
               </button>
               <button
                 type="button"
                 onClick={() => addReaction(videoId, "laugh")}
-                className="flex items-center justify-center gap-1 rounded bg-white/10 py-1.5 text-xs text-white"
+                className={`flex items-center justify-center gap-1 rounded py-1.5 text-xs font-semibold text-white ring-1 transition active:scale-95 ${
+                  hasReacted(videoId, "laugh")
+                    ? "bg-amber-500/30 ring-amber-400"
+                    : "bg-white/10 ring-transparent"
+                }`}
               >
-                😂 {reactions.laugh > 0 && reactions.laugh}
+                😂 {reactions.laugh > 0 && <span className="tabular-nums">{reactions.laugh}</span>}
               </button>
               <button
                 type="button"
                 onClick={() => addReaction(videoId, "fire")}
-                className="flex items-center justify-center gap-1 rounded bg-white/10 py-1.5 text-xs text-white"
+                className={`flex items-center justify-center gap-1 rounded py-1.5 text-xs font-semibold text-white ring-1 transition active:scale-95 ${
+                  hasReacted(videoId, "fire")
+                    ? "bg-orange-500/30 ring-orange-400"
+                    : "bg-white/10 ring-transparent"
+                }`}
               >
-                🔥 {reactions.fire > 0 && reactions.fire}
+                🔥 {reactions.fire > 0 && <span className="tabular-nums">{reactions.fire}</span>}
               </button>
             </div>
 

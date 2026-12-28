@@ -31,7 +31,11 @@ import {
 import { HeartflixLogo } from "./HeartflixLogo";
 import { useWatch } from "./WatchContext";
 import { useNetflixCaptions } from "./useNetflixCaptions";
-import { NetflixQuickCaptionMenu } from "./NetflixSubtitleOverlay";
+import {
+  H2HVideoCornerBadge,
+  NetflixQuickCaptionMenu,
+  NetflixSubtitleOverlay,
+} from "./NetflixSubtitleOverlay";
 
 function cleanShortHeadline(title: string): { headline: string; tags: string[] } {
   const tags = title.match(/#[\w가-힣]+/g) ?? [];
@@ -62,6 +66,10 @@ export function NetflixShortsPlayer() {
     refreshCatalog,
     isShortLiked,
     toggleShortLike,
+    getShortLikes,
+    reactionsByVideo,
+    hasReacted,
+    addReaction,
     isInMyList,
     toggleMyList,
     openCastModal,
@@ -562,6 +570,8 @@ export function NetflixShortsPlayer() {
           }
 
           const liked = isShortLiked(short.videoId);
+          const globalShortLikes = getShortLikes(short.videoId);
+          const shortReactions = reactionsByVideo[short.videoId] ?? { heart: 0, laugh: 0, fire: 0 };
           const inList = isInMyList("episode", short.videoId);
           const { headline, tags } = cleanShortHeadline(short.title);
 
@@ -636,8 +646,11 @@ export function NetflixShortsPlayer() {
                     </span>
                   ))}
 
+                {/* Tilted H2H PNG Logo in Top-Right of Short */}
+                <H2HVideoCornerBadge compact className="top-14 right-3 sm:top-4 sm:right-4" />
+
                 {/* Netflix Right-Side Vertical Action Stack */}
-                <div className="absolute right-3 bottom-24 z-30 flex flex-col items-center gap-4 sm:right-4 sm:bottom-14">
+                <div className="absolute right-3 bottom-24 z-30 flex flex-col items-center gap-3 sm:right-4 sm:bottom-14">
                   <button
                     type="button"
                     onClick={() => triggerLikeBurst(short.videoId, false)}
@@ -655,8 +668,48 @@ export function NetflixShortsPlayer() {
                         className={`h-5 w-5 ${liked ? "fill-white" : ""}`}
                       />
                     </span>
-                    <span className="text-[10px] font-semibold text-neutral-200">
-                      {liked ? "Liked" : "Laugh"}
+                    <span className="text-[10px] font-semibold text-neutral-200 tabular-nums">
+                      {globalShortLikes > 0 ? globalShortLikes : liked ? "Liked" : "Like"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => addReaction(short.videoId, "laugh")}
+                    className="flex flex-col items-center gap-0.5"
+                    aria-label="React Laugh"
+                  >
+                    <span
+                      className={`flex h-10 w-10 items-center justify-center rounded-full border text-base transition active:scale-90 ${
+                        hasReacted(short.videoId, "laugh")
+                          ? "border-amber-400 bg-amber-500/30"
+                          : "border-white/25 bg-black/70 hover:bg-black/90"
+                      }`}
+                    >
+                      😂
+                    </span>
+                    <span className="text-[10px] font-semibold text-neutral-200 tabular-nums">
+                      {shortReactions.laugh > 0 ? shortReactions.laugh : "Haha"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => addReaction(short.videoId, "fire")}
+                    className="flex flex-col items-center gap-0.5"
+                    aria-label="React Fire"
+                  >
+                    <span
+                      className={`flex h-10 w-10 items-center justify-center rounded-full border text-base transition active:scale-90 ${
+                        hasReacted(short.videoId, "fire")
+                          ? "border-orange-400 bg-orange-500/30"
+                          : "border-white/25 bg-black/70 hover:bg-black/90"
+                      }`}
+                    >
+                      🔥
+                    </span>
+                    <span className="text-[10px] font-semibold text-neutral-200 tabular-nums">
+                      {shortReactions.fire > 0 ? shortReactions.fire : "Fire"}
                     </span>
                   </button>
 
@@ -752,29 +805,13 @@ export function NetflixShortsPlayer() {
                   </a>
                 </div>
 
-                {/* Shorts Netflix Sans Subtitle Overlay */}
+                {/* Shorts Unified Netflix / H2H Special Subtitle Overlay */}
                 {isActive && captionsEnabled && activeShortCaptionLines.length > 0 && (
-                  <div
-                    className="pointer-events-none absolute right-18 bottom-38 left-4 z-[25] flex flex-col items-center text-center"
-                    style={{
-                      fontFamily:
-                        'var(--font-netflix-sans), "Netflix Sans", "Helvetica Neue", Helvetica, Arial, sans-serif',
-                    }}
-                    aria-live="polite"
-                  >
-                    {activeShortCaptionLines.map((lineText, lineIdx) => (
-                      <p
-                        key={`${lineIdx}-${lineText.slice(0, 20)}`}
-                        className="max-w-full whitespace-pre-line rounded px-2 py-0.5 text-sm font-semibold leading-snug text-white sm:text-base"
-                        style={{
-                          textShadow:
-                            "0 2px 5px rgba(0,0,0,0.98), 0 0 14px rgba(0,0,0,0.95), -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000",
-                        }}
-                      >
-                        {lineText}
-                      </p>
-                    ))}
-                  </div>
+                  <NetflixSubtitleOverlay
+                    lines={activeShortCaptionLines}
+                    size="small"
+                    className="absolute right-18 bottom-38 left-4 z-[25]"
+                  />
                 )}
 
                 {/* Bottom-Left Netflix Title, Metadata & Member Cast Pills */}

@@ -1,5 +1,26 @@
 export type RatingValue = "none" | "dislike" | "like" | "love";
 
+export type EmojiReactionKind = "heart" | "laugh" | "fire";
+
+export interface EmojiReactionCounts {
+  heart: number;
+  laugh: number;
+  fire: number;
+}
+
+export interface ReactionsSnapshotResponse {
+  driver: RatingsDbDriver;
+  updatedAt: number;
+  reactions: Record<string, EmojiReactionCounts>;
+  myReactions: Record<string, EmojiReactionKind[]>;
+  shortLikes: Record<string, number>;
+  myShortLikes: string[];
+}
+
+export function emptyEmojiReactionCounts(): EmojiReactionCounts {
+  return { heart: 0, laugh: 0, fire: 0 };
+}
+
 export interface RatingCounts {
   dislike: number;
   like: number;

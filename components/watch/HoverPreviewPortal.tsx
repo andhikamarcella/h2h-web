@@ -44,6 +44,9 @@ export function HoverPreviewPortal() {
     toggleWatched,
     openInfoModal,
     openCastModal,
+    reactionsByVideo,
+    hasReacted,
+    addReaction,
     settings,
     effectiveEcoMode,
     hydrated,
@@ -492,6 +495,39 @@ export function HoverPreviewPortal() {
               · Watched {formatLastWatchedRelative(watchedAt)}
             </span>
           )}
+        </div>
+
+        {/* Live Global ❤️ / 😂 / 🔥 Reactions Bar */}
+        <div className="mt-2 flex items-center gap-1.5">
+          {(
+            [
+              { kind: "heart", emoji: "❤️", activeCls: "border-rose-400/70 bg-rose-500/25 text-white" },
+              { kind: "laugh", emoji: "😂", activeCls: "border-amber-400/70 bg-amber-500/25 text-white" },
+              { kind: "fire", emoji: "🔥", activeCls: "border-orange-400/70 bg-orange-500/25 text-white" },
+            ] as const
+          ).map((rx) => {
+            const cnt = reactionsByVideo[episode.videoId]?.[rx.kind] ?? 0;
+            const active = hasReacted(episode.videoId, rx.kind);
+            return (
+              <button
+                key={rx.kind}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  addReaction(episode.videoId, rx.kind);
+                }}
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition active:scale-90 ${
+                  active
+                    ? rx.activeCls
+                    : "border-white/15 bg-white/5 text-neutral-300 hover:border-white/35 hover:text-white"
+                }`}
+                aria-pressed={active}
+              >
+                <span>{rx.emoji}</span>
+                {cnt > 0 && <span className="tabular-nums">{cnt}</span>}
+              </button>
+            );
+          })}
         </div>
 
         {episode.members && episode.members.length > 0 ? (

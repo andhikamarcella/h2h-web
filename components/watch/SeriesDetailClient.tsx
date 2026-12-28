@@ -37,6 +37,9 @@ export function SeriesDetailClient({ slug }: { slug: string }) {
     toggleWatched,
     getProgressForVideo,
     openCastModal,
+    reactionsByVideo,
+    hasReacted,
+    addReaction,
   } = useWatch();
   const { getAggregatedSummary, getSummary } = useRatings();
 
@@ -473,6 +476,36 @@ export function SeriesDetailClient({ slug }: { slug: string }) {
                       summary={getSummary(`video:${ep.videoId}`)}
                       compact
                     />
+
+                    {/* Live Global Emoji Reactions (Love / Laugh / Fire) */}
+                    <div className="flex items-center gap-1">
+                      {(
+                        [
+                          { kind: "heart", emoji: "❤️", activeRing: "border-rose-400/70 bg-rose-500/20 text-white" },
+                          { kind: "laugh", emoji: "😂", activeRing: "border-amber-400/70 bg-amber-500/20 text-white" },
+                          { kind: "fire", emoji: "🔥", activeRing: "border-orange-400/70 bg-orange-500/20 text-white" },
+                        ] as const
+                      ).map((rx) => {
+                        const count = reactionsByVideo[ep.videoId]?.[rx.kind] ?? 0;
+                        const active = hasReacted(ep.videoId, rx.kind);
+                        return (
+                          <button
+                            key={rx.kind}
+                            type="button"
+                            onClick={() => addReaction(ep.videoId, rx.kind)}
+                            className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition active:scale-95 ${
+                              active
+                                ? rx.activeRing
+                                : "border-white/15 bg-white/5 text-neutral-300 hover:border-white/35 hover:text-white"
+                            }`}
+                            aria-pressed={active}
+                          >
+                            <span>{rx.emoji}</span>
+                            {count > 0 && <span className="tabular-nums">{count}</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               </article>

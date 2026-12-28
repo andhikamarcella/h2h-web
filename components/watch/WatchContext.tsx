@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -24,16 +25,36 @@ import { WATCH_CAST_MEMBERS } from "@/lib/watch/cast";
 import { CURATED_HEARTFLIX_SHELVES, getCuratedItemTitle } from "@/lib/watch/curated-shelves";
 import { CARRD_EXTRA_SERIES } from "@/lib/watch/carrd-collections";
 import type { CustomProfileOverride } from "@/lib/watch/profile-storage";
+import type { ReactionsSnapshotResponse } from "@/lib/watch/ratings-types";
 
 const PROGRESS_STORAGE_KEY = "h2h-watch-progress-v1";
 const WATCH_HISTORY_STORAGE_KEY = "h2h-heartflix-history-v1";
 const MY_LIST_STORAGE_KEY = "h2h-watch-mylist-v1";
 const SETTINGS_STORAGE_KEY = "h2h-watch-settings-v1";
 const LIKED_SHORTS_STORAGE_KEY = "h2h-watch-liked-shorts-v1";
+const SHORT_LIKES_COUNT_CACHE_KEY = "h2h-watch-short-likes-global-v1";
 const PROFILE_STORAGE_KEY = "heartflix_active_profile_v1";
 const CUSTOM_PROFILES_STORAGE_KEY = "heartflix_custom_profiles_v1";
 const REACTIONS_STORAGE_KEY = "h2h-watch-reactions-v1";
+const MY_REACTIONS_STORAGE_KEY = "h2h-watch-my-reactions-v1";
+const VOTER_ID_STORAGE_KEY = "h2h_heartflix_voter_v1";
 const SAVED_MOMENTS_STORAGE_KEY = "h2h-watch-moments-v1";
+
+function ensureClientVoterId(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    const existing = window.localStorage.getItem(VOTER_ID_STORAGE_KEY);
+    if (existing && existing.length >= 8) return existing;
+    const generated =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? `s2u_${crypto.randomUUID().replace(/-/g, "").slice(0, 24)}`
+        : `s2u_${new Date().getTime().toString(36)}_${Math.floor(Math.random() * 1e9).toString(36)}`;
+    window.localStorage.setItem(VOTER_ID_STORAGE_KEY, generated);
+    return generated;
+  } catch {
+    return `s2u_${new Date().getTime().toString(36)}`;
+  }
+}
 
 export interface SavedMoment {
   id: string;
@@ -133,6 +154,8 @@ interface WatchContextValue {
   likedShorts: string[];
   isShortLiked: (videoId: string) => boolean;
   toggleShortLike: (videoId: string) => void;
+  shortLikeCounts: Record<string, number>;
+  getShortLikes: (videoId: string) => number;
   getSeries: (slug: string) => WatchSeries | undefined;
   getEpisode: (videoId: string) => WatchEpisode | undefined;
   getAdjacent: (videoId: string) => {
@@ -200,6 +223,8 @@ interface WatchContextValue {
   openMiniPlayer: (state: MiniPlayerState) => void;
   closeMiniPlayer: () => void;
   reactionsByVideo: Record<string, VideoReactions>;
+  myReactionsByVideo: Record<string, ReactionKind[]>;
+  hasReacted: (videoId: string, kind: ReactionKind) => boolean;
   addReaction: (videoId: string, kind: ReactionKind) => void;
   savedMoments: SavedMoment[];
   addSavedMoment: (input: { videoId: string; title: string; seconds: number; note?: string }) => void;
@@ -273,6 +298,7 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
   );
   const [catalogSyncedAt, setCatalogSyncedAt] = useState<string | null>(null);
   const [likedShorts, setLikedShorts] = useState<string[]>([]);
+  const [shortLikeCounts, setShortLikeCounts] = useState<Record<string, number>>({});
   const [continueWatching, setContinueWatching] = useState<
     ContinueWatchingEntry[]
   >([]);
@@ -304,6 +330,10 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
   >({});
   const [miniPlayer, setMiniPlayer] = useState<MiniPlayerState | null>(null);
   const [reactionsByVideo, setReactionsByVideo] = useState<Record<string, VideoReactions>>({});
+  const [myReactionsByVideo, setMyReactionsByVideo] = useState<Record<string, ReactionKind[]>>({});
+  const myReactionsRef = useRef<Record<string, ReactionKind[]>>({});
+  const likedShortsRef = useRef<string[]>([]);
+  const voterIdRef = useRef<string>("");
   const [savedMoments, setSavedMoments] = useState<SavedMoment[]>([]);
   const [hydrated, setHydrated] = useState(false);
 
@@ -414,6 +444,63 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       if (savedReactions && typeof savedReactions === "object") {
         setReactionsByVideo(savedReactions);
       }
+      const savedMyReactions = safeReadJson<Record<string, ReactionKind[]>>(
+        MY_REACTIONS_STORAGE_KEY,
+        {},
+      );
+      if (savedMyReactions && typeof savedMyReactions === "object") {
+        setMyReactionsByVideo(savedMyReactions);
+        myReactionsRef.current = savedMyReactions;
+      }
+      const savedShortCounts = safeReadJson<Record<string, number>>(
+        SHORT_LIKES_COUNT_CACHE_KEY,
+        {},
+      );
+      if (savedShortCounts && typeof savedShortCounts === "object") {
+        setShortLikeCounts(savedShortCounts);
+      }
+      const vid = ensureClientVoterId();
+      voterIdRef.current = vid;
+      void fetch(`/api/watch/reactions?voterId=${encodeURIComponent(vid)}`, {
+        cache: "no-store",
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: ReactionsSnapshotResponse | null) => {
+          if (!data) return;
+          if (data.reactions && typeof data.reactions === "object") {
+            setReactionsByVideo((prev) => {
+              const merged = { ...prev, ...data.reactions };
+              safeWriteJson(REACTIONS_STORAGE_KEY, merged);
+              return merged;
+            });
+          }
+          if (data.myReactions && typeof data.myReactions === "object") {
+            setMyReactionsByVideo((prev) => {
+              const merged = { ...prev, ...data.myReactions };
+              myReactionsRef.current = merged;
+              safeWriteJson(MY_REACTIONS_STORAGE_KEY, merged);
+              return merged;
+            });
+          }
+          if (data.shortLikes && typeof data.shortLikes === "object") {
+            setShortLikeCounts((prev) => {
+              const merged = { ...prev, ...data.shortLikes };
+              safeWriteJson(SHORT_LIKES_COUNT_CACHE_KEY, merged);
+              return merged;
+            });
+          }
+          if (Array.isArray(data.myShortLikes) && data.myShortLikes.length > 0) {
+            setLikedShorts((prev) => {
+              const merged = Array.from(new Set([...prev, ...data.myShortLikes]));
+              likedShortsRef.current = merged;
+              safeWriteJson(LIKED_SHORTS_STORAGE_KEY, merged);
+              return merged;
+            });
+          }
+        })
+        .catch(() => {
+          // Keep cached local counts when offline
+        });
       const savedMomentsRaw = safeReadJson<SavedMoment[]>(
         SAVED_MOMENTS_STORAGE_KEY,
         [],
@@ -426,9 +513,9 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
         );
       }
       if (Array.isArray(savedLikedShorts)) {
-        setLikedShorts(
-          savedLikedShorts.filter((id) => typeof id === "string"),
-        );
+        const cleanShorts = savedLikedShorts.filter((id) => typeof id === "string");
+        setLikedShorts(cleanShorts);
+        likedShortsRef.current = cleanShorts;
       }
 
       setContinueWatching(
@@ -1001,14 +1088,45 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     [likedShorts],
   );
 
+  const getShortLikes = useCallback(
+    (videoId: string) => shortLikeCounts[videoId] ?? 0,
+    [shortLikeCounts],
+  );
+
   const toggleShortLike = useCallback((videoId: string) => {
-    setLikedShorts((prev) => {
-      const next = prev.includes(videoId)
-        ? prev.filter((id) => id !== videoId)
-        : [videoId, ...prev];
-      safeWriteJson(LIKED_SHORTS_STORAGE_KEY, next);
+    const alreadyLiked = likedShortsRef.current.includes(videoId);
+    const nextLiked = alreadyLiked
+      ? likedShortsRef.current.filter((id) => id !== videoId)
+      : [videoId, ...likedShortsRef.current];
+    likedShortsRef.current = nextLiked;
+    setLikedShorts(nextLiked);
+    safeWriteJson(LIKED_SHORTS_STORAGE_KEY, nextLiked);
+
+    setShortLikeCounts((prev) => {
+      const cur = prev[videoId] ?? 0;
+      const nextCount = alreadyLiked ? Math.max(0, cur - 1) : cur + 1;
+      const next = { ...prev, [videoId]: nextCount };
+      safeWriteJson(SHORT_LIKES_COUNT_CACHE_KEY, next);
       return next;
     });
+
+    const vid = voterIdRef.current || ensureClientVoterId();
+    voterIdRef.current = vid;
+    void fetch("/api/watch/reactions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "short-like", videoId, voterId: vid }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { likes?: number } | null) => {
+        if (!data || typeof data.likes !== "number") return;
+        setShortLikeCounts((prev) => {
+          const next = { ...prev, [videoId]: data.likes! };
+          safeWriteJson(SHORT_LIKES_COUNT_CACHE_KEY, next);
+          return next;
+        });
+      })
+      .catch(() => {});
   }, []);
 
   const updateSettings = useCallback((partial: Partial<WatchSettings>) => {
@@ -1058,19 +1176,69 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
     setMiniPlayer(null);
   }, []);
 
+  const hasReacted = useCallback(
+    (videoId: string, kind: ReactionKind) =>
+      (myReactionsByVideo[videoId] ?? []).includes(kind),
+    [myReactionsByVideo],
+  );
+
   const addReaction = useCallback((videoId: string, kind: ReactionKind) => {
+    const existingList = myReactionsRef.current[videoId] ?? [];
+    const alreadyActive = existingList.includes(kind);
+    const nextKinds = alreadyActive
+      ? existingList.filter((k) => k !== kind)
+      : [...existingList, kind];
+
+    const nextMyMap = { ...myReactionsRef.current };
+    if (nextKinds.length > 0) nextMyMap[videoId] = nextKinds;
+    else delete nextMyMap[videoId];
+    myReactionsRef.current = nextMyMap;
+    setMyReactionsByVideo(nextMyMap);
+    safeWriteJson(MY_REACTIONS_STORAGE_KEY, nextMyMap);
+
     setReactionsByVideo((prev) => {
       const cur = prev[videoId] ?? { heart: 0, laugh: 0, fire: 0 };
+      const nextCount = alreadyActive
+        ? Math.max(0, (cur[kind] ?? 0) - 1)
+        : (cur[kind] ?? 0) + 1;
       const next = {
         ...prev,
         [videoId]: {
           ...cur,
-          [kind]: (cur[kind] ?? 0) + 1,
+          [kind]: nextCount,
         },
       };
       safeWriteJson(REACTIONS_STORAGE_KEY, next);
       return next;
     });
+
+    const vid = voterIdRef.current || ensureClientVoterId();
+    voterIdRef.current = vid;
+    void fetch("/api/watch/reactions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "reaction", videoId, kind, voterId: vid }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { counts?: VideoReactions; activeKinds?: ReactionKind[] } | null) => {
+        if (!data) return;
+        if (data.counts) {
+          setReactionsByVideo((prev) => {
+            const next = { ...prev, [videoId]: data.counts! };
+            safeWriteJson(REACTIONS_STORAGE_KEY, next);
+            return next;
+          });
+        }
+        if (Array.isArray(data.activeKinds)) {
+          const syncedMap = { ...myReactionsRef.current };
+          if (data.activeKinds.length > 0) syncedMap[videoId] = data.activeKinds;
+          else delete syncedMap[videoId];
+          myReactionsRef.current = syncedMap;
+          setMyReactionsByVideo(syncedMap);
+          safeWriteJson(MY_REACTIONS_STORAGE_KEY, syncedMap);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const addSavedMoment = useCallback(
@@ -1214,6 +1382,8 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       likedShorts,
       isShortLiked,
       toggleShortLike,
+      shortLikeCounts,
+      getShortLikes,
       getSeries,
       getEpisode,
       getAdjacent,
@@ -1264,6 +1434,8 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       openMiniPlayer,
       closeMiniPlayer,
       reactionsByVideo,
+      myReactionsByVideo,
+      hasReacted,
       addReaction,
       savedMoments,
       addSavedMoment,
@@ -1283,6 +1455,8 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       likedShorts,
       isShortLiked,
       toggleShortLike,
+      shortLikeCounts,
+      getShortLikes,
       getSeries,
       getEpisode,
       getAdjacent,
@@ -1328,6 +1502,8 @@ export function WatchProvider({ children }: { children: React.ReactNode }) {
       openMiniPlayer,
       closeMiniPlayer,
       reactionsByVideo,
+      myReactionsByVideo,
+      hasReacted,
       addReaction,
       savedMoments,
       addSavedMoment,

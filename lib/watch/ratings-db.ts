@@ -5,8 +5,11 @@ import { WATCH_SERIES } from "./catalog";
 import { CARRD_EXTRA_SERIES } from "./carrd-collections";
 import {
   computeRatingSummary,
+  emptyEmojiReactionCounts,
   emptyRatingCounts,
   sumRatingCounts,
+  type EmojiReactionCounts,
+  type EmojiReactionKind,
   type RatingCounts,
   type RatingsDbDriver,
   type RatingSummary,
@@ -18,10 +21,20 @@ interface PersistedRatingsDb {
   items: Record<string, RatingCounts>;
   /** Map of voterId -> { [targetKey]: RatingValue } */
   voters: Record<string, Record<string, RatingValue>>;
+  /** Global ❤️ / 😂 / 🔥 emoji reactions per videoId */
+  reactions: Record<string, EmojiReactionCounts>;
+  /** Map of voterId -> { [videoId]: EmojiReactionKind[] } */
+  reactionVoters: Record<string, Record<string, EmojiReactionKind[]>>;
+  /** Global Shorts heart-like counts per videoId */
+  shortLikes: Record<string, number>;
+  /** Map of voterId -> videoId[] */
+  shortLikeVoters: Record<string, string[]>;
 }
 
 const VALID_TARGET_KEY = /^(video|series|collection):[a-zA-Z0-9_-]{1,96}$/;
+const VALID_VIDEO_ID = /^[a-zA-Z0-9_-]{3,96}$/;
 const VALID_VOTER_ID = /^[a-zA-Z0-9_-]{8,64}$/;
+const VALID_REACTION_KINDS = new Set<EmojiReactionKind>(["heart", "laugh", "fire"]);
 const REDIS_DB_KEY = "heartflix:ratings:db:v1";
 const GIST_FILENAME = "heartflix-ratings-db.json";
 
@@ -29,7 +42,15 @@ let memoryCache: { db: PersistedRatingsDb; loadedAt: number } | null = null;
 const CACHE_TTL_MS = 2500;
 
 function emptyDb(): PersistedRatingsDb {
-  return { updatedAt: Date.now(), items: {}, voters: {} };
+  return {
+    updatedAt: Date.now(),
+    items: {},
+    voters: {},
+    reactions: {},
+    reactionVoters: {},
+    shortLikes: {},
+    shortLikeVoters: {},
+  };
 }
 
 function sanitizeDb(raw: unknown): PersistedRatingsDb {
@@ -67,10 +88,62 @@ function sanitizeDb(raw: unknown): PersistedRatingsDb {
       }
     }
   }
+  const reactions: Record<string, EmojiReactionCounts> = {};
+  if (obj.reactions && typeof obj.reactions === "object") {
+    for (const [vid, v] of Object.entries(obj.reactions)) {
+      if (!VALID_VIDEO_ID.test(vid) || !v || typeof v !== "object") continue;
+      const c: EmojiReactionCounts = {
+        heart: Math.max(0, Math.floor(Number((v as EmojiReactionCounts).heart) || 0)),
+        laugh: Math.max(0, Math.floor(Number((v as EmojiReactionCounts).laugh) || 0)),
+        fire: Math.max(0, Math.floor(Number((v as EmojiReactionCounts).fire) || 0)),
+      };
+      if (c.heart + c.laugh + c.fire > 0) reactions[vid] = c;
+    }
+  }
+
+  const reactionVoters: Record<string, Record<string, EmojiReactionKind[]>> = {};
+  if (obj.reactionVoters && typeof obj.reactionVoters === "object") {
+    for (const [voter, map] of Object.entries(obj.reactionVoters)) {
+      if (!VALID_VOTER_ID.test(voter) || !map || typeof map !== "object") continue;
+      const clean: Record<string, EmojiReactionKind[]> = {};
+      for (const [vid, list] of Object.entries(map)) {
+        if (!VALID_VIDEO_ID.test(vid) || !Array.isArray(list)) continue;
+        const kinds = Array.from(
+          new Set(list.filter((k): k is EmojiReactionKind => VALID_REACTION_KINDS.has(k as EmojiReactionKind))),
+        );
+        if (kinds.length > 0) clean[vid] = kinds;
+      }
+      if (Object.keys(clean).length > 0) reactionVoters[voter] = clean;
+    }
+  }
+
+  const shortLikes: Record<string, number> = {};
+  if (obj.shortLikes && typeof obj.shortLikes === "object") {
+    for (const [vid, n] of Object.entries(obj.shortLikes)) {
+      const count = Math.max(0, Math.floor(Number(n) || 0));
+      if (VALID_VIDEO_ID.test(vid) && count > 0) shortLikes[vid] = count;
+    }
+  }
+
+  const shortLikeVoters: Record<string, string[]> = {};
+  if (obj.shortLikeVoters && typeof obj.shortLikeVoters === "object") {
+    for (const [voter, list] of Object.entries(obj.shortLikeVoters)) {
+      if (!VALID_VOTER_ID.test(voter) || !Array.isArray(list)) continue;
+      const cleanIds = Array.from(
+        new Set(list.filter((id): id is string => typeof id === "string" && VALID_VIDEO_ID.test(id))),
+      );
+      if (cleanIds.length > 0) shortLikeVoters[voter] = cleanIds;
+    }
+  }
+
   return {
     updatedAt: Number(obj.updatedAt) || Date.now(),
     items,
     voters,
+    reactions,
+    reactionVoters,
+    shortLikes,
+    shortLikeVoters,
   };
 }
 
@@ -308,6 +381,116 @@ export function validateVoterId(voterId: unknown): voterId is string {
 
 export function validateRatingValue(val: unknown): val is RatingValue {
   return val === "none" || val === "dislike" || val === "like" || val === "love";
+}
+
+export function validateVideoId(videoId: unknown): videoId is string {
+  return typeof videoId === "string" && VALID_VIDEO_ID.test(videoId);
+}
+
+export function validateReactionKind(kind: unknown): kind is EmojiReactionKind {
+  return typeof kind === "string" && VALID_REACTION_KINDS.has(kind as EmojiReactionKind);
+}
+
+export async function getReactionsSnapshot(voterId?: string | null) {
+  const { db, driver } = await loadRatingsDb();
+  const validVoter = Boolean(voterId && VALID_VOTER_ID.test(voterId));
+  return {
+    driver,
+    updatedAt: db.updatedAt,
+    reactions: db.reactions,
+    myReactions: validVoter ? { ...(db.reactionVoters[voterId!] ?? {}) } : {},
+    shortLikes: db.shortLikes,
+    myShortLikes: validVoter ? [...(db.shortLikeVoters[voterId!] ?? [])] : [],
+  };
+}
+
+export async function toggleGlobalReaction(
+  videoId: string,
+  kind: EmojiReactionKind,
+  voterId: string,
+) {
+  const { db, driver } = await loadRatingsDb(true);
+  const voterMap = db.reactionVoters[voterId] ?? {};
+  const existing = new Set<EmojiReactionKind>(voterMap[videoId] ?? []);
+  const counts: EmojiReactionCounts = db.reactions[videoId]
+    ? { ...db.reactions[videoId] }
+    : emptyEmojiReactionCounts();
+
+  let active = false;
+  if (existing.has(kind)) {
+    existing.delete(kind);
+    counts[kind] = Math.max(0, counts[kind] - 1);
+    active = false;
+  } else {
+    existing.add(kind);
+    counts[kind] = counts[kind] + 1;
+    active = true;
+  }
+
+  if (counts.heart + counts.laugh + counts.fire > 0) {
+    db.reactions[videoId] = counts;
+  } else {
+    delete db.reactions[videoId];
+  }
+
+  const nextKinds = Array.from(existing);
+  if (nextKinds.length > 0) {
+    voterMap[videoId] = nextKinds;
+  } else {
+    delete voterMap[videoId];
+  }
+
+  if (Object.keys(voterMap).length > 0) {
+    db.reactionVoters[voterId] = voterMap;
+  } else {
+    delete db.reactionVoters[voterId];
+  }
+
+  await saveRatingsDb(db, driver);
+
+  return {
+    driver,
+    updatedAt: db.updatedAt,
+    videoId,
+    kind,
+    active,
+    counts: db.reactions[videoId] ?? emptyEmojiReactionCounts(),
+    activeKinds: nextKinds,
+  };
+}
+
+export async function toggleGlobalShortLike(videoId: string, voterId: string) {
+  const { db, driver } = await loadRatingsDb(true);
+  const voterSet = new Set<string>(db.shortLikeVoters[voterId] ?? []);
+  let currentLikes = db.shortLikes[videoId] ?? 0;
+  let liked = false;
+
+  if (voterSet.has(videoId)) {
+    voterSet.delete(videoId);
+    currentLikes = Math.max(0, currentLikes - 1);
+    liked = false;
+  } else {
+    voterSet.add(videoId);
+    currentLikes += 1;
+    liked = true;
+  }
+
+  if (currentLikes > 0) db.shortLikes[videoId] = currentLikes;
+  else delete db.shortLikes[videoId];
+
+  const nextList = Array.from(voterSet);
+  if (nextList.length > 0) db.shortLikeVoters[voterId] = nextList;
+  else delete db.shortLikeVoters[voterId];
+
+  await saveRatingsDb(db, driver);
+
+  return {
+    driver,
+    updatedAt: db.updatedAt,
+    videoId,
+    liked,
+    likes: db.shortLikes[videoId] ?? 0,
+  };
 }
 
 export async function getRatingsSnapshot(voterId?: string | null) {
