@@ -383,7 +383,7 @@ export const DISCOGRAPHY: AlbumRelease[] = [
       "Paket remix resmi dari lagu hit 'RUDE!' bersama Silly Silky dan yunji melalui proyek iScreaM.",
     youtubeId: "EU8zYwRc9js",
     youtubeTitle: "Hearts2Hearts 하츠투하츠 'RUDE! (Silly Silky Remix)' MV",
-    coverUrl: "https://i.ytimg.com/vi/EU8zYwRc9js/maxresdefault.jpg",
+    coverUrl: "https://i.ytimg.com/vi/EU8zYwRc9js/hqdefault.jpg",
     accentGradient: "from-fuchsia-300 via-pink-200 to-sky-200",
     credits: {
       label: "SM Entertainment / ScreaM Records",
@@ -487,7 +487,7 @@ export const DISCOGRAPHY: AlbumRelease[] = [
     conceptSummaryId:
       "Koleksi 5 versi remix dari lagu debut 'The Chase' bersama para produser muda ScreaM Rookies.",
     youtubeTitle: "ScreaM Rookies : The Chase (Remixes)",
-    coverUrl: "https://i.ytimg.com/vi/kxUA2wwYiME/maxresdefault.jpg",
+    coverUrl: "/images/heartsflix/era-the-chase.webp",
     accentGradient: "from-sky-300 via-indigo-200 to-cyan-100",
     credits: {
       label: "SM Entertainment / ScreaM Records",

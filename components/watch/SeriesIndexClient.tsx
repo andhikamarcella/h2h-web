@@ -12,6 +12,8 @@ import {
   type CarrdCollectionGroup,
 } from "@/lib/watch/carrd-collections";
 import { useAppState } from "@/components/providers/AppStateProvider";
+import { NetflixRateButton, RatingScoreBadge } from "./NetflixRateButton";
+import { useRatings } from "./RatingsContext";
 import { useWatch } from "./WatchContext";
 
 type ProgressFilter = "all" | "in-progress" | "completed" | "not-started";
@@ -35,6 +37,7 @@ export function SeriesIndexClient() {
     isWatched,
     openInfoModal,
   } = useWatch();
+  const { getAggregatedSummary } = useRatings();
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [progressFilter, setProgressFilter] = useState<ProgressFilter>("all");
   const [archiveGroup, setArchiveGroup] = useState<"all" | CarrdCollectionGroup>("all");
@@ -140,11 +143,15 @@ export function SeriesIndexClient() {
             );
             const vibe = SERIES_VIBES[s.slug];
             const { total, watchedCount, pct } = getCompletion(s);
+            const seriesRating = getAggregatedSummary(
+              `series:${s.slug}`,
+              s.episodes.map((e) => `video:${e.videoId}`),
+            );
 
             return (
               <article
                 key={s.slug}
-                className="group flex flex-col overflow-hidden rounded-lg border border-white/10 bg-[#1a1a1a] transition duration-300 hover:-translate-y-0.5 hover:border-white/25 hover:bg-[#202020]"
+                className="hf-card-motion group flex flex-col overflow-hidden rounded-[6px] border border-white/10 bg-[#1a1a1a] hover:border-white/25 hover:bg-[#202020]"
               >
                 <button
                   type="button"
@@ -199,6 +206,9 @@ export function SeriesIndexClient() {
                         {s.nativeTitle}
                       </p>
                     )}
+                    <div className="mt-1.5">
+                      <RatingScoreBadge summary={seriesRating} compact />
+                    </div>
                     <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-neutral-300">
                       {s.description}
                     </p>
@@ -216,7 +226,7 @@ export function SeriesIndexClient() {
                           {pct >= 100 && <CheckCircle2 className="h-3 w-3" />}
                           {watchedCount}/{total} {isId ? "ditonton" : "watched"}
                         </span>
-                        <span className="font-mono text-neutral-300">{pct}%</span>
+                        <span className="text-neutral-300 tabular-nums">{pct}%</span>
                       </div>
                       <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
                         <div
@@ -274,6 +284,12 @@ export function SeriesIndexClient() {
                         </>
                       )}
                     </button>
+
+                    <NetflixRateButton
+                      targetKey={`series:${s.slug}`}
+                      variant="circle"
+                      align="left"
+                    />
 
                     <Link
                       href={`/watch/series/${s.slug}`}
@@ -334,11 +350,17 @@ export function SeriesIndexClient() {
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filteredArchive.map((col) => {
             const gLabel = CARRD_GROUP_LABELS[col.group];
+            const colScore = getAggregatedSummary(
+              `collection:${col.slug}`,
+              col.episodes.map(
+                (ep) => `video:${ep.youtubeId || `${col.slug}-${ep.number}`}`,
+              ),
+            );
             return (
               <Link
                 key={col.slug}
                 href={`/watch/collection/${col.slug}`}
-                className="group flex flex-col overflow-hidden rounded-lg border border-white/10 bg-[#1a1a1a] transition hover:-translate-y-0.5 hover:border-white/35"
+                className="hf-card-motion group flex flex-col overflow-hidden rounded-[6px] border border-white/10 bg-[#1a1a1a] hover:border-white/35"
               >
                 <div className="relative aspect-video w-full overflow-hidden bg-black">
                   <img
@@ -348,10 +370,10 @@ export function SeriesIndexClient() {
                     decoding="async"
                     className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.04]"
                   />
-                  <span className="absolute top-2 left-2 rounded bg-black/75 px-2 py-0.5 text-[10px] font-semibold text-neutral-100">
+                  <span className="absolute top-2 left-2 rounded-[3px] bg-black/75 px-2 py-0.5 text-[10px] font-semibold text-neutral-100">
                     {isId ? gLabel.id : gLabel.en}
                   </span>
-                  <span className="absolute right-2 bottom-2 rounded bg-[#e50914] px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                  <span className="absolute right-2 bottom-2 rounded-[3px] bg-[#e50914] px-2 py-0.5 text-[10px] font-bold text-white tabular-nums">
                     {col.episodes.length} EP
                   </span>
                 </div>
@@ -360,6 +382,9 @@ export function SeriesIndexClient() {
                     <h3 className="line-clamp-1 text-sm font-bold text-white group-hover:text-amber-300">
                       {col.title}
                     </h3>
+                    <div className="mt-1">
+                      <RatingScoreBadge summary={colScore} compact />
+                    </div>
                     <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-neutral-400">
                       {col.description}
                     </p>

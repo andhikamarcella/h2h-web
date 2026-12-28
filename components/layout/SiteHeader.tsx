@@ -17,7 +17,7 @@ export function SiteHeader() {
 
   const navLinks = [
     { href: "/", label: t.nav.home },
-    { href: "/watch", label: t.nav.watch },
+    { href: "/watch", label: t.nav.watch, heartflix: true },
     { href: "/members", label: t.nav.members },
     { href: "/music", label: t.nav.music },
     { href: "/gallery", label: t.nav.gallery },
@@ -71,7 +71,9 @@ export function SiteHeader() {
                     }
                   }}
                   className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[12px] font-semibold transition-all 2xl:px-2.5 2xl:py-1.5 2xl:text-[13px] ${
-                    link.highlight
+                    link.heartflix
+                      ? "bg-[#e50914] text-white shadow-xs hover:bg-[#c80812]"
+                      : link.highlight
                       ? active
                         ? "glossy-pink-btn text-white shadow-sm"
                         : "border border-pink-100 bg-gradient-to-r from-sky-50 via-yellow-50 to-pink-50 text-[#162442] hover:shadow-xs"

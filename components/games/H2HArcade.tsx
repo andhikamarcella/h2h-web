@@ -185,7 +185,7 @@ function shuffleArray<T>(items: T[]): T[] {
   return copy;
 }
 
-function buildDeck(mode: MemoryDeckMode, pairsCount: number): MemoryCard[] {
+function buildDeck(mode: MemoryDeckMode, pairsCount: number, shuffle = true): MemoryCard[] {
   const source =
     mode === "members"
       ? MEMBERS.slice(0, pairsCount).map((m) => ({
@@ -203,7 +203,7 @@ function buildDeck(mode: MemoryDeckMode, pairsCount: number): MemoryCard[] {
     { ...item, pairId: item.id, uid: `${item.id}-b` },
   ]);
 
-  return shuffleArray(doubled);
+  return shuffle ? shuffleArray(doubled) : doubled;
 }
 
 interface FallingDrop {
@@ -225,7 +225,7 @@ export function H2HArcade() {
   // --- GAME 1: PHOTOCARD MEMORY MATCH ---
   const [deckMode, setDeckMode] = useState<MemoryDeckMode>("members");
   const [pairsCount, setPairsCount] = useState<4 | 8>(8);
-  const [cards, setCards] = useState<MemoryCard[]>(() => buildDeck("members", 8));
+  const [cards, setCards] = useState<MemoryCard[]>(() => buildDeck("members", 8, false));
   const [flippedUids, setFlippedUids] = useState<string[]>([]);
   const [matchedPairs, setMatchedPairs] = useState<string[]>([]);
   const [moves, setMoves] = useState(0);
@@ -234,6 +234,7 @@ export function H2HArcade() {
 
   useEffect(() => {
     const id = window.setTimeout(() => {
+      setCards(buildDeck("members", 8, true));
       try {
         const saved = window.localStorage.getItem("h2h-arcade-memory-best");
         if (saved) setBestMoves(Number(saved));

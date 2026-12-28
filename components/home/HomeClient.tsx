@@ -28,9 +28,12 @@ import { S2UStarterGuide } from "@/components/home/S2UStarterGuide";
 import { useAppState } from "@/components/providers/AppStateProvider";
 
 export function HomeClient() {
-  const { t } = useAppState();
-  const featuredRelease = DISCOGRAPHY[1]; // Lemon Tang
-  const japanRelease = DISCOGRAPHY[0]; // ICONIC HEART
+  const { t, resolvedLanguage } = useAppState();
+  const isId = resolvedLanguage === "id";
+  const featuredRelease =
+    DISCOGRAPHY.find((d) => d.slug === "lemon-tang") ?? DISCOGRAPHY[1];
+  const japanRelease =
+    DISCOGRAPHY.find((d) => d.slug === "iconic-heart") ?? DISCOGRAPHY[0];
   const highlights = SCHEDULE_EVENTS.slice(0, 4);
 
   return (
@@ -71,6 +74,13 @@ export function HomeClient() {
             </p>
 
             <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
+              <Link
+                href="/watch"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[#e50914] px-6 py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(229,9,20,0.65)] transition hover:bg-[#f40612] active:scale-[0.98]"
+              >
+                <Play className="h-4 w-4 fill-white" />
+                {isId ? "Tonton Heartflix" : "Watch Heartflix"}
+              </Link>
               <Link
                 href="/ai"
                 className="glossy-pink-btn inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-bold"
@@ -164,6 +174,71 @@ export function HomeClient() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* STRUCTURED QUICK HUB BENTO */}
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {[
+          {
+            href: "/watch",
+            badge: "HEARTFLIX",
+            badgeClass: "bg-[#e50914] text-white",
+            title: isId ? "Streaming 742+ Episode" : "742+ Episodes & Shorts",
+            desc: isId
+              ? "Serial resmi, Collab Indonesia, Weverse Live & Subtitel H2H Spesial."
+              : "Official series, Indonesia collabs, Weverse Live & H2H Special subtitles.",
+          },
+          {
+            href: "/ai",
+            badge: "LIVE SEOUL AI",
+            badgeClass: "bg-pink-500 text-white",
+            title: isId ? "AI Companion + Suara" : "AI Companion + Voice",
+            desc: isId
+              ? "Tersinkron jam & cuaca Seoul live, mode Teman, Romantis & Cerita AU."
+              : "Live Seoul clock & weather sync, Bestie, Romantic & interactive AU modes.",
+          },
+          {
+            href: "/music",
+            badge: `${DISCOGRAPHY.length} RILISAN`,
+            badgeClass: "bg-amber-400 text-[#162442]",
+            title: isId ? "Diskografi & Fanchant" : "Discography & Fanchant",
+            desc: isId
+              ? "Dari The Chase sampai Next Chapter, lengkap lirik & panduan fanchant S2U."
+              : "From The Chase to Next Chapter with lyrics, credits & S2U fanchant guides.",
+          },
+          {
+            href: "/watch/download",
+            badge: "APP v1.2.0",
+            badgeClass: "bg-sky-600 text-white",
+            title: isId ? "Aplikasi APK & PC (.exe)" : "Android APK & Windows App",
+            desc: isId
+              ? "Ringan untuk laptop lama & HP Android/Google TV dengan Mode Hemat RAM."
+              : "Lightweight installer for Windows PC, Android & Google TV with Eco Mode.",
+          },
+        ].map((card) => (
+          <Link
+            key={card.href}
+            href={card.href}
+            className="glass-card group flex flex-col justify-between rounded-3xl p-4 transition duration-200 hover:-translate-y-1 hover:shadow-lg sm:p-5"
+          >
+            <div>
+              <span
+                className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider uppercase ${card.badgeClass}`}
+              >
+                {card.badge}
+              </span>
+              <h2 className="font-display mt-2.5 text-sm font-bold text-[#162442] group-hover:text-sky-600 sm:text-base">
+                {card.title}
+              </h2>
+              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                {card.desc}
+              </p>
+            </div>
+            <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-sky-700">
+              {isId ? "Buka" : "Open"} <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </Link>
+        ))}
       </section>
 
       {/* 8 MEMBERS PHOTOBOOK STRIP */}
