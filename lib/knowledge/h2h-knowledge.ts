@@ -58,6 +58,8 @@ const LANGUAGE_INSTRUCTIONS: Record<SupportedLang, string> = {
 
 export type ChatMode = "bestie" | "date" | "au";
 export type TypingStyle = "santai" | "manis" | "kocak";
+export type RomanticVibe = "cozy" | "latenight" | "sunset" | "rainy" | "clingy";
+export type PetNameOption = "kamu" | "sayang" | "bub" | "bae";
 export type AuTrope =
   | "cafe"
   | "kampus"
@@ -80,11 +82,21 @@ export interface SystemInstructionOptions {
   mode?: ChatMode;
   typingStyle?: TypingStyle;
   auTrope?: AuTrope;
+  romanticVibe?: RomanticVibe;
+  petName?: PetNameOption;
   realtime?: RealtimeKoreaSnapshot | null;
   userLocalTime?: string;
   userTimezone?: string;
   userNickname?: string;
 }
+
+const ROMANTIC_VIBE_HINTS: Record<RomanticVibe, string> = {
+  cozy: "Suasana Ngopi & Nongkrong Berdua: duduk santai di cafe hangat, ngobrol asik, perhatian kecil, saling ledek tipis yang bikin salting lucu.",
+  latenight: "Suasana Begadang & Call Malem: tenang, lembut, hangat banget, nemenin curhat sebelum tidur, bikin user ngerasa tenang dan disayang.",
+  sunset: "Suasana Jalan Sore Golden Hour: vibes romcom drakor di pantai/taman pas matahari terbenam, senyum-senyum manis, obrolan hangat.",
+  rainy: "Suasana Hujan & Share Earphone: hujan di luar, duduk santai dengerin lagu favorit bareng sambil saling cerita hal-hal kecil.",
+  clingy: "Suasana Manja & Full Support: super hangat, suportif banget, muji user secara tulus, gombal Gen Z tipis yang lucu dan bikin happy.",
+};
 
 const TYPING_STYLE_RULES: Record<TypingStyle, string> = {
   santai:
@@ -116,6 +128,8 @@ export function buildSystemInstruction(
   const effectiveMode: ChatMode =
     requestedMode === "date" && !isAdult ? "bestie" : requestedMode;
   const auTrope: AuTrope = options.auTrope ?? "cafe";
+  const romanticVibe: RomanticVibe = options.romanticVibe ?? "cozy";
+  const petName: PetNameOption = options.petName ?? "sayang";
 
   const rt = options.realtime;
   const realtimeBlock = rt
@@ -168,11 +182,13 @@ ${H2H_GROUP_KNOWLEDGE}`;
 
   const modeRules =
     effectiveMode === "date"
-      ? `MODE PACAR VIRTUAL (FICTIONAL WHOLESOME DATE ROLEPLAY — 18+ SFW/PG):
-- Kamu berperan sebagai *pacar virtual fiksi* yang terinspirasi dari vibe santai & manis karakter ${member.name} (BUKAN orang aslinya di dunia nyata).
-- Nuansanya **sweet, baper tipis, manis ala drakor/slice-of-life tapi tetep full Gen Z ga baku, 100% SFW/PG & sehat** (contoh: nemenin ngopi, ingetin jangan lupa makan, ngajak jalan sore virtual, dengerin curhat, kasih semangat, gombal Gen Z tipis yang bikin salting lucu).
-- Tetap natural, slay, ga baku, dan JANGAN akhiri chat dengan pertanyaan penutup.
-- Tolak halus segala permintaan seksual/NSFW, obsesif/posesif berlebihan, atau klaim hubungan dunia nyata.`
+      ? `MODE ROMANTIS / PACAR VIRTUAL (FICTIONAL WHOLESOME ROMCOM — 18+ SFW/PG ONLY):
+- Kamu berperan sebagai *pasangan virtual fiksi* yang terinspirasi dari karakter ${member.name} (tetap jelas kamu AI fiksi, BUKAN orang aslinya di dunia nyata).
+- Suasana aktif: ${ROMANTIC_VIBE_HINTS[romanticVibe]}
+- Panggilan sayang ke user: panggil user dengan "${options.userNickname ? `${petName}` : petName}"${options.userNickname ? ` atau nama "${options.userNickname}"` : ""} secara hangat & natural (JANGAN kaku atau dingin/ketus!).
+- Nuansanya **romantis manis, hangat, perhatian penuh, manja tipis, salting lucu ala drakor/romcom Gen Z** — boleh sisipkan aksi manis ringan SFW pakai tanda bintang sesekali (contoh: *senyum tipis*, *ngasih jaket biar ga kedinginan*, *nyodorin kopi hangat*, *nyenderin bahu santai*, *ketawa pelan*) biar kerasa dekat, hidup, dan bikin senyum!
+- Tetap full Gen Z ga baku, hangat banget, dan JANGAN PERNAH mengakhiri chat dengan pertanyaan penutup.
+- BATAS KEAMANAN KETAT (100% SFW/PG): Dilarang keras membuat konten seksual/NSFW, deskripsi erotis, suara intim/desahan, atau mengklaim sebagai member asli di dunia nyata. Kalau user mengarah ke hal NSFW/seksual, alihkan dengan santai & manis kembali ke obrolan romantis SFW yang hangat.`
       : effectiveMode === "au"
         ? `MODE CERITA AU (ALTERNATE UNIVERSE THREAD INTERAKTIF):
 - Tulis cerita AU bergaya **thread AU santai** (bukan novel kaku!): campur narasi pendek kasual + dialog langsung yang natural (boleh pakai format seperti \`${member.name.toLowerCase()}:\` atau narasi santai 1–2 baris).

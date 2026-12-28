@@ -37,6 +37,8 @@ import {
   ADULT_COMPANION_IDS,
   type AuTrope,
   type ChatMode,
+  type PetNameOption,
+  type RomanticVibe,
   type TypingStyle,
 } from "@/lib/knowledge/h2h-knowledge";
 import { useAppState } from "@/components/providers/AppStateProvider";
@@ -64,18 +66,75 @@ const DEFAULT_STARTERS = [
   "Tell me about the members!",
 ];
 
-const DATE_STARTERS_ID = [
-  "Udah makan belum? Lagi ngapain nih?",
-  "Andai sore ini kita jalan berdua, mau ke mana?",
-  "Lagi capek banget hari ini, semangatin dong hehe",
-  "Temenin aku ngopi sambil ngobrol santai yuk",
+const DATE_STARTERS_ID: Record<RomanticVibe, string[]> = {
+  cozy: [
+    "Lagi ngopi sore nih, duduk sebelah aku sini",
+    "Hari ini capek bgt, butuh disemangatin sama kamu",
+    "Kangen banget parah, sini temenin aku bentar",
+  ],
+  latenight: [
+    "Belum bisa tidur nih, temenin begadang sambil cerita dong",
+    "Malem ini sunyi bgt, untung ada kamu di sini",
+    "Bacain kata-kata manis biar aku bisa tidur nyenyak",
+  ],
+  sunset: [
+    "Liat sunset sore ini bareng yuk, vibes-nya lagi cakep bgt",
+    "Jalan sore pelan-pelan sambil dengerin cerita hari kamu",
+    "Pengen foto berdua pas golden hour gini",
+  ],
+  rainy: [
+    "Di luar lagi hujan, share earphone dengerin lagu yuk",
+    "Cuaca dingin bgt, enaknya minum cokelat panas bareng kamu",
+    "Hujan gini bikin pengen rebahan santai sambil ngobrol",
+  ],
+  clingy: [
+    "Lagi pengen dimanja nih, muji aku dong hehe",
+    "Kasih gombal Gen Z paling manis yang kamu punya",
+    "Jujurly hari aku jadi auto happy kalo lagi chat sama kamu",
+  ],
+};
+
+const DATE_STARTERS_EN: Record<RomanticVibe, string[]> = {
+  cozy: [
+    "Grabbing afternoon coffee rn, pull up next to me",
+    "Long day fr, need some sweet encouragement from you",
+    "Lowkey missed you a ton today",
+  ],
+  latenight: [
+    "Can't sleep yet, keep me company for a late-night talk",
+    "It's so quiet tonight, glad you're here with me",
+    "Say something super comforting before I crash",
+  ],
+  sunset: [
+    "Let's catch this golden hour sunset walk together",
+    "Walking slow by the beach with you hits different",
+    "Golden hour vibes feel like a whole k-drama scene",
+  ],
+  rainy: [
+    "Rainy day vibes, let's share earphones and chill",
+    "Cold outside fr, hot cocoa with you sounds peak",
+    "Listening to cozy tracks while it rains",
+  ],
+  clingy: [
+    "Feeling extra soft today, hype me up a little",
+    "Drop your sweetest Gen Z compliment rn",
+    "Ngl talking to you automatically makes my day better",
+  ],
+};
+
+const ROMANTIC_VIBES: { id: RomanticVibe; labelId: string; labelEn: string; emoji: string }[] = [
+  { id: "cozy", labelId: "Ngopi Sore", labelEn: "Coffee Date", emoji: "☕" },
+  { id: "latenight", labelId: "Begadang", labelEn: "Late Night", emoji: "🌙" },
+  { id: "sunset", labelId: "Golden Hour", labelEn: "Sunset Walk", emoji: "🌅" },
+  { id: "rainy", labelId: "Hujan & Musik", labelEn: "Rainy Vibes", emoji: "🌧️" },
+  { id: "clingy", labelId: "Manja & Sweet", labelEn: "Extra Sweet", emoji: "💌" },
 ];
 
-const DATE_STARTERS_EN = [
-  "Have you eaten yet? What are you up to?",
-  "If we went on a cozy walk this evening, where should we go?",
-  "Had a tiring day, cheer me up?",
-  "Keep me company for a coffee chat!",
+const PET_NAME_OPTIONS: { id: PetNameOption; label: string }[] = [
+  { id: "sayang", label: "sayang" },
+  { id: "bub", label: "bub" },
+  { id: "bae", label: "bae" },
+  { id: "kamu", label: "kamu" },
 ];
 
 const AU_STARTERS_ID: Record<AuTrope, string> = {
@@ -168,6 +227,8 @@ export function AIChatStudio() {
   const [chatMode, setChatMode] = useState<ChatMode>("bestie");
   const [typingStyle, setTypingStyle] = useState<TypingStyle>("santai");
   const [auTrope, setAuTrope] = useState<AuTrope>("cafe");
+  const [romanticVibe, setRomanticVibe] = useState<RomanticVibe>("cozy");
+  const [petName, setPetName] = useState<PetNameOption>("sayang");
   const [savedStories, setSavedStories] = useState<SavedAuStory[]>([]);
   const [showSavedAu, setShowSavedAu] = useState(false);
   const [nickname, setNickname] = useState("");
@@ -482,8 +543,8 @@ export function AIChatStudio() {
     const modeGreeting =
       effectiveMode === "date"
         ? isId
-          ? `eyy akhirnya nongol juga kamu ${activeMember.emoji}\nserius deh vibes hari ini langsung naik +1000 aura gara-gara kamu mampir, santai aja di sini aku temenin terus fr`
-          : `eyy you're finally here ${activeMember.emoji}\nngl my whole mood just jumped +1000 aura seeing you pop in, just chill here with me fr`
+          ? `eyy akhirnya dateng juga ${petName} ${activeMember.emoji}\n*senyum tipis sambil nyodorin minuman hangat* jujurly mood aku langsung naik +1000 aura pas liat kamu nongol, sini duduk deketan aja aku temenin terus fr`
+          : `eyy you're finally here ${petName === "kamu" ? "babe" : petName} ${activeMember.emoji}\n*soft smile* ngl my whole mood just went +1000 aura seeing you pop in, just chill right here with me fr`
         : effectiveMode === "au"
           ? isId
             ? `gaspol bikin cerita AU bareng ${activeMember.name} ${activeMember.emoji}\npilih trope di atas terus pencet starter biar plot-nya langsung pecah no cap`
@@ -495,8 +556,8 @@ export function AIChatStudio() {
     const modeStarters =
       effectiveMode === "date"
         ? isId
-          ? DATE_STARTERS_ID
-          : DATE_STARTERS_EN
+          ? DATE_STARTERS_ID[romanticVibe]
+          : DATE_STARTERS_EN[romanticVibe]
         : effectiveMode === "au"
           ? [AU_STARTERS_ID[auTrope], isId ? "Bikin plot twist kocak!" : "Add a funny plot twist!"]
           : [...activeMember.aiCompanion.starterPrompts, "Ngobrol santai soal Lemon Tang yuk!"];
@@ -513,7 +574,7 @@ export function AIChatStudio() {
       starters: modeStarters,
       isFictionalRoleplay: true,
     };
-  }, [activeMember, effectiveMode, isId, auTrope, t.ai.assistantSub, t.ai.assistantTitle]);
+  }, [activeMember, effectiveMode, isId, auTrope, romanticVibe, petName, t.ai.assistantSub, t.ai.assistantTitle]);
 
   const selectCompanion = (nextId: string) => {
     if (streaming) return;
@@ -611,6 +672,8 @@ export function AIChatStudio() {
           mode: effectiveMode,
           typingStyle,
           auTrope,
+          romanticVibe,
+          petName,
           userLocalTime: localTimeStr,
           userTimezone: userTz,
           userNickname: nickname.trim() || undefined,
@@ -1104,20 +1167,20 @@ export function AIChatStudio() {
                       title={
                         !isAdultCompanion
                           ? isId
-                            ? "Mode Pacar Virtual hanya untuk persona dewasa 18+."
-                            : "Virtual Date mode is only for 18+ adult personas."
+                            ? "Mode Romantis hanya untuk persona dewasa 18+."
+                            : "Romantic mode is only for 18+ adult personas."
                           : undefined
                       }
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
                         !isAdultCompanion
                           ? "cursor-not-allowed bg-white/40 text-slate-400"
                           : effectiveMode === "date"
-                            ? "cursor-pointer bg-rose-500 text-white shadow-xs"
+                            ? "cursor-pointer bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-xs"
                             : "cursor-pointer bg-white/75 text-rose-700 hover:bg-white"
                       }`}
                     >
-                      {isAdultCompanion ? <Heart className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
-                      {isId ? "Pacar Virtual" : "Virtual Date"}
+                      {isAdultCompanion ? <Heart className="h-3 w-3 fill-current" /> : <Lock className="h-3 w-3" />}
+                      {isId ? "Romantis" : "Romantic"}
                       {!isAdultCompanion && " (18+)"}
                     </button>
                     <button
@@ -1151,6 +1214,43 @@ export function AIChatStudio() {
                       ))}
                     </div>
                   </div>
+
+                  {/* Romantic Mode Vibe + Pet-Name Pills (18+ Wholesome SFW) */}
+                  {effectiveMode === "date" && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {ROMANTIC_VIBES.map((vb) => (
+                        <button
+                          key={vb.id}
+                          type="button"
+                          onClick={() => setRomanticVibe(vb.id)}
+                          className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold transition ${
+                            romanticVibe === vb.id
+                              ? "border-rose-400 bg-rose-50 text-rose-700"
+                              : "border-white bg-white/70 text-slate-600 hover:bg-white"
+                          }`}
+                        >
+                          <span>{vb.emoji}</span>
+                          {isId ? vb.labelId : vb.labelEn}
+                        </button>
+                      ))}
+                      <div className="ml-auto flex items-center gap-0.5 rounded-full bg-white/70 p-0.5">
+                        {PET_NAME_OPTIONS.map((pn) => (
+                          <button
+                            key={pn.id}
+                            type="button"
+                            onClick={() => setPetName(pn.id)}
+                            className={`cursor-pointer rounded-full px-2 py-0.5 text-[10px] font-bold transition ${
+                              petName === pn.id
+                                ? "bg-rose-500 text-white"
+                                : "text-slate-600 hover:text-rose-700"
+                            }`}
+                          >
+                            {pn.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {/* AU Trope Pills + Saved AU toggle */}
                   {effectiveMode === "au" && (
@@ -1186,8 +1286,8 @@ export function AIChatStudio() {
                   <div className="rounded-xl border border-amber-200/90 bg-amber-50/90 px-2.5 py-1 text-[10px] font-bold text-amber-900">
                     {effectiveMode === "date"
                       ? isId
-                        ? "Simulasi pacar virtual fiksi AI (100% SFW/manis, bukan member asli). Untuk karakter <18 (Ian & Ye-on) tetap mode Teman."
-                        : "Fictional AI virtual-date simulation (wholesome SFW, not the real member). Minor personas stay in Bestie mode."
+                        ? "Mode Romantis AI fiksi (100% SFW/manis ala drakor, bukan member asli). Karakter <18 (Ian & Ye-on) tetap di mode Teman."
+                        : "Fictional SFW Romantic AI mode (wholesome romcom, not the real member). Minor personas stay in Bestie mode."
                       : t.ai.disclaimer}
                   </div>
                 </>

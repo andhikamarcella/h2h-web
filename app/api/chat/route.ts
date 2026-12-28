@@ -10,6 +10,8 @@ import {
   buildSystemInstruction,
   type AuTrope,
   type ChatMode,
+  type PetNameOption,
+  type RomanticVibe,
   type TypingStyle,
 } from "@/lib/knowledge/h2h-knowledge";
 import { MEMBERS } from "@/lib/data/members";
@@ -86,6 +88,8 @@ export async function POST(req: NextRequest) {
     mode?: unknown;
     typingStyle?: unknown;
     auTrope?: unknown;
+    romanticVibe?: unknown;
+    petName?: unknown;
     userLocalTime?: unknown;
     userTimezone?: unknown;
     userNickname?: unknown;
@@ -124,6 +128,23 @@ export async function POST(req: NextRequest) {
     typeof raw.auTrope === "string" && validTropes.has(raw.auTrope as AuTrope)
       ? (raw.auTrope as AuTrope)
       : "cafe";
+  const validRomanticVibes = new Set<RomanticVibe>([
+    "cozy",
+    "latenight",
+    "sunset",
+    "rainy",
+    "clingy",
+  ]);
+  const validPetNames = new Set<PetNameOption>(["kamu", "sayang", "bub", "bae"]);
+  const romanticVibe: RomanticVibe =
+    typeof raw.romanticVibe === "string" &&
+    validRomanticVibes.has(raw.romanticVibe as RomanticVibe)
+      ? (raw.romanticVibe as RomanticVibe)
+      : "cozy";
+  const petName: PetNameOption =
+    typeof raw.petName === "string" && validPetNames.has(raw.petName as PetNameOption)
+      ? (raw.petName as PetNameOption)
+      : "sayang";
 
   if (!Array.isArray(raw.messages) || raw.messages.length === 0) {
     return Response.json({ error: "Messages array is required." }, { status: 400 });
@@ -177,6 +198,8 @@ export async function POST(req: NextRequest) {
     mode,
     typingStyle,
     auTrope,
+    romanticVibe,
+    petName,
     realtime,
     userLocalTime,
     userTimezone,
